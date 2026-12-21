@@ -1,0 +1,118 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Net.WebSockets;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+
+namespace RobloxHub
+{
+    // Ouvre la vraie page de connexion de Roblox dans une fenêtre Edge (ou Chrome) neuve, à part du navigateur habituel.
+    // L'utilisateur s'y connecte lui-même. L'app ne voit ni l'identifiant ni le mot de passe : elle attend seulement que la session existe.
+    static class Login
+    {
+        const string Start = "https://www.roblox.com/login";
+        const string Host = "roblox.com";
+
+        static string Browser()
+        {
+            foreach (string root in new[] { Environment.GetEnvironmentVariable("ProgramFiles(x86)"), Environment.GetEnvironmentVariable("ProgramFiles"), Environment.GetEnvironmentVariable("LOCALAPPDATA") })
+                foreach (string p in new[] { @"Microsoft\Edge\Application\msedge.exe", @"Google\Chrome\Application\chrome.exe" })
+                    if (!string.IsNullOrEmpty(root) && File.Exists(Path.Combine(root, p))) return Path.Combine(root, p);
+            return null;
+        }
+
+        static int FreePort() { var l = new TcpListener(IPAddress.Loopback, 0); l.Start(); int p = ((IPEndPoint)l.LocalEndpoint).Port; l.Stop(); return p; }
+
+        static string Temp { get { return Path.Combine(Path.GetTempPath(), "RobloxHubManager"); } }
+
+        // Rend la session, ou null si la fenêtre a été fermée. error : la raison, si ce n'est pas l'utilisateur.
+        public static string Run(out string error)
+        {
+            error = null; string exe = Browser();
+            if (exe == null) { error = "Ni Edge ni Chrome n'a été trouvé sur ce PC."; return null; }
+            Sweep();
+            string dir = Path.Combine(Temp, Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir); int port = FreePort();
+            Process p = null;
+            try
+            {
+                p = Process.Start(new ProcessStartInfo(exe, "--user-data-dir=\"" + dir + "\" --remote-debugging-port=" + port + " --remote-debugging-address=127.0.0.1 --no-first-run --no-default-browser-check --disable-sync --disable-extensions --disable-background-mode --window-size=520,800 --app=" + Start) { UseShellExecute = false });
+                bool reached; string found = Watch(port, out reached); if (!reached) error = "Le navigateur ne répond pas. Réessaie.";
+                return found;
+            }
+            catch (System.ComponentModel.Win32Exception) { error = "Impossible d'ouvrir le navigateur."; return null; }
+            finally
+            {
+                if (p != null) { try { if (!p.WaitForExit(4000)) p.Kill(); p.WaitForExit(3000); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } p.Dispose(); }
+                Sweep();
+            }
+        }
+
+        // Efface les profils de connexion : la session n'y reste pas en double.
+        static void Sweep()
+        {
+            for (int k = 0; k < 20 && Directory.Exists(Temp); k++)
+                try { Directory.Delete(Temp, true); } catch (IOException) { Thread.Sleep(400); } catch (UnauthorizedAccessException) { Thread.Sleep(400); }
+        }
+
+        // Edge peut se relancer lui-même : c'est sa réponse qui dit s'il est encore ouvert, pas le processus lancé.
+        static string Watch(int port, out bool reached)
+        {
+            string ws = null; reached = false; var sw = Stopwatch.StartNew();
+            while (ws == null && sw.Elapsed.TotalSeconds < 25)
+            {
+                Thread.Sleep(300);
+                try { var m = Regex.Match(Web.Text("http://127.0.0.1:" + port + "/json/version"), "\"webSocketDebuggerUrl\"\\s*:\\s*\"(ws://127\\.0\\.0\\.1:" + port + "/[^\"]+)\""); if (m.Success) ws = m.Groups[1].Value; }
+                catch (WebException) { }
+                catch (IOException) { }
+            }
+            if (ws == null) return null;
+            using (var c = new ClientWebSocket())
+                try
+                {
+                    c.ConnectAsync(new Uri(ws), Limit(10)).Wait(); int id = 0; reached = true;
+                    // La fenêtre reste ouverte tant que l'utilisateur en a besoin (captcha, code à deux facteurs…).
+                    while (c.State == WebSocketState.Open)
+                    {
+                        string v = Session(Ask(c, ++id, "Storage.getCookies"));
+                        if (v != null) { Ask(c, ++id, "Browser.close"); return v; }
+                        Thread.Sleep(800);
+                    }
+                }
+                catch (AggregateException) { }
+                catch (InvalidOperationException) { }
+            return null;
+        }
+
+        static CancellationToken Limit(int s) { return new CancellationTokenSource(TimeSpan.FromSeconds(s)).Token; }
+
+        static string Ask(ClientWebSocket c, int id, string method)
+        {
+            byte[] b = Encoding.UTF8.GetBytes("{\"id\":" + id + ",\"method\":\"" + method + "\"}");
+            c.SendAsync(new ArraySegment<byte>(b), WebSocketMessageType.Text, true, Limit(10)).Wait();
+            var buf = new byte[65536];
+            while (true)
+            {
+                using (var m = new MemoryStream())
+                {
+                    WebSocketReceiveResult r;
+                    do { var t = c.ReceiveAsync(new ArraySegment<byte>(buf), Limit(10)); t.Wait(); r = t.Result; if (r.MessageType == WebSocketMessageType.Close) return ""; m.Write(buf, 0, r.Count); } while (!r.EndOfMessage);
+                    string s = Encoding.UTF8.GetString(m.ToArray()); if (Regex.IsMatch(s, "\"id\"\\s*:\\s*" + id + "\\b")) return s;
+                }
+            }
+        }
+
+        static string Session(string json)
+        {
+            foreach (Match m in Regex.Matches(json, "\\{[^{}]*\"name\"\\s*:\\s*\"\\.ROBLOSECURITY\"[^{}]*\\}"))
+            {
+                var d = Regex.Match(m.Value, "\"domain\"\\s*:\\s*\"\\.?([^\"]+)\""); var v = Regex.Match(m.Value, "\"value\"\\s*:\\s*\"([^\"\\\\\\s;]{50,})\"");
+                if (d.Success && v.Success && (d.Groups[1].Value == Host || d.Groups[1].Value.EndsWith("." + Host, StringComparison.OrdinalIgnoreCase))) return v.Groups[1].Value;
+            }
+            return null;
+        }
+    }
+}

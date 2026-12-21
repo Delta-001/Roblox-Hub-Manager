@@ -1,0 +1,691 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Globalization;
+using System.Reflection;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+
+namespace RobloxHub
+{
+    public class MoonView : FrameworkElement
+    {
+        protected override void OnRender(DrawingContext dc)
+        {
+            double n = Math.Min(ActualWidth, ActualHeight); if (n <= 0) return;
+            var full = new EllipseGeometry(new Rect(n * 0.08, n * 0.08, n * 0.84, n * 0.84));
+            var cut = new EllipseGeometry(new Rect(n * 0.36, n * -0.04, n * 0.78, n * 0.78));
+            dc.DrawGeometry(TryFindResource("Ink") as Brush, null, new CombinedGeometry(GeometryCombineMode.Exclude, full, cut));
+            var s = TryFindResource("On") as Brush;
+            dc.DrawEllipse(s, null, new Point(n * 0.70, n * 0.30), n * 0.045, n * 0.045); dc.DrawEllipse(s, null, new Point(n * 0.84, n * 0.50), n * 0.03, n * 0.03);
+        }
+    }
+
+    public class Ring : FrameworkElement
+    {
+        public static readonly DependencyProperty ValueProperty = DependencyProperty.Register("Value", typeof(double), typeof(Ring), new FrameworkPropertyMetadata(0.0, (d, e) =>
+            ((Ring)d).BeginAnimation(ShownProperty, new DoubleAnimation((double)e.NewValue, TimeSpan.FromMilliseconds(Math.Abs((double)e.NewValue - (double)e.OldValue) > 0.05 ? 700 : 450)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } })));
+        public static readonly DependencyProperty ShownProperty = DependencyProperty.Register("Shown", typeof(double), typeof(Ring), new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+        public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register("Stroke", typeof(Brush), typeof(Ring), new FrameworkPropertyMetadata(Brushes.White, FrameworkPropertyMetadataOptions.AffectsRender));
+        public double Value { get { return (double)GetValue(ValueProperty); } set { SetValue(ValueProperty, value); } }
+        public double Shown { get { return (double)GetValue(ShownProperty); } set { SetValue(ShownProperty, value); } }
+        public Brush Stroke { get { return (Brush)GetValue(StrokeProperty); } set { SetValue(StrokeProperty, value); } }
+
+        protected override void OnRender(DrawingContext dc)
+        {
+            double r = Math.Min(ActualWidth, ActualHeight) / 2 - 4; if (r <= 0) return;
+            var c = new Point(ActualWidth / 2, ActualHeight / 2);
+            dc.DrawEllipse(null, new Pen(TryFindResource("Hover") as Brush, 4), c, r, r);
+            double v = Math.Max(0, Math.Min(0.9999, Shown)); if (v < 0.003) return;
+            double a = v * 2 * Math.PI;
+            var g = new StreamGeometry();
+            using (var x = g.Open()) { x.BeginFigure(new Point(c.X, c.Y - r), false, false); x.ArcTo(new Point(c.X + r * Math.Sin(a), c.Y - r * Math.Cos(a)), new Size(r, r), 0, v > 0.5, SweepDirection.Clockwise, true, false); }
+            dc.DrawGeometry(null, new Pen(Stroke, 4) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, g);
+        }
+    }
+
+    // Miniature DWM en direct : composée par le GPU, ne coûte rien au processeur.
+    public class ThumbView : FrameworkElement
+    {
+        public static readonly DependencyProperty SourceProperty = DependencyProperty.Register("Source", typeof(long), typeof(ThumbView), new PropertyMetadata(0L, (d, e) => ((ThumbView)d).Rebind()));
+        public long Source { get { return (long)GetValue(SourceProperty); } set { SetValue(SourceProperty, value); } }
+        IntPtr thumb; Native.RECT last; bool shown; DateTime until;
+
+        public ThumbView()
+        {
+            Loaded += delegate { Rebind(); Follow(900); };
+            Unloaded += delegate { CompositionTarget.Rendering -= Frame; Release(); };
+            LayoutUpdated += delegate { Place(); };
+            IsVisibleChanged += delegate { Place(); Follow(400); };
+        }
+
+        protected override void OnRender(DrawingContext dc) { dc.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize)); }
+
+        public void Follow(int ms) { until = DateTime.UtcNow.AddMilliseconds(ms); CompositionTarget.Rendering -= Frame; CompositionTarget.Rendering += Frame; }
+        void Frame(object s, EventArgs e) { Place(); if (DateTime.UtcNow > until) CompositionTarget.Rendering -= Frame; }
+
+        void Release() { if (thumb != IntPtr.Zero) Native.DwmUnregisterThumbnail(thumb); thumb = IntPtr.Zero; shown = false; }
+
+        void Rebind()
+        {
+            Release(); if (!IsLoaded || Source == 0) return;
+            var w = Window.GetWindow(this); if (w == null) return;
+            if (Native.DwmRegisterThumbnail(new WindowInteropHelper(w).Handle, (IntPtr)Source, out thumb) != 0) thumb = IntPtr.Zero;
+            last = new Native.RECT(); Place();
+        }
+
+        void Place()
+        {
+            if (thumb == IntPtr.Zero) return;
+            var w = Window.GetWindow(this); var src = PresentationSource.FromVisual(this);
+            if (w == null || src == null || !IsVisible || w.WindowState == WindowState.Minimized || RenderSize.Width < 4) { Hide(); return; }
+            Rect r;
+            try { r = TransformToAncestor((Visual)src.RootVisual).TransformBounds(new Rect(RenderSize)); } catch (InvalidOperationException) { Hide(); return; }
+            Native.SIZE q; if (Native.DwmQueryThumbnailSourceSize(thumb, out q) != 0 || q.W < 1 || q.H < 1) { Hide(); return; }
+            double ratio = Math.Min(r.Width / q.W, r.Height / q.H), tw = q.W * ratio, th = q.H * ratio;
+            var full = new Rect(r.X + (r.Width - tw) / 2, r.Y + (r.Height - th) / 2, tw, th); var clip = full;
+            for (DependencyObject o = this; o != null; o = VisualTreeHelper.GetParent(o))
+            {
+                var sv = o as ScrollContentPresenter; if (sv == null) continue;
+                clip.Intersect(sv.TransformToAncestor((Visual)src.RootVisual).TransformBounds(new Rect(sv.RenderSize)));
+            }
+            if (clip.IsEmpty || clip.Width < 2 || clip.Height < 2) { Hide(); return; }
+            double d = src.CompositionTarget.TransformToDevice.M11;
+            var dst = new Native.RECT { L = (int)Math.Round(clip.X * d), T = (int)Math.Round(clip.Y * d), R = (int)Math.Round(clip.Right * d), B = (int)Math.Round(clip.Bottom * d) };
+            if (shown && dst.L == last.L && dst.T == last.T && dst.R == last.R && dst.B == last.B) return;
+            var part = new Native.RECT { L = (int)((clip.X - full.X) / ratio), T = (int)((clip.Y - full.Y) / ratio), R = (int)((clip.Right - full.X) / ratio), B = (int)((clip.Bottom - full.Y) / ratio) };
+            var p = new Native.THUMB { flags = 1 | 2 | 4 | 8 | 16, dst = dst, src = part, opacity = 255, visible = true, clientOnly = true };
+            Native.DwmUpdateThumbnailProperties(thumb, ref p); last = dst; shown = true;
+        }
+
+        void Hide()
+        {
+            if (!shown) return;
+            var p = new Native.THUMB { flags = 8, visible = false };
+            Native.DwmUpdateThumbnailProperties(thumb, ref p); shown = false;
+        }
+    }
+
+    public class CardVm : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler PropertyChanged;
+        readonly Dictionary<string, object> v = new Dictionary<string, object>();
+        readonly Dictionary<string, DateTime> held = new Dictionary<string, DateTime>();
+        readonly Action<object[]> send;
+        public readonly int Id;
+        static readonly Brush[] Tints = Make();
+
+        static Brush[] Make()
+        {
+            var r = new Brush[Look.Tints.Length];
+            for (int i = 0; i < r.Length; i++) { var c = Look.Tints[i]; r[i] = new SolidColorBrush(Color.FromRgb(c.R, c.G, c.B)); r[i].Freeze(); }
+            return r;
+        }
+
+        public CardVm(int id, Action<object[]> s) { Id = id; send = s; }
+
+        T Get<T>(string k, T d) { object o; return v.TryGetValue(k, out o) ? (T)o : d; }
+        bool Put(string k, object o)
+        {
+            object old; if (v.TryGetValue(k, out old) && Equals(old, o)) return false;
+            v[k] = o; if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs(k)); return true;
+        }
+        // Une valeur que l'utilisateur vient de changer n'est pas écrasée par l'état du moteur pendant 1,2 s.
+        void Edit(string k, object o, string cmd, object arg) { if (Put(k, o)) { held[k] = DateTime.UtcNow.AddMilliseconds(1200); send(new[] { "set", Id, cmd, arg }); Derive(); } }
+        void Sync(string k, object o) { DateTime t; if (held.TryGetValue(k, out t) && DateTime.UtcNow < t) return; Put(k, o); }
+
+        public long Handle { get { return Get("Handle", 0L); } }
+        public string Group { get { return "mode" + Id; } }
+        public string Name { get { return Get("Name", ""); } set { if (string.IsNullOrWhiteSpace(value)) send(new object[] { "set", Id, "name", "" }); else Edit("Name", Cfg.Clean(value, 24), "name", Cfg.Clean(value, 24)); } }
+        public int Shade { get { return Get("Shade", 0); } }
+        public Brush Tint { get { return Get("Tint", Tints[0]); } }
+        public bool Enabled { get { return Get("Enabled", true); } set { Edit("Enabled", value, "on", value ? 1 : 0); } }
+        public double Interval { get { return Get("Interval", 19.0); } set { double m = Duration.Snap(value, Cfg.MinInterval, Cfg.MaxInterval); Edit("Interval", m, "min", Duration.Wire(m)); } }
+        public string IntervalText { get { return Get("IntervalText", ""); } set { if (value.Trim() == IntervalText) return; var m = Duration.Parse(value, false); if (m.HasValue) Interval = m.Value; } }
+        // Les curseurs ont leur propre valeur : une durée tapée hors de leur course ne doit pas être ramenée à leur bord.
+        public double Slide { get { return Get("Slide", 19.0); } set { if (value != Slide) Interval = Math.Round(value); } }
+        public bool Warn { get { return Get("Warn", false); } }
+        public string Clock { get { return Get("Clock", ""); } }
+        public double Progress { get { return Get("Progress", 0.0); } }
+        public string Status { get { return Get("Status", ""); } }
+        // Voyant à côté du statut : vert protégée, jaune à surveiller, rouge en échec, gris inactive.
+        public Brush Light { get { return Get<Brush>("Light", Brushes.Gray); } }
+        public string ThumbNote { get { return "Image indisponible"; } }
+        public bool Mute { get { return Get("Mute", false); } set { Edit("Mute", value, "mute", value ? 1 : 0); } }
+        public string MuteText { get { return Get("MuteText", "Son"); } }
+        public bool Manual { get { return Get("Manual", false); } }
+        public bool M0 { get { return Get("M0", true); } set { if (value) Mode(0); } }
+        public bool M1 { get { return Get("M1", false); } set { if (value) Mode(1); } }
+        public bool M2 { get { return Get("M2", false); } set { if (value) Mode(2); } }
+        public double Remind { get { return Get("Remind", 60.0); } set { double m = Math.Max(1, Math.Min(Cfg.MaxRemind, Math.Ceiling(value))); Edit("Remind", m, "remind", (int)m); } }
+        public string RemindText { get { return Get("RemindText", ""); } set { if (value.Trim() == RemindText) return; var m = Duration.Parse(value, true); if (m.HasValue) Remind = m.Value; } }
+        public double RemindSlide { get { return Get("RemindSlide", 60.0); } set { if (value != RemindSlide) Remind = Math.Round(value); } }
+        public bool RemindOff { get { return Get("RemindOff", true); } }
+        public bool RemindOn { get { return Get("RemindOn", false); } }
+        public string RemindLabel { get { return Get("RemindLabel", ""); } }
+        public string RemindButton { get { return Get("RemindButton", "Rappel"); } }
+        public double LastOk = -1;
+
+        void Mode(int m)
+        {
+            if (Get("M" + m, false)) return;
+            held["M0"] = held["M1"] = held["M2"] = DateTime.UtcNow.AddMilliseconds(1200);
+            Put("M0", m == 0); Put("M1", m == 1); Put("M2", m == 2);
+            send(new object[] { "set", Id, "mode", m });
+        }
+
+        public void NextColor() { int c = (Shade + 1) % Tints.Length; Edit("Shade", c, "color", c); Put("Tint", Tints[c]); }
+
+        void Derive()
+        {
+            Put("IntervalText", Duration.Text(Interval)); Put("Slide", Math.Min(Cfg.MaxSlide, Interval)); Put("Warn", Interval > 19.5); Put("MuteText", Mute ? "Muet" : "Son");
+            Put("RemindText", Duration.Text(Remind)); Put("RemindSlide", Math.Max(5, Math.Min(240, Remind)));
+            double left = Get("RemindLeft", -1.0);
+            Put("RemindOn", left >= 0); Put("RemindOff", left < 0); Put("RemindLabel", left < 0 ? "Rappel dans" : left < 1 ? "C'est l'heure !" : "Rappel : " + Look.Clock(left));
+            Put("RemindButton", left >= 0 ? "Annuler" : "Lancer");
+        }
+
+        public void Update(string[] q, bool paused)
+        {
+            Func<int, double> D = i => double.Parse(q[i], CultureInfo.InvariantCulture);
+            Func<int, bool> B = i => q[i] == "1";
+            Put("Handle", long.Parse(q[2])); Sync("Name", q[3]); Sync("Shade", (int)D(4)); Put("Tint", Tints[Shade]);
+            Sync("Enabled", B(5)); Sync("Interval", D(6)); double left = D(7);
+            Sync("M0", D(8) == 0); Sync("M1", D(8) == 1); Sync("M2", D(8) == 2); Sync("Mute", B(9));
+            Put("RemindLeft", D(10)); Sync("Remind", D(11));
+            LastOk = D(14); bool active = Enabled && !paused && !B(18);
+            Put("Clock", active ? Look.Clock(left) : "—"); Put("Progress", active ? Math.Min(1, left / (Interval * 60)) : 0.0);
+            string st = B(18) ? "Déconnectée par Roblox" : B(19) ? "Rappel en cours" : D(15) > 0 ? "Roblox ne répond pas, nouvel essai…" : paused ? "En pause" : !Enabled ? "Anti-AFK désactivé"
+                : B(13) ? "Tu es dessus" : B(12) ? "En veille (réduite)" : "Protégée en arrière-plan";
+            if (D(16) > 0) st += " · " + q[16] + (D(16) > 1 ? " actions" : " action");
+            var c = Theme.P; Put("Light", Ui.Paint(B(18) || D(15) > 0 ? c.Alert : B(19) ? c.Warn : active ? c.On : c.Mute));
+            Put("Status", st); Put("Manual", B(20)); Derive();
+        }
+    }
+
+    public class ProfileVm { public string Name { get; set; } public string Detail { get; set; } }
+
+    // Une ligne de la page Comptes.
+    public class AccVm : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler PropertyChanged;
+        readonly Dictionary<string, object> v = new Dictionary<string, object>();
+        public readonly string Id; int faceVersion = -1;
+        public AccVm(string id) { Id = id; }
+        T Get<T>(string k, T d) { object o; return v.TryGetValue(k, out o) ? (T)o : d; }
+        bool Put(string k, object o) { object old; if (v.TryGetValue(k, out old) && Equals(old, o)) return false; v[k] = o; if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs(k)); return true; }
+
+        public string Name { get { return Get("Name", ""); } }
+        public string Display { get { return Get("Display", ""); } }
+        public string Group { get { return Get("Group", ""); } }
+        public string Note { get { return Get("Note", ""); } }
+        public bool HasNote { get { return Note != ""; } }
+        public string Letter { get { return Name == "" ? "" : Name.Substring(0, 1).ToUpperInvariant(); } }
+        public string Status { get { return Get("Status", ""); } }
+        public Brush Light { get { return Get<Brush>("Light", Brushes.Gray); } }
+        public Brush Face { get { return Get<Brush>("Face", Brushes.Transparent); } }
+        public string Action { get { return Get("Action", "Lancer"); } }
+        public bool Free { get { return Get("Free", true); } }
+        public bool Live { get { return Get("Live", false); } }
+        public bool Expired { get { return Get("Expired", false); } }
+        public bool Picked { get { return Get("Picked", false); } set { if (Put("Picked", value)) Ui.Count(); } }
+
+        // Vrai si la ligne change de groupe : la liste doit être regroupée.
+        public bool Update(string[] q, int faces)
+        {
+            if (Put("Name", q[2])) Put("Letter", Letter); Put("Display", q[3] == q[2] ? "" : q[3]); if (Put("Note", q[5])) Put("HasNote", q[5] != "");
+            var c = Theme.P; Put("Status", q[6]); Put("Light", Ui.Paint(q[7] == "on" ? c.On : q[7] == "warn" ? c.Warn : q[7] == "alert" ? c.Alert : c.Mute));
+            bool live = q[8] == "1", busy = q[9] == "1", expired = q[10] == "1"; Put("Live", live); Put("Expired", expired); Put("Free", !busy); Put("Action", live ? "Voir" : expired ? "Reconnecter" : "Lancer");
+            if (faces != faceVersion) { faceVersion = faces; if (!v.ContainsKey("Face")) Load(); }
+            return Put("Group", q[4] == "" ? "Sans groupe" : q[4]);
+        }
+
+        void Load()
+        {
+            string f = Roblox.FacePath(Id); if (!System.IO.File.Exists(f)) return;
+            try
+            {
+                var b = new System.Windows.Media.Imaging.BitmapImage(); b.BeginInit(); b.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad; b.CreateOptions = System.Windows.Media.Imaging.BitmapCreateOptions.IgnoreColorProfile; b.DecodePixelWidth = 80; b.UriSource = new Uri(f); b.EndInit(); b.Freeze();
+                var i = new ImageBrush(b); i.Freeze(); Put("Face", i);
+            }
+            catch (NotSupportedException) { }
+            catch (System.IO.IOException) { }
+        }
+    }
+
+    static class Ui
+    {
+        static Window win; static IpcClient ipc; static Canvas sky;
+        static readonly ObservableCollection<CardVm> cards = new ObservableCollection<CardVm>();
+        static readonly List<string[]> batch = new List<string[]>();
+        static readonly List<Storyboard> loops = new List<Storyboard>();
+        static bool syncing, paused, effects = true; static string profSig = ""; static DateTime sleepHeld, themeHeld; static bool handed;
+        static readonly string[] flags = { "reset", "smart", "solo", "awake", "overlay", "hotkeys", "remindopen", "remindsound", "alertlost", "trim", "effects" };
+
+        static T F<T>(string n) where T : class { return win.FindName(n) as T; }
+        static void Send(params object[] a) { ipc.Send(a); }
+
+        public static void Run()
+        {
+            Recovery.Guard(false, 0);
+            ipc = IpcClient.Connect(4000);
+            if (ipc == null) { MessageBox.Show("L'app principale ne répond pas. Relance Roblox Hub Manager.", "Roblox Hub Manager"); return; }
+            var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
+            app.DispatcherUnhandledException += (o, e) => { e.Handled = Recovery.Minor("erreur dans la fenêtre", e.Exception); };
+            Theme.Set(Cfg.Load().Theme); Dress();
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Ui.xaml")) win = (Window)XamlReader.Load(s);
+            // Les infobulles s'ouvrent hors de la fenêtre et n'en voient pas les styles.
+            app.Resources[typeof(ToolTip)] = win.Resources[typeof(ToolTip)];
+            Setup();
+            ipc.Listen(l => win.Dispatcher.BeginInvoke((Action)(() => Line(l))), () => win.Dispatcher.BeginInvoke((Action)(() => win.Close())));
+            app.Run(win);
+            ipc.Close();
+        }
+
+        static void Setup()
+        {
+            win.SourceInitialized += delegate { var h = new WindowInteropHelper(win).Handle; Native.RoundCorners(h); int one = 1; try { Native.DwmSetWindowAttribute(h, 20, ref one, 4); } catch (EntryPointNotFoundException) { } };
+            win.Loaded += delegate { Sky(); Fade(F<FrameworkElement>("Page4")); };
+            win.Activated += delegate { Loops(true); }; win.Deactivated += delegate { Loops(false); };
+            win.StateChanged += delegate { F<FrameworkElement>("Sky").Margin = new Thickness(0); ((FrameworkElement)win.Content).Margin = new Thickness(win.WindowState == WindowState.Maximized ? 7 : 0); Follow(500); };
+            win.SizeChanged += delegate { Follow(200); };
+            F<Button>("Min").Click += delegate { win.WindowState = WindowState.Minimized; };
+            F<Button>("Max").Click += delegate { win.WindowState = win.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; };
+            F<Button>("Close").Click += delegate { win.Close(); };
+            F<Button>("Pause").Click += delegate { Send("pause", paused ? 0 : 1); };
+            F<Button>("Update").Click += delegate { Send("update"); };
+            for (int i = 0; i < Theme.All.Length; i++) { int k = i; F<RadioButton>("th" + i).Checked += delegate { if (syncing) return; themeHeld = DateTime.UtcNow.AddMilliseconds(1200); Send("glob", "theme", k); Change(k); }; }
+            F<Button>("Quit").Click += delegate { Send("quit"); };
+            F<Button>("AddWin").Click += delegate { PickWindow(); };
+            F<Button>("ProfSave").Click += delegate
+            {
+                string n = Cfg.Clean(F<TextBox>("ProfName").Text, 24); if (n == "") { F<TextBox>("ProfName").Focus(); return; }
+                PickCard(F<Button>("ProfSave"), c => { Send("profsave", c.Id, n); F<TextBox>("ProfName").Text = ""; });
+            };
+            People();
+            for (int i = 0; i < 5; i++) { int k = i; F<RadioButton>("Nav" + i).Checked += delegate { Go(k); }; }
+            foreach (string f in flags) { string k = f; var c = F<CheckBox>(k); RoutedEventHandler h = delegate { if (syncing) return; Send("glob", k, c.IsChecked == true ? 1 : 0); if (k == "effects") { effects = c.IsChecked == true; Loops(true); } }; c.Checked += h; c.Unchecked += h; }
+            var auto = F<CheckBox>("autostart"); RoutedEventHandler ha = delegate { if (!syncing) Send("glob", "autostart", auto.IsChecked == true ? 1 : 0); }; auto.Checked += ha; auto.Unchecked += ha;
+            foreach (int k in new[] { 126, 32, 39 }) { int key = k; F<RadioButton>("k" + k).Checked += delegate { if (!syncing) Send("glob", "key", key); }; }
+            F<Slider>("SleepSlider").ValueChanged += (s, e) => { SleepText((int)e.NewValue); if (syncing) return; sleepHeld = DateTime.UtcNow.AddMilliseconds(1200); Send("glob", "autosleep", (int)e.NewValue); };
+            F<ItemsControl>("Cards").ItemsSource = cards;
+            win.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(Click));
+            F<ItemsControl>("Cards").AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) => { var t = e.OriginalSource as ThumbView; if (t != null) Send("preview", ((CardVm)t.DataContext).Id); }));
+            win.PreviewKeyDown += (s, e) =>
+            {
+                var t = Keyboard.FocusedElement as TextBox; if (t == null || (e.Key != Key.Enter && e.Key != Key.Escape)) return;
+                var b = t.GetBindingExpression(TextBox.TextProperty);
+                if (b != null && e.Key == Key.Escape) b.UpdateTarget(); else if (b != null && !IsTime(t)) b.UpdateSource();
+                Keyboard.ClearFocus(); e.Handled = true;
+            };
+            // Un clic ailleurs valide ce qui est en cours de frappe ; un clic sur une durée la sélectionne en entier.
+            win.PreviewMouseDown += (s, e) =>
+            {
+                var hit = Up<TextBox>(e.OriginalSource, null); var cur = Keyboard.FocusedElement as TextBox;
+                if (cur != null && cur != hit) Keyboard.ClearFocus();
+                if (hit != null && IsTime(hit) && !hit.IsKeyboardFocused) { Type(hit); e.Handled = true; }
+            };
+            F<ItemsControl>("Cards").AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) =>
+            {
+                var g = Up<Grid>(e.OriginalSource, "clock"); if (g == null) return;
+                var t = Down(Up<ContentPresenter>(g, null)); if (t != null) Type(t);
+            }));
+            win.AddHandler(Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((s, e) => { var t = e.OriginalSource as TextBox; if (t != null && IsTime(t)) Commit(t); }));
+            win.Closing += delegate { Keyboard.ClearFocus(); };
+            F<ScrollViewer>("Scroll").ScrollChanged += delegate { Follow(120); };
+        }
+
+        // ------------------------------------------------------------ durées tapées à la main
+
+        static bool IsTime(TextBox t) { return (t.Tag as string) == "time"; }
+        static void Type(TextBox t) { t.Focus(); t.SelectAll(); }
+
+        static void Commit(TextBox t)
+        {
+            var b = t.GetBindingExpression(TextBox.TextProperty); if (b == null) return;
+            if (!Duration.Parse(t.Text, false).HasValue) Shake(t);
+            b.UpdateSource(); b.UpdateTarget();
+        }
+
+        static void Shake(FrameworkElement e)
+        {
+            var t = new TranslateTransform(); e.RenderTransform = t; var a = new DoubleAnimationUsingKeyFrames(); int k = 0;
+            foreach (double x in new[] { 7.0, -6, 4, -2, 0 }) a.KeyFrames.Add(new EasingDoubleKeyFrame(x, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(60 * ++k))));
+            t.BeginAnimation(TranslateTransform.XProperty, a);
+        }
+
+        static T Up<T>(object from, string tag) where T : FrameworkElement
+        {
+            for (var o = from as DependencyObject; o != null; o = o is Visual ? VisualTreeHelper.GetParent(o) : LogicalTreeHelper.GetParent(o))
+            {
+                var t = o as T; if (t != null && (tag == null || (t.Tag as string) == tag)) return t;
+            }
+            return null;
+        }
+
+        static TextBox Down(DependencyObject o)
+        {
+            if (o == null) return null;
+            var t = o as TextBox; if (t != null && IsTime(t)) return t;
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) { t = Down(VisualTreeHelper.GetChild(o, i)); if (t != null) return t; }
+            return null;
+        }
+
+        static void Click(object s, RoutedEventArgs e)
+        {
+            var b = e.OriginalSource as Button; if (b == null) return;
+            var c = b.DataContext as CardVm; var p = b.DataContext as ProfileVm; string t = b.Tag as string;
+            if (c != null)
+                switch (t)
+                {
+                    case "color": c.NextColor(); break;
+                    case "mute": c.Mute = !c.Mute; break;
+                    case "remind": Send("remind", c.Id, c.RemindOn ? 0 : (int)c.Remind); break;
+                    case "preview": case "open": case "flash": case "remove": Send(t, c.Id); break;
+                }
+            else if (b.DataContext is AccVm) Person(b, (AccVm)b.DataContext, t);
+            else if (p != null && t == "del") Send("profdel", p.Name);
+            else if (p != null && t == "apply") PickCard(b, x => Send("profapply", x.Id, p.Name));
+        }
+
+        // ------------------------------------------------------------ état reçu du moteur
+
+        static void Line(string l)
+        {
+            string[] q = l.Split('\t');
+            switch (q[0])
+            {
+                case "S": case "I": case "P": case "A": case "G": case "N": batch.Add(q); break;
+                case "E": Apply(); batch.Clear(); break;
+                case "C": pending.Clear(); break;
+                case "H": pending.Add(q[1]); break;
+                case "R": F<TextBlock>("LogText").Text = string.Join("\n", pending); F<ScrollViewer>("LogScroll").ScrollToEnd(); break;
+                case "L": var t = F<TextBlock>("LogText"); t.Text += (t.Text == "" ? "" : "\n") + q[1]; F<ScrollViewer>("LogScroll").ScrollToEnd(); break;
+                case "F": if (win.WindowState == WindowState.Minimized) win.WindowState = WindowState.Normal; win.Activate(); Native.Focus(new WindowInteropHelper(win).Handle); break;
+                case "X": win.Close(); break;
+            }
+        }
+        static readonly List<string> pending = new List<string>();
+
+        static void Apply()
+        {
+            syncing = true;
+            try
+            {
+                Roster();
+                var seen = new List<int>(); var profs = new List<ProfileVm>(); string sig = ""; double last = -1;
+                foreach (var q in batch)
+                {
+                    if (q[0] == "S")
+                    {
+                        paused = q[1] == "1";
+                        for (int i = 0; i < flags.Length; i++) F<CheckBox>(flags[i]).IsChecked = q[i + 2] == "1";
+                        F<CheckBox>("autostart").IsEnabled = q.Length > 17; F<CheckBox>("autostart").IsChecked = q.Length > 17 && q[17] == "1";
+                        // Le moteur est d'une version plus ancienne que cette fenêtre : la nouvelle version prend sa place et rouvre la fenêtre.
+                        if (!handed && Updater.Older(q.Length > 18 ? q[18] : null)) { handed = true; System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Assembly.GetExecutingAssembly().Location) { UseShellExecute = false }); }
+                        if (q.Length > 21)
+                        {
+                            int th = int.Parse(q[19]); if (th != Theme.Index && DateTime.UtcNow > themeHeld) Change(th);
+                            F<TextBlock>("UpText").Text = q[20]; var up = F<Button>("Update"); up.IsEnabled = q[21] != ""; if (q[21] != "") up.Content = q[21];
+                            up.Style = (Style)win.FindResource(q[21].StartsWith("Installer", StringComparison.Ordinal) ? "Hot" : "Pill");
+                        }
+                        for (int i = 0; i < Theme.All.Length; i++) F<RadioButton>("th" + i).IsChecked = i == Theme.Index;
+                        bool fx = q[12] == "1"; if (fx != effects) { effects = fx; Loops(win.IsActive); }
+                        if (DateTime.UtcNow > sleepHeld) { F<Slider>("SleepSlider").Value = int.Parse(q[13]); SleepText(int.Parse(q[13])); }
+                        foreach (int k in new[] { 126, 32, 39 }) F<RadioButton>("k" + k).IsChecked = q[14] == k.ToString();
+                        F<TextBlock>("St1").Text = q[15]; long a = long.Parse(q[16]); F<TextBlock>("St0").Text = a >= 3600 ? a / 3600 + " h " + (a % 3600 / 60).ToString("00") : a / 60 + " min";
+                        F<Button>("Pause").Content = paused ? "Reprendre" : "Pause"; F<Button>("Pause").Style = (Style)win.FindResource(paused ? "Hot" : "Pill");
+                        if (q.Length > 23) { F<CheckBox>("multi").IsChecked = q[22] == "1"; if (DateTime.UtcNow > delayHeld) { F<Slider>("DelaySlider").Value = int.Parse(q[23]); DelayText(int.Parse(q[23])); } }
+                    }
+                    else if (q[0] == "I")
+                    {
+                        int id = int.Parse(q[1]); seen.Add(id); CardVm c = null; foreach (var x in cards) if (x.Id == id) c = x;
+                        bool fresh = c == null; if (fresh) c = new CardVm(id, a => Send(a));
+                        c.Update(q, paused); if (fresh) cards.Add(c);
+                        if (c.LastOk >= 0 && (last < 0 || c.LastOk < last)) last = c.LastOk;
+                    }
+                    else if (q[0] == "P")
+                    {
+                        profs.Add(new ProfileVm { Name = q[1], Detail = Duration.Text(Duration.Unwire(q[2], 19)) + " · " + Look.Modes[int.Parse(q[3])] + " · " + (q[4] == "1" ? "muet" : "son actif") + " · rappel " + Duration.Text(Duration.Unwire(q[5], 60)) });
+                        sig += string.Join("|", q);
+                    }
+                }
+                for (int i = cards.Count - 1; i >= 0; i--) if (!seen.Contains(cards[i].Id)) { cards.RemoveAt(i); Follow(600); }
+                F<FrameworkElement>("Empty").Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+                F<TextBlock>("Sub").Text = cards.Count == 0 ? "En attente de Roblox" : paused ? "En pause" : cards.Count == 1 ? "1 instance suivie" : cards.Count + " instances suivies";
+                F<TextBlock>("St2").Text = last < 0 ? "jamais" : last < 60 ? "à l'instant" : "il y a " + (int)(last / 60) + " min";
+                if (sig != profSig) { profSig = sig; F<ItemsControl>("Profiles").ItemsSource = profs; }
+                F<FrameworkElement>("NoProfile").Visibility = profs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            }
+            finally { syncing = false; }
+        }
+
+        static void SleepText(int m) { F<TextBlock>("SleepText").Text = m == 0 ? "Veille automatique : jamais" : "Veille automatique : après " + m + " min"; }
+
+        // ------------------------------------------------------------ comptes
+
+        static readonly ObservableCollection<AccVm> people = new ObservableCollection<AccVm>();
+        static readonly List<string[]> games = new List<string[]>();
+        static ICollectionView peopleView; static DateTime delayHeld; static string message = ""; static int waiting;
+
+        static void People()
+        {
+            peopleView = CollectionViewSource.GetDefaultView(people); peopleView.GroupDescriptions.Add(new PropertyGroupDescription("Group"));
+            peopleView.SortDescriptions.Add(new SortDescription("Group", ListSortDirection.Ascending)); peopleView.SortDescriptions.Add(new SortDescription("Name", ListSortDirection.Ascending));
+            peopleView.Filter = o => { string s = F<TextBox>("Search").Text.Trim(); var a = (AccVm)o; return s == "" || Has(a.Name, s) || Has(a.Display, s) || Has(a.Note, s) || Has(a.Group, s); };
+            F<ItemsControl>("People").ItemsSource = peopleView;
+            F<TextBox>("Search").TextChanged += delegate { F<TextBlock>("SearchHint").Visibility = F<TextBox>("Search").Text == "" ? Visibility.Visible : Visibility.Collapsed; peopleView.Refresh(); Count(); };
+            F<TextBox>("Place").TextChanged += delegate { F<TextBlock>("PlaceHint").Visibility = F<TextBox>("Place").Text == "" ? Visibility.Visible : Visibility.Collapsed; };
+            F<Button>("AddAcc").Click += delegate { Send("acclogin"); };
+            F<Button>("ImportRam").Click += delegate { Send("accimport"); };
+            F<Button>("Games").Click += delegate { GameMenu(); };
+            F<Button>("All").Click += delegate { bool on = Shown().Exists(a => !a.Picked); foreach (var a in Shown()) a.Picked = on; };
+            F<Button>("Go").Click += delegate { if (waiting > 0) Send("launchstop"); else Start(Picked()); };
+            // Cliquer n'importe où sur la ligne choisit le compte, sauf sur ses boutons.
+            F<ItemsControl>("People").AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) => { if (Up<ButtonBase>(e.OriginalSource, null) != null) return; var r = Up<Border>(e.OriginalSource, "row"); if (r != null) { var a = (AccVm)r.DataContext; a.Picked = !a.Picked; } }));
+            F<CheckBox>("multi").Checked += Multi; F<CheckBox>("multi").Unchecked += Multi;
+            F<Slider>("DelaySlider").ValueChanged += (s, e) => { DelayText((int)e.NewValue); if (syncing) return; delayHeld = DateTime.UtcNow.AddMilliseconds(1200); Send("glob", "launchdelay", (int)e.NewValue); };
+        }
+
+        static void Multi(object s, RoutedEventArgs e) { if (!syncing) Send("glob", "multi", F<CheckBox>("multi").IsChecked == true ? 1 : 0); }
+        static void DelayText(int s) { F<TextBlock>("DelayText").Text = "Entre deux lancements : " + s + " s"; }
+        static bool Has(string a, string b) { return a.IndexOf(b, StringComparison.CurrentCultureIgnoreCase) >= 0; }
+        static List<AccVm> Shown() { var l = new List<AccVm>(); foreach (AccVm a in peopleView) l.Add(a); return l; }
+        // Seuls les comptes visibles comptent : une recherche ne doit pas lancer un compte caché.
+        static List<AccVm> Picked() { return Shown().FindAll(a => a.Picked); }
+        static void Start(List<AccVm> who) { Send("launch", string.Join(",", who.ConvertAll(a => a.Id)), F<TextBox>("Place").Text.Trim().Replace("\t", " ")); foreach (var a in who) a.Picked = false; }
+
+        public static void Count()
+        {
+            if (peopleView == null) return;
+            int n = Picked().Count, all = Shown().Count; var g = F<Button>("Go");
+            g.Content = waiting > 0 ? "Arrêter la file" : n < 2 ? "Lancer" : "Lancer (" + n + ")"; g.IsEnabled = waiting > 0 || n > 0;
+            F<Button>("All").Content = all > 0 && n == all ? "Ne rien choisir" : "Tout choisir"; F<Button>("All").IsEnabled = all > 0;
+        }
+
+        static void Roster()
+        {
+            var seen = new HashSet<string>(); bool regroup = false; int faces = 0; bool any = false; games.Clear();
+            foreach (var q in batch) if (q[0] == "N") { any = true; message = q[1]; waiting = int.Parse(q[2]); faces = int.Parse(q[3]); F<Button>("AddAcc").IsEnabled = q[4] != "1"; }
+            if (!any) return;
+            foreach (var q in batch)
+            {
+                if (q[0] == "G") games.Add(q);
+                if (q[0] != "A") continue;
+                seen.Add(q[1]); AccVm a = null; foreach (var x in people) if (x.Id == q[1]) a = x;
+                bool fresh = a == null; if (fresh) a = new AccVm(q[1]);
+                bool moved = a.Update(q, faces); if (fresh) people.Add(a); else regroup |= moved;
+            }
+            for (int i = people.Count - 1; i >= 0; i--) if (!seen.Contains(people[i].Id)) people.RemoveAt(i);
+            if (regroup) peopleView.Refresh();
+            var m = F<TextBlock>("Message"); m.Text = message; m.Visibility = message == "" ? Visibility.Collapsed : Visibility.Visible;
+            F<FrameworkElement>("NoAccount").Visibility = people.Count == 0 ? Visibility.Visible : Visibility.Collapsed; Count();
+        }
+
+        static void Person(Button b, AccVm a, string what)
+        {
+            if (what == "acc") { if (a.Live) Send("accshow", a.Id); else if (a.Expired) Send("acclogin"); else Start(new List<AccVm> { a }); return; }
+            if (what != "more") return;
+            var m = Menu(b);
+            Item(m, a.Group == "Sans groupe" ? "Mettre dans un groupe…" : "Changer de groupe…", () => Ask(b, "Groupe de " + a.Name + " (vide : aucun)", a.Group == "Sans groupe" ? "" : a.Group, 30, s => Send("accset", a.Id, "group", s)));
+            Item(m, a.Note == "" ? "Ajouter une note…" : "Modifier la note…", () => Ask(b, "Note pour " + a.Name, a.Note, 200, s => Send("accset", a.Id, "note", s)));
+            Item(m, "Renouveler la session…", () => Send("acclogin"));
+            Item(m, "Retirer de la liste…", () => { var c = Menu(b); Item(c, "Oui, retirer " + a.Name, () => Send("accdel", a.Id)); Item(c, "Annuler", () => { }); c.IsOpen = true; });
+            m.IsOpen = true;
+        }
+
+        static void Item(ContextMenu m, string text, Action act) { var i = new MenuItem { Header = new TextBlock { Text = text } }; i.Click += delegate { win.Dispatcher.BeginInvoke(act); }; m.Items.Add(i); }
+
+        static void GameMenu()
+        {
+            var m = Menu(F<Button>("Games")); var place = F<TextBox>("Place"); string now = place.Text.Trim();
+            foreach (bool star in new[] { true, false }) foreach (var g in games) if ((g[3] == "1") == star) { string t = g[1]; Item(m, (star ? "★  " : "") + (g[2] == "" ? t : g[2]), () => place.Text = t); }
+            var cur = games.Find(g => g[1] == now);
+            if (cur != null) { m.Items.Add(new Separator { Margin = new Thickness(6, 4, 6, 4), Opacity = 0.3 }); Item(m, cur[3] == "1" ? "Enlever ce jeu des favoris" : "Mettre ce jeu en favori", () => Send("gamestar", now)); Item(m, "Oublier ce jeu", () => Send("gamedel", now)); }
+            if (games.Count == 0) m.Items.Add(new MenuItem { Header = "Les jeux lancés apparaîtront ici", IsEnabled = false });
+            m.IsOpen = true;
+        }
+
+        // Petite question sous un bouton : Entrée valide, Échap annule.
+        static void Ask(UIElement at, string title, string value, int max, Action<string> done)
+        {
+            var t = new TextBox { Style = (Style)win.FindResource("Field"), Text = value, MaxLength = max, Height = 36, Width = 280 }; t.SetResourceReference(Control.BackgroundProperty, "Raised"); t.SetResourceReference(Control.BorderBrushProperty, "Hair");
+            var l = new TextBlock { Text = title, Style = (Style)win.FindResource("Dim"), Margin = new Thickness(0, 0, 0, 8) }; var s = new StackPanel(); s.Children.Add(l); s.Children.Add(t);
+            var b = new Border { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), Padding = new Thickness(14), Child = s }; b.SetResourceReference(Border.BackgroundProperty, "Surface"); b.SetResourceReference(Border.BorderBrushProperty, "HairStrong");
+            var p = new System.Windows.Controls.Primitives.Popup { PlacementTarget = at, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, Child = b };
+            t.PreviewKeyDown += (o, e) => { if (e.Key != Key.Enter && e.Key != Key.Escape) return; if (e.Key == Key.Enter) done(t.Text.Trim().Replace("\t", " ")); p.IsOpen = false; e.Handled = true; };
+            p.Opened += delegate { t.Focus(); t.SelectAll(); }; p.IsOpen = true;
+        }
+
+        // ------------------------------------------------------------ menus
+
+        static ContextMenu Menu(UIElement at)
+        {
+            return new ContextMenu { PlacementTarget = at, Placement = PlacementMode.Bottom, Style = (Style)win.FindResource("Menu"), ItemContainerStyle = (Style)win.FindResource("MenuRow") };
+        }
+
+        static void PickCard(UIElement at, Action<CardVm> pick)
+        {
+            var m = Menu(at);
+            foreach (var c in cards) { var x = c; var i = new MenuItem { Header = new TextBlock { Text = c.Name } }; i.Click += delegate { pick(x); }; m.Items.Add(i); }
+            if (cards.Count == 0) m.Items.Add(new MenuItem { Header = "Aucune instance ouverte", IsEnabled = false });
+            m.IsOpen = true;
+        }
+
+        static void PickWindow()
+        {
+            var m = Menu(F<Button>("AddWin")); var me = new WindowInteropHelper(win).Handle; var shell = Native.GetShellWindow();
+            uint own = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
+            Native.EnumWindows((h, l) =>
+            {
+                int cloaked; string t = Native.Text(h);
+                if (h == me || h == shell || t == "" || !Native.IsWindowVisible(h) || Native.Pid(h) == own || Engine.IsRoblox(h)) return true;
+                if (Native.DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
+                if ((Native.GetWindowLongPtr(h, Native.GWL_EXSTYLE).ToInt64() & 0x80) != 0) return true;
+                string exe = Native.ExeName(Native.Pid(h)); if (exe == System.IO.Path.GetFileName(Assembly.GetExecutingAssembly().Location)) return true;
+                var i = new MenuItem { Header = new TextBlock { Text = (t.Length > 60 ? t.Substring(0, 57) + "…" : t) + "   (" + exe + ")" } };
+                i.Click += delegate { Send("add", h.ToInt64()); }; m.Items.Add(i); return true;
+            }, IntPtr.Zero);
+            m.Placement = PlacementMode.Top; m.IsOpen = true;
+        }
+
+        // ------------------------------------------------------------ thème
+
+        static readonly Dictionary<System.Drawing.Color, Brush> paints = new Dictionary<System.Drawing.Color, Brush>();
+        static Color Of(System.Drawing.Color c, byte a) { return Color.FromArgb(a, c.R, c.G, c.B); }
+        public static Brush Paint(System.Drawing.Color c)
+        {
+            Brush b; if (paints.TryGetValue(c, out b)) return b;
+            b = new SolidColorBrush(Of(c, c.A)); b.Freeze(); return paints[c] = b;
+        }
+
+        // Pose les couleurs du thème pour toute la fenêtre, menus et infobulles compris.
+        static void Dress()
+        {
+            var r = Application.Current.Resources;
+            foreach (var f in typeof(Palette).GetFields()) if (f.FieldType == typeof(System.Drawing.Color)) r[f.Name] = Paint((System.Drawing.Color)f.GetValue(Theme.P));
+            r["WarnSoft"] = Paint(System.Drawing.Color.FromArgb(38, Theme.P.Warn));
+        }
+
+        static void Change(int k)
+        {
+            Theme.Set(k); Dress();
+            if (sky != null) for (int i = 0; i < sky.Children.Count; i++) ((Shape)sky.Children[i]).Fill = Ray(i);
+            Redraw(win); Native.RoundCorners(new WindowInteropHelper(win).Handle);
+        }
+
+        // La lune et les anneaux se dessinent eux-mêmes : il faut le leur redemander.
+        static void Redraw(DependencyObject o)
+        {
+            if (o is MoonView || o is Ring) ((UIElement)o).InvalidateVisual();
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) Redraw(VisualTreeHelper.GetChild(o, i));
+        }
+
+        // ------------------------------------------------------------ effets
+
+        static void Go(int k)
+        {
+            for (int i = 0; i < 5; i++) F<FrameworkElement>("Page" + i).Visibility = i == k ? Visibility.Visible : Visibility.Collapsed;
+            Fade(F<FrameworkElement>("Page" + k)); Follow(700);
+        }
+
+        static void Fade(FrameworkElement e)
+        {
+            var t = new TranslateTransform(); e.RenderTransform = t;
+            e.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)));
+            t.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(260)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        }
+
+        static void Follow(int ms) { Walk(F<ItemsControl>("Cards"), ms); }
+        static void Walk(DependencyObject o, int ms)
+        {
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++)
+            {
+                var c = VisualTreeHelper.GetChild(o, i); var t = c as ThumbView;
+                if (t != null) t.Follow(ms); else Walk(c, ms);
+            }
+        }
+
+        static void Loop(FrameworkElement e, DependencyProperty p, double a, double b, double sec, double delay)
+        {
+            var d = new DoubleAnimation(a, b, TimeSpan.FromSeconds(sec)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } };
+            Storyboard.SetTarget(d, e); Storyboard.SetTargetProperty(d, new PropertyPath(p));
+            var s = new Storyboard { BeginTime = TimeSpan.FromSeconds(-delay) }; Timeline.SetDesiredFrameRate(s, 30); s.Children.Add(d); loops.Add(s);
+        }
+
+        static Brush Ray(int i)
+        {
+            var g = new LinearGradientBrush(Of(Theme.P.On, (byte)(51 - i * 14)), Of(Theme.P.On, 0), 90); g.Freeze(); return g;
+        }
+
+        static void Sky()
+        {
+            // Trois rayons en diagonale qui s'éteignent avant les cartes.
+            sky = F<Canvas>("Sky"); double[,] at = { { 40, 150 }, { 270, 70 }, { 430, 210 } };
+            for (int i = 0; i < 3; i++)
+            {
+                var e = new Rectangle { Width = at[i, 1], Height = 560, Fill = Ray(i), RenderTransform = new RotateTransform(38), Opacity = 0.8 }; sky.Children.Add(e);
+                Canvas.SetTop(e, -140); double x = 420 + at[i, 0]; Canvas.SetLeft(e, x);
+                Loop(e, Canvas.LeftProperty, x, x + 90 - i * 60, 16 + i * 5, i * 5); Loop(e, UIElement.OpacityProperty, 0.45, 1, 7 + i * 3, i * 4);
+            }
+            foreach (var s in loops) s.Begin(win, true);
+            Loops(win.IsActive);
+        }
+
+        static void Loops(bool run)
+        {
+            run &= effects;
+            foreach (var s in loops) if (run) s.Resume(win); else s.Pause(win);
+            if (sky != null) sky.Visibility = effects ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
+}

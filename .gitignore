@@ -1,0 +1,15 @@
+# Seuls les fichiers listés ici partent en ligne : un nouveau dossier ne peut pas être publié par erreur.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/LICENSE
+!/build.ps1
+!/src/
+
+*.exe
+*.pyc
+*.log
+*.ini
+*.tmp
+

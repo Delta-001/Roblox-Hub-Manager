@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace RobloxHub
+{
+    class Account
+    {
+        public string Id = "", Name = "", Display = "", Group = "", Note = "";
+        // Identifiant de navigateur donné à Roblox au lancement : c'est lui qui relie une fenêtre à son compte.
+        public string Tracker = "";
+        public DateTime LastUse = DateTime.MinValue;
+        public bool Expired;
+        // Clé de session, chiffrée même en mémoire. Elle ne quitte ce processus que vers roblox.com.
+        public byte[] Secret;
+        // État de passage, jamais enregistré.
+        public string Status = ""; public bool Busy, Failed;
+    }
+
+    class Game { public string Target = "", Name = ""; public bool Star; }
+
+    // Les comptes, dans un fichier que seule cette session Windows peut déchiffrer. Aucun mot de passe n'y est gardé.
+    class Vault
+    {
+        static readonly byte[] Salt = Encoding.ASCII.GetBytes("RobloxHubManager.v1");
+        public readonly List<Account> Accounts = new List<Account>();
+        public readonly List<Game> Games = new List<Game>();
+        // Le fichier existe mais n'a pas pu être lu : on n'enregistre rien, pour ne pas l'écraser.
+        public bool Unread { get; private set; }
+
+        static string FilePath { get { return Path.Combine(Cfg.Dir, "comptes.dat"); } }
+
+        public static byte[] Seal(string s) { byte[] b = Encoding.UTF8.GetBytes(s); try { return ProtectedData.Protect(b, Salt, DataProtectionScope.CurrentUser); } finally { Array.Clear(b, 0, b.Length); } }
+        public static string Open(byte[] b) { return Encoding.UTF8.GetString(ProtectedData.Unprotect(b, Salt, DataProtectionScope.CurrentUser)); }
+
+        public Account Find(string id) { return Accounts.Find(a => a.Id == id); }
+
+        // Ajoute le compte, ou met à jour sa session s'il est déjà là. Les notes et le groupe existants sont gardés.
+        public Account Put(string id, string name, string display, string cookie)
+        {
+            var a = Find(id);
+            if (a == null) { a = new Account { Id = id, Tracker = NewTracker() }; Accounts.Add(a); }
+            a.Name = name; if (display != null) a.Display = display;
+            a.Secret = Seal(cookie); a.Expired = a.Failed = false; a.Status = "";
+            return a;
+        }
+
+        string NewTracker()
+        {
+            var b = new byte[4];
+            using (var r = RandomNumberGenerator.Create())
+                while (true)
+                {
+                    r.GetBytes(b); string t = "1" + (BitConverter.ToUInt32(b, 0) % 900000000 + 100000000).ToString(CultureInfo.InvariantCulture);
+                    if (!Accounts.Exists(a => a.Tracker == t)) return t;
+                }
+        }
+
+        public void Load()
+        {
+            if (!File.Exists(FilePath)) return;
+            string text = null;
+            foreach (string f in new[] { FilePath, FilePath + ".bak" })
+            {
+                try { if (File.Exists(f)) text = Open(File.ReadAllBytes(f)); }
+                catch (CryptographicException) { }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+                if (text != null) break;
+            }
+            if (text == null) { Unread = true; return; }
+            Account a = null; Game g = null;
+            foreach (string l in text.Split('\n'))
+            {
+                if (l == "[compte]") { a = new Account(); g = null; Accounts.Add(a); continue; }
+                if (l == "[jeu]") { g = new Game(); a = null; Games.Add(g); continue; }
+                int i = l.IndexOf('='); if (i < 1) continue;
+                string k = l.Substring(0, i), v = l.Substring(i + 1); long n;
+                if (g != null) switch (k) { case "cible": g.Target = v; break; case "nom": g.Name = v; break; case "favori": g.Star = v == "1"; break; }
+                if (a != null) switch (k)
+                {
+                    case "id": a.Id = v; break; case "nom": a.Name = v; break; case "affiche": a.Display = v; break; case "groupe": a.Group = v; break; case "note": a.Note = v; break;
+                    case "suivi": a.Tracker = v; break; case "expire": a.Expired = v == "1"; break; case "session": a.Secret = Seal(v); break;
+                    case "vu": if (long.TryParse(v, out n) && n > 0) a.LastUse = DateTime.FromFileTimeUtc(n); break;
+                }
+            }
+            Accounts.RemoveAll(x => x.Id == "" || x.Secret == null);
+            foreach (var x in Accounts) if (x.Tracker == "") x.Tracker = NewTracker();
+        }
+
+        public void Save()
+        {
+            if (Unread) return;
+            var b = new StringBuilder();
+            foreach (var a in Accounts)
+                b.Append("[compte]\nid=").Append(a.Id).Append("\nnom=").Append(a.Name).Append("\naffiche=").Append(a.Display).Append("\ngroupe=").Append(a.Group).Append("\nnote=").Append(a.Note)
+                 .Append("\nsuivi=").Append(a.Tracker).Append("\nexpire=").Append(a.Expired ? 1 : 0).Append("\nvu=").Append(a.LastUse == DateTime.MinValue ? 0 : a.LastUse.ToFileTimeUtc()).Append("\nsession=").Append(Open(a.Secret)).Append('\n');
+            foreach (var g in Games) b.Append("[jeu]\ncible=").Append(g.Target).Append("\nnom=").Append(g.Name).Append("\nfavori=").Append(g.Star ? 1 : 0).Append('\n');
+            try
+            {
+                Directory.CreateDirectory(Cfg.Dir); string tmp = FilePath + ".tmp";
+                File.WriteAllBytes(tmp, Seal(b.ToString()));
+                if (File.Exists(FilePath)) File.Replace(tmp, FilePath, FilePath + ".bak"); else File.Move(tmp, FilePath);
+            }
+            catch (IOException e) { Recovery.Note("enregistrement des comptes", e); }
+            catch (UnauthorizedAccessException e) { Recovery.Note("enregistrement des comptes", e); }
+        }
+    }
+}
