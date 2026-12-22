@@ -302,9 +302,9 @@
 
       <Grid x:Name="Page4" Grid.Row="1" Margin="26,14,18,14"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
         <Border Style="{StaticResource Panel}" Padding="16" Margin="0,0,8,0"><StackPanel>
-          <TextBlock Text="Jeu à rejoindre" Style="{StaticResource Dim}" Margin="0,0,0,6"/>
+          <TextBlock Text="Jeu ou joueur à rejoindre" Style="{StaticResource Dim}" Margin="0,0,0,6"/>
           <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <Grid><TextBox x:Name="Place" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" Height="36" Padding="10,4" MaxLength="400" AutomationProperties.Name="Jeu à rejoindre"/><TextBlock x:Name="PlaceHint" Text="Numéro, lien du jeu ou lien de serveur privé. Laisse vide pour ouvrir juste Roblox." Style="{StaticResource Dim}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="NoWrap"/></Grid>
+            <Grid><TextBox x:Name="Place" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" Height="36" Padding="10,4" MaxLength="400" AutomationProperties.Name="Jeu ou joueur à rejoindre"/><TextBlock x:Name="PlaceHint" Text="Numéro ou lien d'un jeu, serveur privé, ou pseudo d'un joueur" Style="{StaticResource Dim}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="NoWrap"/></Grid>
             <Button x:Name="Games" Grid.Column="1" Style="{StaticResource Pill}" Content="Mes jeux" Margin="8,0,0,0"/>
             <Button x:Name="Go" Grid.Column="2" Style="{StaticResource Hot}" Content="Lancer" MinWidth="124" Margin="8,0,0,0"/>
           </Grid>

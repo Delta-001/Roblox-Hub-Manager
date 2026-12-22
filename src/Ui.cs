@@ -492,7 +492,7 @@ namespace RobloxHub
 
         static readonly ObservableCollection<AccVm> people = new ObservableCollection<AccVm>();
         static readonly List<string[]> games = new List<string[]>();
-        static ICollectionView peopleView; static DateTime delayHeld; static string message = ""; static int waiting;
+        static ICollectionView peopleView; static DateTime delayHeld; static string message = "", read = ""; static int waiting;
 
         static void People()
         {
@@ -501,12 +501,12 @@ namespace RobloxHub
             peopleView.Filter = o => { string s = F<TextBox>("Search").Text.Trim(); var a = (AccVm)o; return s == "" || Has(a.Name, s) || Has(a.Display, s) || Has(a.Note, s) || Has(a.Group, s); };
             F<ItemsControl>("People").ItemsSource = peopleView;
             F<TextBox>("Search").TextChanged += delegate { F<TextBlock>("SearchHint").Visibility = F<TextBox>("Search").Text == "" ? Visibility.Visible : Visibility.Collapsed; peopleView.Refresh(); Count(); };
-            F<TextBox>("Place").TextChanged += delegate { F<TextBlock>("PlaceHint").Visibility = F<TextBox>("Place").Text == "" ? Visibility.Visible : Visibility.Collapsed; Count(); };
+            F<TextBox>("Place").TextChanged += delegate { F<TextBlock>("PlaceHint").Visibility = F<TextBox>("Place").Text == "" ? Visibility.Visible : Visibility.Collapsed; read = message; Note(); Count(); };
             F<Button>("AddAcc").Click += delegate { Send("acclogin"); };
             F<Button>("ImportRam").Click += delegate { Send("accimport"); };
             F<Button>("Games").Click += delegate { GameMenu(); };
             F<Button>("All").Click += delegate { bool on = Shown().Exists(a => !a.Picked); foreach (var a in Shown()) a.Picked = on; };
-            F<Button>("Go").Click += delegate { if (waiting > 0) Send("launchstop"); else Start(Picked()); };
+            F<Button>("Go").Click += delegate { read = ""; if (waiting > 0) Send("launchstop"); else if (Picked().Count == 0) Send("openroblox", ""); else Start(Picked()); };
             // Cliquer n'importe où sur la ligne choisit le compte, sauf sur ses boutons.
             F<ItemsControl>("People").AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) => { if (Up<ButtonBase>(e.OriginalSource, null) != null) return; var r = Up<Border>(e.OriginalSource, "row"); if (r != null) { var a = (AccVm)r.DataContext; a.Picked = !a.Picked; } }));
             F<CheckBox>("multi").Checked += Multi; F<CheckBox>("multi").Unchecked += Multi;
@@ -521,12 +521,15 @@ namespace RobloxHub
         static List<AccVm> Picked() { return Shown().FindAll(a => a.Picked); }
         static void Start(List<AccVm> who) { Send("launch", string.Join(",", who.ConvertAll(a => a.Id)), F<TextBox>("Place").Text.Trim().Replace("\t", " ")); foreach (var a in who) a.Picked = false; }
 
+        // Le dernier message, jusqu'à ce que la case change : il ne parle alors plus de ce qui est écrit.
+        static void Note() { var m = F<TextBlock>("Message"); string s = message == read ? "" : message; m.Text = s; m.Visibility = s == "" ? Visibility.Collapsed : Visibility.Visible; }
+
         public static void Count()
         {
             if (peopleView == null) return;
             int n = Picked().Count, all = Shown().Count; var g = F<Button>("Go");
             string verb = F<TextBox>("Place").Text.Trim() == "" ? "Ouvrir Roblox" : "Lancer";
-            g.Content = waiting > 0 ? "Arrêter la file" : n < 2 ? verb : verb + " (" + n + ")"; g.IsEnabled = waiting > 0 || n > 0;
+            g.Content = waiting > 0 ? "Arrêter la file" : n < 2 ? verb : verb + " (" + n + ")"; g.IsEnabled = waiting > 0 || n > 0 || F<TextBox>("Place").Text.Trim() == "";
             F<Button>("All").Content = all > 0 && n == all ? "Ne rien choisir" : "Tout choisir"; F<Button>("All").IsEnabled = all > 0;
         }
 
@@ -546,7 +549,7 @@ namespace RobloxHub
             for (int i = people.Count - 1; i >= 0; i--) if (!seen.Contains(people[i].Id)) people.RemoveAt(i);
             if (regroup) peopleView.Refresh();
             Shelf(faces);
-            var m = F<TextBlock>("Message"); m.Text = message; m.Visibility = message == "" ? Visibility.Collapsed : Visibility.Visible;
+            if (message != read) read = ""; Note();
             F<FrameworkElement>("NoAccount").Visibility = people.Count == 0 ? Visibility.Visible : Visibility.Collapsed; Count();
         }
 

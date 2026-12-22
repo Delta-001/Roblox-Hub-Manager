@@ -15,20 +15,24 @@ namespace RobloxHub
         public string Place = "", Link = "", Share = "";
         // Follow : numéro d'un joueur à rejoindre. Owner : propriétaire du serveur privé, rempli par Roblox.Resolve.
         public string Follow = "", Owner = "";
-        public bool Home { get { return Place == "" && Share == "" && Follow == ""; } }
+        // User : pseudo d'un joueur à rejoindre. Seek : vérifier qu'il est bien en jeu avant d'ouvrir Roblox.
+        public string User = ""; public bool Seek;
+        public bool Home { get { return Place == "" && Share == "" && Follow == "" && User == ""; } }
         public bool Private { get { return Link != "" || Share != ""; } }
         // Toujours le même texte pour le même endroit, quelle que soit la façon dont il a été collé.
-        public string Text { get { return Share != "" ? "https://www.roblox.com/share?code=" + Share + "&type=Server" : Link != "" ? "https://www.roblox.com/games/" + Place + "?privateServerLinkCode=" + Link : Place; } }
+        public string Text { get { return User != "" ? "@" + User : Seek ? "https://www.roblox.com/users/" + Follow + "/profile" : Share != "" ? "https://www.roblox.com/share?code=" + Share + "&type=Server" : Link != "" ? "https://www.roblox.com/games/" + Place + "?privateServerLinkCode=" + Link : Place; } }
 
-        // Accepte un numéro de jeu, un lien de jeu, ou un lien de serveur privé. null si ce n'est rien de tout ça.
+        // Accepte un numéro de jeu, un lien de jeu, un lien de serveur privé, un pseudo ou un lien de profil. Un pseudo tout en chiffres s'écrit avec @. null si ce n'est rien de tout ça.
         public static Target Parse(string s)
         {
             s = (s ?? "").Trim(); if (s == "") return new Target();
             if (Regex.IsMatch(s, "^[0-9]{1,18}$")) return new Target { Place = s };
+            var who = Regex.Match(s, "^@?([A-Za-z0-9_]{3,20})$"); if (who.Success) return new Target { User = who.Groups[1].Value, Seek = true };
             var u = Regex.Match(s, @"^(?:https?://)?(?:www\.|web\.)?roblox\.com/(.+)$", RegexOptions.IgnoreCase); if (!u.Success) return null;
             string p = u.Groups[1].Value;
             var share = Regex.Match(p, @"^share(?:-links)?\?(?=.*\btype=Server\b).*\bcode=([A-Za-z0-9]{8,64})", RegexOptions.IgnoreCase);
             if (share.Success) return new Target { Share = share.Groups[1].Value };
+            var profile = Regex.Match(p, @"^(?:[a-z]{2}(?:-[a-z]{2})?/)?users/([0-9]{1,18})(?:/|$)", RegexOptions.IgnoreCase); if (profile.Success) return new Target { Follow = profile.Groups[1].Value, Seek = true };
             var game = Regex.Match(p, @"^(?:[a-z]{2}(?:-[a-z]{2})?/)?games/([0-9]{1,18})", RegexOptions.IgnoreCase); if (!game.Success) return null;
             var link = Regex.Match(p, @"[?&]privateServerLinkCode=([A-Za-z0-9_\-]{8,64})", RegexOptions.IgnoreCase);
             return new Target { Place = game.Groups[1].Value, Link = link.Success ? link.Groups[1].Value : "" };
@@ -185,6 +189,23 @@ namespace RobloxHub
             }
             if (list.Count > 0) Names(list);
             return Answer.Ok;
+        }
+
+        // Retrouve un joueur et vérifie que ce compte peut le rejoindre. null si tout va bien, sinon la raison.
+        public static string Find(string cookie, string me, Target t, out Answer a)
+        {
+            string name = t.User; a = Answer.Ok;
+            if (t.Follow == "")
+            {
+                var r = Call("POST", Url("users", "/v1/usernames/users"), null, null, "{\"usernames\":[\"" + t.User + "\"],\"excludeBannedUsers\":false}"); a = Judge(r); if (a != Answer.Ok) return "";
+                var l = List(Json(r.Body), "data"); if (l.Length == 0) return "Aucun joueur ne s'appelle « " + t.User + " ».";
+                t.Follow = T(l[0], "id"); name = Cfg.Clean(T(l[0], "name"), 24);
+            }
+            else { var one = new List<Friend> { new Friend { Id = t.Follow } }; Names(one); name = one[0].Name; }
+            if (t.Follow == me) return "C'est ce compte lui-même.";
+            var p = Post(Url("presence", "/v1/presence/users"), cookie, "{\"userIds\":[" + t.Follow + "]}"); a = Judge(p); if (a != Answer.Ok) return "";
+            var seen = List(Json(p.Body), "userPresences"); if (seen.Length == 0 || T(seen[0], "userPresenceType") != "2") return name + " n'est pas en jeu en ce moment.";
+            string place = T(seen[0], "placeId"); return place == "" || place == "0" ? name + " est en jeu, mais ses réglages empêchent ce compte de le rejoindre." : null;
         }
 
         static void Names(List<Friend> list)

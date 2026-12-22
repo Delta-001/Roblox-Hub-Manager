@@ -211,7 +211,7 @@ namespace RobloxHub
         void Launch(string[] ids, string text, string follow, bool swap)
         {
             Func<Target> aim = () => follow != "" ? new Target { Follow = follow } : Target.Parse(text); var where = aim();
-            if (where == null) { Say("Jeu non reconnu. Mets le numéro du jeu, son lien, ou un lien de serveur privé."); changed(); return; }
+            if (where == null) { Say("Non reconnu. Mets le numéro ou le lien d'un jeu, un lien de serveur privé, ou le pseudo d'un joueur."); changed(); return; }
             var todo = new List<Account>();
             foreach (string id in ids) { var a = vault.Find(id); if (a != null && !a.Busy && (swap || Instance(id) == null) && !todo.Contains(a)) todo.Add(a); }
             if (todo.Count == 0) { Say(ids.Length == 0 ? "Choisis au moins un compte." : "Déjà lancé."); changed(); return; }
@@ -262,7 +262,13 @@ namespace RobloxHub
         string Go(Job j, out string fresh, out bool expired)
         {
             expired = false; string cookie = Vault.Open(j.Secret), access, ticket;
-            var r = Roblox.Resolve(cookie, j.Where, out access); fresh = null;
+            Answer r; fresh = null;
+            if (j.Where.Seek)
+            {
+                string why = Roblox.Find(cookie, j.Id, j.Where, out r); if (r != Answer.Ok) { expired = r == Answer.Expired; return Cap(Reason(r)); }
+                if (why != null) return why;
+            }
+            r = Roblox.Resolve(cookie, j.Where, out access);
             if (r == Answer.Ok && j.Where.Link != "" && access == "") return "Serveur privé introuvable, ou ce compte n'y a pas accès.";
             if (r != Answer.Ok) { expired = r == Answer.Expired; return j.Where.Share != "" && r == Answer.Refused ? "Lien de serveur privé expiré ou refusé." : Cap(Reason(r)); }
             r = Roblox.Ticket(cookie, out ticket, out fresh); cookie = null;
@@ -322,7 +328,7 @@ namespace RobloxHub
         void AddGame(string text)
         {
             var t = Target.Parse(text);
-            if (t == null || t.Home) { Say("Jeu non reconnu. Mets le numéro du jeu, son lien, ou un lien de serveur privé."); changed(); return; }
+            if (t == null || t.Home || t.Seek) { Say("Jeu non reconnu. Mets le numéro du jeu, son lien, ou un lien de serveur privé."); changed(); return; }
             string key = t.Text; var known = vault.Games.Find(x => x.Target == key);
             if (known != null && known.Kept) { Say(t.Private ? "Ce serveur privé est déjà là." : "Ce jeu est déjà là."); changed(); return; }
             var who = t.Private ? Anyone() : null; if (t.Private && who == null) { Say("Ajoute d'abord un compte : Roblox ne montre un serveur privé qu'à un compte connecté."); changed(); return; }

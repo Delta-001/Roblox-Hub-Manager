@@ -26,6 +26,8 @@ The arrow next to Join lists friends who are currently in a game so you can join
 
 "Ouvrir Roblox" opens the Roblox home screen without joining anything.
 
+The launch field in the "Comptes" tab accepts a game ID, a game link, a private server link, a username or a profile link. With a username, the app first checks that the player is in a game and can be joined by the selected account. For a username made only of digits, put `@` in front.
+
 ## Anti-AFK
 
 Each account has its own timer, 19 minutes by default. When it runs out, the app gives the Roblox window focus for a fraction of a second, sends a key, and returns focus to the window you were using. Performance mode, sound and reminders are also set per account.
