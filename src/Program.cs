@@ -9,8 +9,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Roblox Hub Manager")]
 [assembly: AssemblyProduct("Roblox Hub Manager")]
-[assembly: AssemblyVersion("0.1.0.0")]
-[assembly: AssemblyFileVersion("0.1.0.0")]
+[assembly: AssemblyVersion("0.2.0.0")]
+[assembly: AssemblyFileVersion("0.2.0.0")]
 
 namespace RobloxHub
 {
@@ -100,7 +100,7 @@ namespace RobloxHub
             Startup.Init();
             eng = new Engine(Cfg.Load(), Post); Theme.Set(eng.Cfg.Theme);
             if (paused) eng.SetPaused(true);
-            hub = new Hub(eng, Post, Push, PickFile);
+            hub = new Hub(eng, Post, Push, PickFile, s => { if (ipc != null) ipc.Broadcast(s); });
             updater = new Updater(exe, Post, Push, () => Restart(true));
             Recovery.Keep = () => (ui != null && !ui.HasExited ? "" : "--tray") + (eng.Paused ? " --pause" : "");
             Recovery.Before = () => { eng.Cfg.Save(); hub.Close(); };

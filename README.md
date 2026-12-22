@@ -2,7 +2,7 @@
 
 Gestionnaire de comptes Roblox et anti-AFK dans une seule application Windows. Elle lance un ou plusieurs comptes dans un jeu, relie chaque fenêtre à son compte et évite la déconnexion après 20 minutes d'inactivité.
 
-Version de test. Windows 11 64 bits.
+Version de test : le lancement n'a pas encore été essayé avec de vrais comptes. Windows 11 64 bits.
 
 ## Comptes
 
@@ -14,11 +14,19 @@ Les comptes sont dans `%APPDATA%\RobloxHubManager\comptes.dat`, chiffré par Win
 
 ## Lancement
 
-Le champ « Jeu à rejoindre » accepte le numéro d'un jeu, son lien ou un lien de serveur privé. Laissé vide, il ouvre l'accueil de Roblox. Les jeux lancés sont gardés dans « Mes jeux ».
+Le champ « Jeu à rejoindre » accepte le numéro d'un jeu, son lien ou un lien de serveur privé. Laissé vide, il ouvre seulement Roblox. Les jeux lancés sont gardés dans « Mes jeux ».
 
 Ouvrir plusieurs Roblox à la fois est une option, désactivée par défaut. L'anti-triche de Roblox peut considérer cet usage comme suspect.
 
 Le minuteur, le mode, le son et la couleur sont propres à chaque compte.
+
+## Jeux
+
+L'onglet Jeux garde des jeux, ajoutés par leur numéro ou leur lien, et des serveurs privés, ajoutés par leur lien. Un serveur privé prend le pseudo de son propriétaire et peut être renommé. « Rejoindre avec » choisit le compte utilisé.
+
+La flèche à côté de Join propose de rejoindre un ami en jeu. Les amis qui cachent leur partie dans leurs réglages Roblox ne peuvent pas être rejoints.
+
+« Ouvrir Roblox » ouvre seulement l'accueil de Roblox.
 
 ## Réseau
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Text;
@@ -12,7 +13,12 @@ namespace RobloxHub
     class Target
     {
         public string Place = "", Link = "", Share = "";
-        public bool Home { get { return Place == "" && Share == ""; } }
+        // Follow : numéro d'un joueur à rejoindre. Owner : propriétaire du serveur privé, rempli par Roblox.Resolve.
+        public string Follow = "", Owner = "";
+        public bool Home { get { return Place == "" && Share == "" && Follow == ""; } }
+        public bool Private { get { return Link != "" || Share != ""; } }
+        // Toujours le même texte pour le même endroit, quelle que soit la façon dont il a été collé.
+        public string Text { get { return Share != "" ? "https://www.roblox.com/share?code=" + Share + "&type=Server" : Link != "" ? "https://www.roblox.com/games/" + Place + "?privateServerLinkCode=" + Link : Place; } }
 
         // Accepte un numéro de jeu, un lien de jeu, ou un lien de serveur privé. null si ce n'est rien de tout ça.
         public static Target Parse(string s)
@@ -28,6 +34,8 @@ namespace RobloxHub
             return new Target { Place = game.Groups[1].Value, Link = link.Success ? link.Groups[1].Value : "" };
         }
     }
+
+    class Friend { public string Id = "", Name = "", Display = "", Place = "", Universe = "", Game = ""; }
 
     // Les seules adresses contactées pour les comptes sont celles de roblox.com.
     static class Roblox
@@ -92,7 +100,7 @@ namespace RobloxHub
             if (t.Share != "")
             {
                 var r = Post(Url("apis", "/sharelinks/v1/resolve-link"), cookie, "{\"linkId\":\"" + t.Share + "\",\"linkType\":\"Server\"}"); var a = Judge(r); if (a != Answer.Ok) return a;
-                t.Place = Pick(r.Body, "\"placeId\"\\s*:\\s*([0-9]+)") ?? ""; t.Link = Pick(r.Body, "\"linkCode\"\\s*:\\s*\"([A-Za-z0-9_\\-]+)\"") ?? "";
+                t.Place = Pick(r.Body, "\"placeId\"\\s*:\\s*([0-9]+)") ?? ""; t.Owner = Pick(r.Body, "\"ownerUserId\"\\s*:\\s*([0-9]+)") ?? ""; t.Link = Pick(r.Body, "\"linkCode\"\\s*:\\s*\"([A-Za-z0-9_\\-]+)\"") ?? "";
                 if (t.Place == "" || t.Link == "") return Answer.Refused;
             }
             if (t.Link == "") return Answer.Ok;
@@ -116,26 +124,99 @@ namespace RobloxHub
         {
             string ms = ((long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds).ToString(), tail = "+browsertrackerid:" + tracker + "+robloxLocale:fr_fr+gameLocale:fr_fr+channel:+LaunchExp:InApp";
             if (t.Home) return "roblox-player:1+launchmode:app+gameinfo:" + ticket + "+launchtime:" + ms + tail;
-            string join = "https://assetgame.roblox.com/game/PlaceLauncher.ashx?request=" + (t.Link != ""
+            string join = "https://assetgame.roblox.com/game/PlaceLauncher.ashx?request=" + (t.Follow != ""
+                ? "RequestFollowUser&browserTrackerId=" + tracker + "&userId=" + t.Follow : t.Link != ""
                 ? "RequestPrivateGame&browserTrackerId=" + tracker + "&placeId=" + t.Place + "&accessCode=" + access + "&linkCode=" + t.Link
                 : "RequestGame&browserTrackerId=" + tracker + "&placeId=" + t.Place + "&isPlayTogetherGame=false");
             return "roblox-player:1+launchmode:play+gameinfo:" + ticket + "+launchtime:" + ms + "+placelauncherurl:" + Uri.EscapeDataString(join) + tail;
         }
 
         // Informations publiques, demandées sans session.
-        public static string GameName(string place)
+        // Refused : ce numéro n'est pas celui d'un jeu.
+        public static Answer Game(string place, out string universe, out string name)
         {
-            string u = Pick(Call("GET", Url("apis", "/universes/v1/places/" + place + "/universe"), null, null, null).Body, "\"universeId\"\\s*:\\s*([0-9]+)"); if (u == null) return null;
-            return Cfg.Clean(Plain(Pick(Call("GET", Url("games", "/v1/games?universeIds=" + u), null, null, null).Body, "\"name\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")), 60);
+            name = ""; var r = Call("GET", Url("apis", "/universes/v1/places/" + place + "/universe"), null, null, null); universe = Pick(r.Body, "\"universeId\"\\s*:\\s*([0-9]+)") ?? "";
+            var a = Judge(r); if (a == Answer.Offline || a == Answer.Busy) return a; if (universe == "") return Answer.Refused;
+            r = Call("GET", Url("games", "/v1/games?universeIds=" + universe), null, null, null);
+            name = Cfg.Clean(Plain(Pick(r.Body, "\"name\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")), 60); return name == "" ? Judge(r) == Answer.Ok ? Answer.Refused : Judge(r) : Answer.Ok;
+        }
+
+        public static string PicturePath(string universe) { return Path.Combine(Cfg.Dir, "jeux", universe + ".png"); }
+        // L'image large du jeu, ou son icône s'il n'en a pas.
+        public static bool Picture(string universe, string place)
+        {
+            string f = PicturePath(universe); if (File.Exists(f) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays < 7) return false;
+            return Grab(Call("GET", Url("thumbnails", "/v1/games/multiget/thumbnails?universeIds=" + universe + "&countPerUniverse=1&defaults=true&size=480x270&format=Png&isCircular=false"), null, null, null).Body, f)
+                || Grab(Call("GET", Url("thumbnails", "/v1/places/gameicons?placeIds=" + place + "&returnPolicy=PlaceHolder&size=256x256&format=Png&isCircular=false"), null, null, null).Body, f);
+        }
+
+        static bool Grab(string json, string file)
+        {
+            string u = Plain(Pick(json, "\"imageUrl\"\\s*:\\s*\"([^\"]+)\"")); if (u == null || !Safe(u)) return false;
+            byte[] b = Web.Bytes(u, 5000000); Directory.CreateDirectory(Path.GetDirectoryName(file)); File.WriteAllBytes(file, b); return true;
+        }
+
+        // Les images ne viennent que du serveur d'images de Roblox.
+        static bool Safe(string url) { Uri x; return Uri.TryCreate(url, UriKind.Absolute, out x) && (x.Host.EndsWith(".rbxcdn.com", StringComparison.OrdinalIgnoreCase) || x.Host == new Uri(Page).Host); }
+
+        // ------------------------------------------------------------ amis et serveurs privés (il faut une session)
+
+        static object Json(string s) { try { return new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = 20000000 }.DeserializeObject(s); } catch (ArgumentException) { return null; } catch (InvalidOperationException) { return null; } }
+        static string T(object o, string k) { var d = o as Dictionary<string, object>; object v; return d != null && d.TryGetValue(k, out v) && v != null ? Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) : ""; }
+        static object[] List(object o, string k) { var d = o as Dictionary<string, object>; object v; return d != null && d.TryGetValue(k, out v) ? v as object[] ?? new object[0] : new object[0]; }
+
+        // Les amis actuellement dans un jeu. hidden : ceux dont la partie n'est pas visible à cause de leurs réglages.
+        public static Answer Friends(string cookie, string me, out List<Friend> list, out int hidden)
+        {
+            list = new List<Friend>(); hidden = 0; var ids = new List<string>();
+            var r = Call("GET", Url("friends", "/v1/users/" + me + "/friends/online"), cookie, null, null); if (r.Code == 401) return Answer.Expired;
+            if (Judge(r) != Answer.Ok) r = Call("GET", Url("friends", "/v1/users/" + me + "/friends"), cookie, null, null);
+            var a = Judge(r); if (a != Answer.Ok) return a;
+            foreach (object o in List(Json(r.Body), "data")) { long n; if (long.TryParse(T(o, "id"), out n) && n > 0 && !ids.Contains(n.ToString())) ids.Add(n.ToString()); }
+            for (int k = 0; k < ids.Count; k += 50)
+            {
+                r = Post(Url("presence", "/v1/presence/users"), cookie, "{\"userIds\":[" + string.Join(",", ids.GetRange(k, Math.Min(50, ids.Count - k))) + "]}"); a = Judge(r); if (a != Answer.Ok) return a;
+                foreach (object o in List(Json(r.Body), "userPresences"))
+                {
+                    if (T(o, "userPresenceType") != "2") continue; // 2 : dans un jeu
+                    string place = T(o, "rootPlaceId"); if (place == "") place = T(o, "placeId"); if (place == "" || place == "0") { hidden++; continue; }
+                    list.Add(new Friend { Id = T(o, "userId"), Place = place, Universe = T(o, "universeId"), Game = Cfg.Clean(T(o, "lastLocation"), 60) });
+                }
+            }
+            if (list.Count > 0) Names(list);
+            return Answer.Ok;
+        }
+
+        static void Names(List<Friend> list)
+        {
+            for (int k = 0; k < list.Count; k += 100)
+            {
+                var r = Call("POST", Url("users", "/v1/users"), null, null, "{\"userIds\":[" + string.Join(",", list.GetRange(k, Math.Min(100, list.Count - k)).ConvertAll(f => f.Id)) + "],\"excludeBannedUsers\":false}");
+                foreach (object o in List(Json(r.Body), "data")) { var f = list.Find(x => x.Id == T(o, "id")); if (f != null) { f.Name = Cfg.Clean(T(o, "name"), 24); f.Display = Cfg.Clean(T(o, "displayName"), 40); } }
+            }
+            foreach (var f in list) if (f.Name == "") f.Name = "Joueur " + f.Id;
+        }
+
+        // Pseudo du propriétaire d'un serveur privé déjà résolu. Vide si Roblox ne le dit pas.
+        public static string Owner(string cookie, Target t, string access)
+        {
+            if (t.Owner != "") { var one = new List<Friend> { new Friend { Id = t.Owner } }; Names(one); return one[0].Name.StartsWith("Joueur ", StringComparison.Ordinal) ? "" : one[0].Name; }
+            if (access == "") return "";
+            string next = "";
+            for (int k = 0; k < 5; k++)
+            {
+                var r = Call("GET", Url("games", "/v1/games/" + t.Place + "/private-servers?limit=100" + (next == "" ? "" : "&cursor=" + Uri.EscapeDataString(next))), cookie, null, null); var j = Json(r.Body);
+                foreach (object o in List(j, "data")) if (string.Equals(T(o, "accessCode"), access, StringComparison.OrdinalIgnoreCase)) { object w; ((Dictionary<string, object>)o).TryGetValue("owner", out w); return Cfg.Clean(T(w, "name"), 24); }
+                next = T(j, "nextPageCursor"); if (next == "") break;
+            }
+            return "";
         }
 
         public static string FacePath(string id) { return Path.Combine(Cfg.Dir, "visages", id + ".png"); }
         public static bool Face(string id)
         {
             string f = FacePath(id); if (File.Exists(f) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays < 7) return false;
-            string u = Plain(Pick(Call("GET", Url("thumbnails", "/v1/users/avatar-headshot?userIds=" + id + "&size=150x150&format=Png&isCircular=false"), null, null, null).Body, "\"imageUrl\"\\s*:\\s*\"([^\"]+)\"")); Uri x;
-            if (u == null || !Uri.TryCreate(u, UriKind.Absolute, out x) || !(x.Host.EndsWith(".rbxcdn.com", StringComparison.OrdinalIgnoreCase) || x.Host == new Uri(Page).Host)) return false;
-            byte[] b = Web.Bytes(u, 2000000); Directory.CreateDirectory(Path.GetDirectoryName(f)); File.WriteAllBytes(f, b); return true;
+            return Grab(Call("GET", Url("thumbnails", "/v1/users/avatar-headshot?userIds=" + id + "&size=150x150&format=Png&isCircular=false"), null, null, null).Body, f);
         }
     }
 }

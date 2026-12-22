@@ -20,7 +20,13 @@ namespace RobloxHub
         public string Status = ""; public bool Busy, Failed;
     }
 
-    class Game { public string Target = "", Name = ""; public bool Star; }
+    class Game
+    {
+        // Target : le texte à donner au lanceur. Name : le nom du jeu.
+        public string Target = "", Name = ""; public bool Star;
+        // Kept : affiché dans l'onglet Jeux. Label : nom donné à un serveur privé. Owner : pseudo de son propriétaire.
+        public bool Kept, Private; public string Place = "", Universe = "", Label = "", Owner = "";
+    }
 
     // Les comptes, dans un fichier que seule cette session Windows peut déchiffrer. Aucun mot de passe n'y est gardé.
     class Vault
@@ -79,7 +85,7 @@ namespace RobloxHub
                 if (l == "[jeu]") { g = new Game(); a = null; Games.Add(g); continue; }
                 int i = l.IndexOf('='); if (i < 1) continue;
                 string k = l.Substring(0, i), v = l.Substring(i + 1); long n;
-                if (g != null) switch (k) { case "cible": g.Target = v; break; case "nom": g.Name = v; break; case "favori": g.Star = v == "1"; break; }
+                if (g != null) switch (k) { case "cible": g.Target = v; break; case "nom": g.Name = v; break; case "favori": g.Star = v == "1"; break; case "garde": g.Kept = v == "1"; break; case "prive": g.Private = v == "1"; break; case "place": g.Place = v; break; case "univers": g.Universe = v; break; case "titre": g.Label = v; break; case "proprio": g.Owner = v; break; }
                 if (a != null) switch (k)
                 {
                     case "id": a.Id = v; break; case "nom": a.Name = v; break; case "affiche": a.Display = v; break; case "groupe": a.Group = v; break; case "note": a.Note = v; break;
@@ -98,7 +104,8 @@ namespace RobloxHub
             foreach (var a in Accounts)
                 b.Append("[compte]\nid=").Append(a.Id).Append("\nnom=").Append(a.Name).Append("\naffiche=").Append(a.Display).Append("\ngroupe=").Append(a.Group).Append("\nnote=").Append(a.Note)
                  .Append("\nsuivi=").Append(a.Tracker).Append("\nexpire=").Append(a.Expired ? 1 : 0).Append("\nvu=").Append(a.LastUse == DateTime.MinValue ? 0 : a.LastUse.ToFileTimeUtc()).Append("\nsession=").Append(Open(a.Secret)).Append('\n');
-            foreach (var g in Games) b.Append("[jeu]\ncible=").Append(g.Target).Append("\nnom=").Append(g.Name).Append("\nfavori=").Append(g.Star ? 1 : 0).Append('\n');
+            foreach (var g in Games) b.Append("[jeu]\ncible=").Append(g.Target).Append("\nnom=").Append(g.Name).Append("\nfavori=").Append(g.Star ? 1 : 0).Append("\ngarde=").Append(g.Kept ? 1 : 0).Append("\nprive=").Append(g.Private ? 1 : 0)
+                .Append("\nplace=").Append(g.Place).Append("\nunivers=").Append(g.Universe).Append("\ntitre=").Append(g.Label).Append("\nproprio=").Append(g.Owner).Append('\n');
             try
             {
                 Directory.CreateDirectory(Cfg.Dir); string tmp = FilePath + ".tmp";

@@ -12,20 +12,20 @@ namespace RobloxHub
     // Relie les comptes aux fenêtres : connexion, import, lancement. Tout ce qui touche au coffre se fait sur le fil principal.
     class Hub
     {
-        class Job { public string Id, Tracker; public byte[] Secret; public Target Where; public string Text; }
+        class Job { public uint Close; public string Id, Tracker; public byte[] Secret; public Target Where; public string Text; }
 
-        readonly Engine eng; readonly Vault vault = new Vault(); readonly Action<Action> main; readonly Action changed; readonly Func<string> pickFile;
+        readonly Engine eng; readonly Vault vault = new Vault(); readonly Action<Action> main; readonly Action changed; readonly Func<string> pickFile; readonly Action<string> emit;
         readonly Queue<Job> jobs = new Queue<Job>(); readonly HashSet<string> checking = new HashSet<string>();
         bool running, logging, dirty; volatile bool stop; Mutex multi; bool owned; string note = ""; int faces;
 
-        public Hub(Engine e, Action<Action> onMain, Action onChange, Func<string> choose)
+        public Hub(Engine e, Action<Action> onMain, Action onChange, Func<string> choose, Action<string> send)
         {
-            eng = e; main = onMain; changed = onChange; pickFile = choose;
+            eng = e; emit = send; main = onMain; changed = onChange; pickFile = choose;
             vault.Load();
             if (vault.Unread) { Say("Le fichier des comptes est illisible sur cette session Windows. Il n'a pas été touché."); }
             eng.AccountOf = t => { var a = vault.Accounts.Find(x => x.Tracker == t); return a == null ? null : a.Id; };
             eng.NameOf = id => { var a = vault.Find(id); return a == null ? null : a.Name; };
-            Multi(); Faces();
+            Multi(); Faces(); Pictures(); Tidy();
         }
 
         void Say(string s) { note = s; eng.Log(s); }
@@ -69,7 +69,14 @@ namespace RobloxHub
                     var a = vault.Find(T(1)); if (a == null) break;
                     if (T(2) == "group") a.Group = Cfg.Clean(T(3), 30); else if (T(2) == "note") a.Note = Cfg.Clean(T(3), 200);
                     Touch(); break;
-                case "launch": Launch(T(1).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), T(2)); break;
+                case "launch": Launch(T(1).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), T(2), "", false); break;
+                case "join": if (T(3) == "" || Regex.IsMatch(T(3), "^[0-9]{1,18}$")) Launch(new[] { T(1) }, T(2), T(3), T(4) == "1"); break;
+                case "openroblox": OpenRoblox(T(1)); break;
+                case "joinwith": if (vault.Find(T(1)) != null) { eng.Cfg.JoinWith = T(1); eng.Cfg.Dirty = true; changed(); } break;
+                case "friends": Friends(T(1)); break;
+                case "gameadd": AddGame(T(1)); break;
+                case "gamename": var n = vault.Games.Find(x => x.Target == T(1)); if (n != null) { n.Label = Cfg.Clean(T(2), 40); Touch(); } break;
+                case "gamedrop": var d = vault.Games.Find(x => x.Target == T(1)); if (d != null) { if (d.Private) vault.Games.Remove(d); else d.Kept = false; Touch(); } break;
                 case "launchstop": Cancel(); break;
                 case "accshow": var i = Instance(T(1)); if (i != null) eng.Open(i); break;
                 case "gamestar": var g = vault.Games.Find(x => x.Target == T(1)); if (g != null) { g.Star = !g.Star; Touch(); } break;
@@ -177,22 +184,47 @@ namespace RobloxHub
             return r == Answer.Expired ? "session expirée, reconnecte ce compte." : r == Answer.Busy ? "Roblox demande de patienter, réessaie dans une minute." : r == Answer.Offline ? "Roblox ne répond pas, vérifie ta connexion." : "demande refusée par Roblox.";
         }
 
-        void Launch(string[] ids, string text)
+        // Roblox tout seul, sur son accueil : avec le compte demandé, ou sans compte précis (celui déjà connecté dans Roblox).
+        void OpenRoblox(string id)
         {
-            var where = Target.Parse(text);
+            if (vault.Find(id) != null) { var i = Instance(id); if (i != null) eng.Open(i); else Launch(new[] { id }, "", "", false); return; }
+            Multi(); string exe = Player();
+            if (exe == null) Say("Roblox n'est pas installé sur ce PC.");
+            else if (!eng.Cfg.Multi && Open() > 0) Say("Roblox est déjà ouvert.");
+            else try { Bare(exe); Say("Ouverture de Roblox…"); } catch (System.ComponentModel.Win32Exception) { Say("Impossible d'ouvrir Roblox."); }
+            changed();
+        }
+
+        static void Bare(string exe) { using (Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false })) { } }
+
+        // Le programme que Windows associe aux liens Roblox.
+        static string Player()
+        {
+            using (var k = Microsoft.Win32.Registry.ClassesRoot.OpenSubKey(@"roblox-player\shell\open\command"))
+            {
+                var m = Regex.Match(k == null ? "" : k.GetValue("") as string ?? "", "^\\s*(?:\"([^\"]+)\"|(\\S+))"); string f = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
+                return f != "" && File.Exists(f) ? f : null;
+            }
+        }
+
+        // follow : numéro d'un ami à rejoindre. swap : si le compte est déjà en jeu, fermer sa fenêtre d'abord.
+        void Launch(string[] ids, string text, string follow, bool swap)
+        {
+            Func<Target> aim = () => follow != "" ? new Target { Follow = follow } : Target.Parse(text); var where = aim();
             if (where == null) { Say("Jeu non reconnu. Mets le numéro du jeu, son lien, ou un lien de serveur privé."); changed(); return; }
             var todo = new List<Account>();
-            foreach (string id in ids) { var a = vault.Find(id); if (a != null && !a.Busy && Instance(id) == null && !todo.Contains(a)) todo.Add(a); }
+            foreach (string id in ids) { var a = vault.Find(id); if (a != null && !a.Busy && (swap || Instance(id) == null) && !todo.Contains(a)) todo.Add(a); }
             if (todo.Count == 0) { Say(ids.Length == 0 ? "Choisis au moins un compte." : "Déjà lancé."); changed(); return; }
-            Multi();
-            if (!eng.Cfg.Multi && (todo.Count > 1 || Open() > 0)) { Say("Un seul Roblox à la fois pour l'instant. Pour en ouvrir plusieurs, active « Plusieurs Roblox à la fois » dans Réglages."); changed(); return; }
-            if (eng.Cfg.Multi && !owned && Import.Guess() == null && Open() > 0) { Say("Ferme d'abord tous les Roblox ouverts : ils empêchent d'en ouvrir d'autres."); changed(); return; }
+            Multi(); int others = Open() - todo.FindAll(a => Instance(a.Id) != null).Count;
+            if (!eng.Cfg.Multi && (todo.Count > 1 || others > 0)) { Say("Un seul Roblox à la fois pour l'instant. Pour en ouvrir plusieurs, active « Plusieurs Roblox à la fois » dans Réglages."); changed(); return; }
+            if (eng.Cfg.Multi && !owned && Import.Guess() == null && others > 0) { Say("Ferme d'abord tous les Roblox ouverts : ils empêchent d'en ouvrir d'autres."); changed(); return; }
             foreach (var a in todo)
             {
                 a.Busy = true; a.Failed = false; a.Status = running || jobs.Count > 0 ? "En attente" : "Connexion à Roblox…";
-                jobs.Enqueue(new Job { Id = a.Id, Tracker = a.Tracker, Secret = a.Secret, Where = Target.Parse(text), Text = text.Trim() });
+                var live = Instance(a.Id); if (live != null) live.LastFg = eng.Now; // fermeture voulue : pas d'alerte
+                jobs.Enqueue(new Job { Id = a.Id, Tracker = a.Tracker, Secret = a.Secret, Where = aim(), Text = text.Trim(), Close = live == null ? 0 : live.Pid });
             }
-            if (!where.Home) Remember(text.Trim(), where);
+            if (!where.Home && follow == "") Remember(where);
             note = ""; changed(); Next();
         }
 
@@ -235,11 +267,22 @@ namespace RobloxHub
             if (r != Answer.Ok) { expired = r == Answer.Expired; return j.Where.Share != "" && r == Answer.Refused ? "Lien de serveur privé expiré ou refusé." : Cap(Reason(r)); }
             r = Roblox.Ticket(cookie, out ticket, out fresh); cookie = null;
             if (r != Answer.Ok) { expired = r == Answer.Expired; return Cap(Reason(r)); }
+            // Seulement une fois le billet obtenu : si Roblox refuse, la partie en cours n'est pas perdue.
+            if (j.Close != 0) { main(() => Set(j.Id, "Fermeture de l'ancienne partie…", true, false)); Shut(j.Close); }
             main(() => Set(j.Id, "Ouverture de Roblox…", true, false));
             var since = DateTime.Now.AddSeconds(-2);
             Shell(Roblox.LaunchLink(ticket, j.Tracker, j.Where, access)); ticket = null;
             for (int k = 0; k < 120 && !stop; k++) { Thread.Sleep(1000); if (Appeared(j.Tracker, since)) return null; }
             return "Roblox ne s'est pas ouvert. Il se met peut-être à jour : réessaie.";
+        }
+
+        static void Shut(uint pid)
+        {
+            if (!Engine.IsRobloxProcess(pid)) return;
+            try { using (var p = Process.GetProcessById((int)pid)) { p.CloseMainWindow(); if (!p.WaitForExit(6000)) { p.Kill(); p.WaitForExit(3000); } } }
+            catch (ArgumentException) { }
+            catch (InvalidOperationException) { }
+            catch (System.ComponentModel.Win32Exception) { }
         }
 
         static string Cap(string s) { return char.ToUpper(s[0]) + s.Substring(1); }
@@ -258,14 +301,102 @@ namespace RobloxHub
             return ok;
         }
 
-        // Garde les jeux lancés, le plus récent d'abord, et va chercher leur nom.
-        void Remember(string text, Target t)
+        // ------------------------------------------------------------ jeux
+
+        // Garde les jeux lancés, le plus récent d'abord. Ceux de l'onglet Jeux ne bougent pas de place.
+        void Remember(Target t)
         {
-            var g = vault.Games.Find(x => x.Target == text); if (g == null) g = new Game { Target = text }; else vault.Games.Remove(g);
+            var g = vault.Games.Find(x => x.Target == t.Text); if (g != null && g.Kept) return;
+            if (g == null) g = new Game { Target = t.Text, Place = t.Place, Private = t.Private }; else vault.Games.Remove(g);
             vault.Games.Insert(0, g);
-            for (int k = vault.Games.Count - 1; k >= 0; k--) if (!vault.Games[k].Star && vault.Games.FindAll(x => !x.Star).Count > 12) vault.Games.RemoveAt(k);
+            for (int k = vault.Games.Count - 1; k >= 0; k--) if (!Fixed(vault.Games[k]) && vault.Games.FindAll(x => !Fixed(x)).Count > 12) vault.Games.RemoveAt(k);
             dirty = true; if (g.Name != "" || t.Place == "") return;
-            ThreadPool.QueueUserWorkItem(delegate { string n = Roblox.GameName(t.Place); if (!string.IsNullOrEmpty(n)) main(() => { g.Name = n + (t.Link != "" ? " (serveur privé)" : ""); Touch(); }); });
+            ThreadPool.QueueUserWorkItem(delegate { string u, n; if (Roblox.Game(t.Place, out u, out n) == Answer.Ok) main(() => { g.Name = n; g.Universe = u; Touch(); }); });
+        }
+
+        static bool Fixed(Game g) { return g.Star || g.Kept; }
+
+        // Un compte dont la session marche : celui choisi dans l'onglet Jeux, sinon le premier venu.
+        Account Anyone() { var a = vault.Find(eng.Cfg.JoinWith); return a != null && !a.Expired ? a : vault.Accounts.Find(x => !x.Expired); }
+
+        void AddGame(string text)
+        {
+            var t = Target.Parse(text);
+            if (t == null || t.Home) { Say("Jeu non reconnu. Mets le numéro du jeu, son lien, ou un lien de serveur privé."); changed(); return; }
+            string key = t.Text; var known = vault.Games.Find(x => x.Target == key);
+            if (known != null && known.Kept) { Say(t.Private ? "Ce serveur privé est déjà là." : "Ce jeu est déjà là."); changed(); return; }
+            var who = t.Private ? Anyone() : null; if (t.Private && who == null) { Say("Ajoute d'abord un compte : Roblox ne montre un serveur privé qu'à un compte connecté."); changed(); return; }
+            byte[] secret = who == null ? null : who.Secret; Say("Recherche sur Roblox…"); changed();
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string error = null, u = "", n = "", owner = "", access = ""; var r = Answer.Ok;
+                if (t.Private)
+                {
+                    string c; try { c = Vault.Open(secret); } catch (System.Security.Cryptography.CryptographicException) { c = ""; }
+                    r = Roblox.Resolve(c, t, out access); if (r != Answer.Ok) error = r == Answer.Refused ? "Ce lien de serveur privé est expiré ou refusé." : Cap(Reason(r)); else owner = Roblox.Owner(c, t, access);
+                }
+                if (error == null) { r = Roblox.Game(t.Place, out u, out n); if (r != Answer.Ok) error = r == Answer.Refused ? "Aucun jeu ne porte ce numéro." : Cap(Reason(r)); }
+                main(() =>
+                {
+                    if (error != null) { Say(error); changed(); return; }
+                    var g = vault.Games.Find(x => x.Target == key); if (g == null) { g = new Game { Target = key }; vault.Games.Add(g); }
+                    g.Kept = true; g.Private = t.Private; g.Place = t.Place; g.Universe = u; g.Name = n; g.Owner = owner;
+                    Say(t.Private ? owner == "" ? "Serveur privé ajouté. Roblox ne dit pas à qui il est : renomme-le avec la flèche." : "Serveur privé de " + owner + " ajouté." : "« " + n + " » ajouté."); Touch(); Pictures();
+                });
+            });
+        }
+
+        // Les images des jeux de l'onglet, sans session.
+        void Pictures()
+        {
+            var todo = new List<Game>(); foreach (var g in vault.Games) if (g.Kept && g.Universe != "") todo.Add(new Game { Universe = g.Universe, Place = g.Place });
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                foreach (var g in todo)
+                {
+                    if (stop) return;
+                    try { if (Roblox.Picture(g.Universe, g.Place)) main(() => { faces++; changed(); }); }
+                    catch (WebException) { return; }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { return; }
+                }
+            });
+        }
+
+        // Visages d'amis et images de jeux retirés : effacés après un mois.
+        void Tidy()
+        {
+            var keep = new HashSet<string>(); foreach (var a in vault.Accounts) keep.Add(Roblox.FacePath(a.Id)); foreach (var g in vault.Games) keep.Add(Roblox.PicturePath(g.Universe));
+            foreach (string d in new[] { "visages", "jeux" })
+                try { string p = Path.Combine(Cfg.Dir, d); if (Directory.Exists(p)) foreach (string f in Directory.GetFiles(p, "*.png")) if (!keep.Contains(f) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays > 30) File.Delete(f); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+        }
+
+        // ------------------------------------------------------------ amis
+
+        // Répond à l'interface : « FR » (compte, message, amis cachés), puis une ligne « FL » par ami, puis « FE ».
+        void Friends(string id)
+        {
+            var a = vault.Find(id); if (a == null) return;
+            byte[] secret = a.Secret;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                List<Friend> list = null; int hidden = 0; Answer r;
+                try { r = Roblox.Friends(Vault.Open(secret), id, out list, out hidden); } catch (System.Security.Cryptography.CryptographicException) { r = Answer.Expired; }
+                if (r == Answer.Expired) main(() => { a.Expired = true; Touch(); });
+                Tell(id, r == Answer.Ok ? "" : Cap(Reason(r)), hidden, list);
+                bool more = false;
+                if (r == Answer.Ok) try { foreach (var f in list) more |= Roblox.Face(f.Id); } catch (WebException) { } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                if (more) Tell(id, "", hidden, list);
+            });
+        }
+
+        void Tell(string id, string error, int hidden, List<Friend> list)
+        {
+            var b = new StringBuilder("FR\t" + id + "\t" + error + "\t" + hidden + "\n");
+            if (list != null) foreach (var f in list) b.Append("FL\t").Append(f.Id).Append('\t').Append(f.Name).Append('\t').Append(f.Display).Append('\t').Append(f.Universe).Append('\t').Append(f.Game).Append('\n');
+            string s = b.Append("FE\n").ToString(); main(() => emit(s));
         }
 
         // ------------------------------------------------------------ état envoyé à l'interface (jamais de session)
@@ -284,8 +415,9 @@ namespace RobloxHub
                 b.Append("A\t").Append(a.Id).Append('\t').Append(a.Name).Append('\t').Append(a.Display).Append('\t').Append(a.Group).Append('\t').Append(a.Note).Append('\t').Append(st).Append('\t').Append(light).Append('\t')
                  .Append(live ? 1 : 0).Append('\t').Append(a.Busy ? 1 : 0).Append('\t').Append(a.Expired ? 1 : 0).Append('\n');
             }
-            foreach (var g in vault.Games) b.Append("G\t").Append(g.Target).Append('\t').Append(g.Name).Append('\t').Append(g.Star ? 1 : 0).Append('\n');
-            return b.Append("N\t").Append(note).Append('\t').Append(jobs.Count).Append('\t').Append(faces).Append('\t').Append(logging ? 1 : 0).Append('\n').ToString();
+            foreach (var g in vault.Games) b.Append("G\t").Append(g.Target).Append('\t').Append(g.Private && g.Name != "" ? (g.Label != "" ? g.Label : g.Owner != "" ? g.Owner : g.Name) + (g.Label == "" && g.Owner == "" ? " (serveur privé)" : "") : g.Name).Append('\t').Append(g.Star ? 1 : 0).Append('\t')
+                .Append(g.Kept ? 1 : 0).Append('\t').Append(g.Private ? 1 : 0).Append('\t').Append(g.Universe).Append('\t').Append(g.Name).Append('\t').Append(g.Label).Append('\t').Append(g.Owner).Append('\n');
+            return b.Append("N\t").Append(note).Append('\t').Append(jobs.Count).Append('\t').Append(faces).Append('\t').Append(logging ? 1 : 0).Append('\t').Append(eng.Cfg.JoinWith).Append('\n').ToString();
         }
     }
 }
