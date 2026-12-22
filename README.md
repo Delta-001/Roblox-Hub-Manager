@@ -1,47 +1,53 @@
 # Roblox Hub Manager
 
-Gestionnaire de comptes Roblox et anti-AFK dans une seule application Windows. Elle lance un ou plusieurs comptes dans un jeu, relie chaque fenêtre à son compte et évite la déconnexion après 20 minutes d'inactivité.
+A Windows app that manages your Roblox accounts and keeps them from being kicked for inactivity. It launches one or several accounts into a game, links each window to its account, and sends a key before Roblox's 20 minute idle limit.
 
-Version de test : le lancement n'a pas encore été essayé avec de vrais comptes. Windows 11 64 bits.
+## Download
 
-## Comptes
+[Roblox-Hub-Manager.exe](https://github.com/Delta-001/Roblox-Hub-Manager/releases/latest/download/Roblox-Hub-Manager.exe) (Windows 11, 64-bit)
 
-« Ajouter un compte » ouvre la page de connexion de Roblox dans une fenêtre Edge ou Chrome séparée. L'application ne voit ni l'identifiant ni le mot de passe : elle récupère la session une fois la connexion faite, puis efface ce profil de navigation.
+There is nothing to install. The file is not signed, so SmartScreen may block it the first time: click "More info", then "Run anyway".
 
-« Importer depuis RAM » reprend les comptes de Roblox Account Manager sans modifier son fichier. Les mots de passe qu'il contient sont ignorés. Un fichier protégé par un mot de passe principal n'est pas pris en charge.
+This is an early version. It has been tested against a simulated Roblox server, and launching has not been confirmed with real accounts yet. The interface is in French.
 
-Les comptes sont dans `%APPDATA%\RobloxHubManager\comptes.dat`, chiffré par Windows pour l'utilisateur courant. Une session donne accès au compte : ce fichier ne doit pas être partagé. Un programme malveillant lancé sur la même session Windows pourrait le déchiffrer.
+## Accounts
 
-## Lancement
+"Ajouter un compte" opens the Roblox login page in a separate Edge or Chrome window. The app never sees your username or password. It picks up the session once you are logged in, then deletes that browser profile.
 
-Le champ « Jeu à rejoindre » accepte le numéro d'un jeu, son lien ou un lien de serveur privé. Laissé vide, il ouvre seulement Roblox. Les jeux lancés sont gardés dans « Mes jeux ».
+"Importer depuis RAM" copies your accounts from Roblox Account Manager without changing its file. Saved passwords are ignored. Files locked with a master password are not supported.
 
-Ouvrir plusieurs Roblox à la fois est une option, désactivée par défaut. L'anti-triche de Roblox peut considérer cet usage comme suspect.
+Accounts are stored in `%APPDATA%\RobloxHubManager\comptes.dat`, encrypted by Windows for the current user. A session gives full access to an account, so never share this file. Malware running under the same Windows user could still decrypt it.
 
-Le minuteur, le mode, le son et la couleur sont propres à chaque compte.
+## Games
 
-## Jeux
+The "Jeux" tab holds the games you add by ID or link, and private servers you add by link. A private server is named after its owner and can be renamed. "Rejoindre avec" selects the account to use.
 
-L'onglet Jeux garde des jeux, ajoutés par leur numéro ou leur lien, et des serveurs privés, ajoutés par leur lien. Un serveur privé prend le pseudo de son propriétaire et peut être renommé. « Rejoindre avec » choisit le compte utilisé.
+The arrow next to Join lists friends who are currently in a game so you can join them. Friends who hide their activity in their Roblox settings cannot be joined.
 
-La flèche à côté de Join propose de rejoindre un ami en jeu. Les amis qui cachent leur partie dans leurs réglages Roblox ne peuvent pas être rejoints.
+"Ouvrir Roblox" opens the Roblox home screen without joining anything.
 
-« Ouvrir Roblox » ouvre seulement l'accueil de Roblox.
+## Anti-AFK
 
-## Réseau
+Each account has its own timer, 19 minutes by default. When it runs out, the app gives the Roblox window focus for a fraction of a second, sends a key, and returns focus to the window you were using. Performance mode, sound and reminders are also set per account.
 
-L'application contacte les services de Roblox pour les comptes et les lancements, et GitHub pour les mises à jour, uniquement sur clic.
+Windows blocks this while the PC is locked (Win+L). Turning the screen off is fine.
 
-## Compilation
+Running several Roblox windows at once is optional and off by default. Roblox's anti-cheat may see it as suspicious.
+
+## Network
+
+The app contacts Roblox for accounts, games and launches. It contacts GitHub only when you click the update button.
+
+## Build
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1
 ```
 
-Le script utilise le compilateur C# fourni avec Windows (.NET Framework 4.8) et place l'exécutable dans `dist`.
+The script uses the C# compiler included with Windows (.NET Framework 4.8) and writes the executable to `dist`.
 
-## Licence et crédits
+## License and credits
 
-GPL-3.0, voir `LICENSE`. Le lancement des comptes, la lecture du fichier de comptes et l'ouverture de plusieurs Roblox s'appuient sur [Roblox Account Manager](https://github.com/ic3w0lf22/Roblox-Account-Manager) d'ic3w0lf22, sous la même licence. L'anti-AFK vient de [Roblox Anti-AFK](https://github.com/Delta-001/Roblox-Anti-AFK).
+GPL-3.0, see `LICENSE`. Account launching, reading the account file and multi-instance support are based on [Roblox Account Manager](https://github.com/ic3w0lf22/Roblox-Account-Manager) by ic3w0lf22, under the same license. The anti-AFK comes from [Roblox Anti-AFK](https://github.com/Delta-001/Roblox-Anti-AFK).
 
-Projet non affilié à Roblox Corporation.
+Not affiliated with Roblox Corporation.

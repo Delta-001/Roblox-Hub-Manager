@@ -77,7 +77,7 @@ namespace RobloxHub
         const string Asset = "Roblox-Hub-Manager.exe";
 
         public static readonly Version Mine = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
-        public static string Name(Version v) { return v.Major + "." + v.Minor + (v.Build > 0 ? "." + v.Build : ""); }
+        public static string Name(Version v) { return v.Major + "." + v.Minor + "." + Math.Max(0, v.Build); }
         // Les versions d'avant 1.3 n'annoncent pas leur numéro.
         public static bool Older(string v) { Version x; return !Version.TryParse(v ?? "", out x) || x < Mine; }
 
@@ -108,9 +108,9 @@ namespace RobloxHub
         void Check()
         {
             string t = Web.Text(Api); Version v;
-            var tag = Regex.Match(t, "\"tag_name\"\\s*:\\s*\"v([0-9.]+)\"");
+            var tag = Regex.Match(t, "\"tag_name\"\\s*:\\s*\"v?([0-9.]+)\"");
             if (!tag.Success || !Version.TryParse(tag.Groups[1].Value, out v)) { Say("Réponse de GitHub inattendue.", false); return; }
-            if (v.Build < 0) v = new Version(v.Major, v.Minor, 0, 0);
+            v = new Version(v.Major, v.Minor, Math.Max(0, v.Build), 0);
             if (v <= Mine) { Say("Version " + Name(Mine) + ", c'est la dernière.", false); return; }
             int at = t.IndexOf("\"" + Asset + "\"", StringComparison.Ordinal); string rest = at < 0 ? "" : t.Substring(at);
             var d = Regex.Match(rest, "\"digest\"\\s*:\\s*\"sha256:([0-9a-f]{64})\""); var u = Regex.Match(rest, "\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"");
