@@ -16,6 +16,8 @@ This is an early version. It has been tested against a simulated Roblox server, 
 
 "Importer depuis RAM" copies your accounts from Roblox Account Manager without changing its file. Saved passwords are ignored. Files locked with a master password are not supported.
 
+Hold the left mouse button on an account to move it up, down or into another group. Press Esc to cancel.
+
 Accounts are stored in `%APPDATA%\RobloxHubManager\comptes.dat`, encrypted by Windows for the current user. A session gives full access to an account, so never share this file. Malware running under the same Windows user could still decrypt it.
 
 ## Games

@@ -245,6 +245,7 @@
       <DataTemplate.Triggers>
         <Trigger SourceName="Row" Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Hair}"/></Trigger>
         <DataTrigger Binding="{Binding Picked}" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Raised}"/><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource HairStrong}"/></DataTrigger>
+        <DataTrigger Binding="{Binding Held}" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Hover}"/><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource On}"/></DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
 
@@ -316,8 +317,8 @@
           <Button x:Name="ImportRam" Grid.Column="3" Style="{StaticResource Pill}" Content="Importer depuis RAM" ToolTip="Reprend les comptes de Roblox Account Manager, sans rien y changer" Margin="0,0,8,0"/>
           <Button x:Name="AddAcc" Grid.Column="4" Style="{StaticResource Pill}" Content="Ajouter un compte"/>
         </Grid>
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,8,0">
-          <ItemsControl x:Name="People" ItemTemplate="{StaticResource AccountRow}"><ItemsControl.GroupStyle><GroupStyle><GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem"><StackPanel><ContentPresenter/><ItemsPresenter/></StackPanel></ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle><GroupStyle.HeaderTemplate><DataTemplate><TextBlock Text="{Binding Name}" Style="{StaticResource Dim}" Margin="2,10,0,8"/></DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ItemsControl.GroupStyle></ItemsControl>
+        <ScrollViewer x:Name="PeopleScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,8,0">
+          <ItemsControl x:Name="People" Background="Transparent" ItemTemplate="{StaticResource AccountRow}"><ItemsControl.GroupStyle><GroupStyle><GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem"><StackPanel><ContentPresenter/><ItemsPresenter/></StackPanel></ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle><GroupStyle.HeaderTemplate><DataTemplate><TextBlock Text="{Binding Name}" Style="{StaticResource Dim}" Margin="2,10,0,8"/></DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ItemsControl.GroupStyle></ItemsControl>
           <StackPanel x:Name="NoAccount" Margin="0,70,0,0" HorizontalAlignment="Center"><a:MoonView Width="72" Height="72" HorizontalAlignment="Center"/><TextBlock Text="Aucun compte pour l'instant" FontSize="22" FontWeight="Medium" Margin="0,22,0,6" HorizontalAlignment="Center"/><TextBlock Text="Ajoute un compte en te connectant sur la page de Roblox, ou importe ceux de Roblox Account Manager." Style="{StaticResource Dim}" HorizontalAlignment="Center"/></StackPanel>
         </StackPanel></ScrollViewer>
       </Grid>

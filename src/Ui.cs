@@ -237,16 +237,21 @@ namespace RobloxHub
         public bool Free { get { return Get("Free", true); } }
         public bool Live { get { return Get("Live", false); } }
         public bool Expired { get { return Get("Expired", false); } }
+        // Order : place dans la liste. Held : ligne en train d'être déplacée.
+        public int Order { get { return Get("Order", 0); } }
+        public bool Held { get { return Get("Held", false); } set { Put("Held", value); } }
+        public void Put(int order, string group) { Put("Order", order); Put("Group", group); }
         public bool Picked { get { return Get("Picked", false); } set { if (Put("Picked", value)) Ui.Count(); } }
 
         // Vrai si la ligne change de groupe : la liste doit être regroupée.
-        public bool Update(string[] q, int faces)
+        public bool Update(string[] q, int faces, int order, bool still)
         {
             if (Put("Name", q[2])) Put("Letter", Letter); Put("Display", q[3] == q[2] ? "" : q[3]); if (Put("Note", q[5])) Put("HasNote", q[5] != "");
             var c = Theme.P; Put("Status", q[6]); Put("Light", Ui.Paint(q[7] == "on" ? c.On : q[7] == "warn" ? c.Warn : q[7] == "alert" ? c.Alert : c.Mute));
             bool live = q[8] == "1", busy = q[9] == "1", expired = q[10] == "1"; Put("Live", live); Put("Expired", expired); Put("Free", !busy); Put("Action", live ? "Voir" : expired ? "Reconnecter" : "Lancer");
             if (faces != faceVersion) { faceVersion = faces; if (!v.ContainsKey("Face")) Load(); }
-            return Put("Group", q[4] == "" ? "Sans groupe" : q[4]);
+            if (still) return false; // un déplacement est en cours : on ne touche pas à l'ordre affiché
+            bool moved = Put("Order", order); return Put("Group", q[4] == "" ? "Sans groupe" : q[4]) || moved;
         }
 
         void Load() { var b = Ui.Picture(Roblox.FacePath(Id), 80); if (b != null) Put("Face", b); }
@@ -497,7 +502,7 @@ namespace RobloxHub
         static void People()
         {
             peopleView = CollectionViewSource.GetDefaultView(people); peopleView.GroupDescriptions.Add(new PropertyGroupDescription("Group"));
-            peopleView.SortDescriptions.Add(new SortDescription("Group", ListSortDirection.Ascending)); peopleView.SortDescriptions.Add(new SortDescription("Name", ListSortDirection.Ascending));
+            peopleView.SortDescriptions.Add(new SortDescription("Group", ListSortDirection.Ascending)); peopleView.SortDescriptions.Add(new SortDescription("Order", ListSortDirection.Ascending));
             peopleView.Filter = o => { string s = F<TextBox>("Search").Text.Trim(); var a = (AccVm)o; return s == "" || Has(a.Name, s) || Has(a.Display, s) || Has(a.Note, s) || Has(a.Group, s); };
             F<ItemsControl>("People").ItemsSource = peopleView;
             F<TextBox>("Search").TextChanged += delegate { F<TextBlock>("SearchHint").Visibility = F<TextBox>("Search").Text == "" ? Visibility.Visible : Visibility.Collapsed; peopleView.Refresh(); Count(); };
@@ -508,9 +513,69 @@ namespace RobloxHub
             F<Button>("All").Click += delegate { bool on = Shown().Exists(a => !a.Picked); foreach (var a in Shown()) a.Picked = on; };
             F<Button>("Go").Click += delegate { read = ""; if (waiting > 0) Send("launchstop"); else if (Picked().Count == 0) Send("openroblox", ""); else Start(Picked()); };
             // Cliquer n'importe où sur la ligne choisit le compte, sauf sur ses boutons.
-            F<ItemsControl>("People").AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) => { if (Up<ButtonBase>(e.OriginalSource, null) != null) return; var r = Up<Border>(e.OriginalSource, "row"); if (r != null) { var a = (AccVm)r.DataContext; a.Picked = !a.Picked; } }));
+            F<ItemsControl>("People").AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) => { if (justDragged || Up<ButtonBase>(e.OriginalSource, null) != null) return; var r = Up<Border>(e.OriginalSource, "row"); if (r != null) { var a = (AccVm)r.DataContext; a.Picked = !a.Picked; } }));
+            Dragging();
             F<CheckBox>("multi").Checked += Multi; F<CheckBox>("multi").Unchecked += Multi;
             F<Slider>("DelaySlider").ValueChanged += (s, e) => { DelayText((int)e.NewValue); if (syncing) return; delayHeld = DateTime.UtcNow.AddMilliseconds(1200); Send("glob", "launchdelay", (int)e.NewValue); };
+        }
+
+        // ------------------------------------------------------------ déplacer un compte à la souris
+
+        static AccVm grabbed, held; static Point grabAt; static string[] drop; static bool justDragged; static DateTime orderHeld;
+
+        static void Dragging()
+        {
+            var list = F<ItemsControl>("People"); var tick = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
+            list.PreviewMouseLeftButtonDown += (s, e) => { justDragged = false; var r = Up<ButtonBase>(e.OriginalSource, null) != null ? null : Up<Border>(e.OriginalSource, "row"); grabbed = r == null ? null : (AccVm)r.DataContext; grabAt = e.GetPosition(list); };
+            list.PreviewMouseMove += (s, e) =>
+            {
+                if (e.LeftButton != MouseButtonState.Pressed) { grabbed = null; return; }
+                if (held != null) { DragTo(e.GetPosition(F<ScrollViewer>("PeopleScroll")).Y); return; }
+                var p = e.GetPosition(list); if (grabbed == null || Math.Abs(p.Y - grabAt.Y) + Math.Abs(p.X - grabAt.X) < 8) return;
+                DragStart(grabbed); list.CaptureMouse(); list.Cursor = Cursors.SizeNS; tick.Start();
+            };
+            list.PreviewMouseLeftButtonUp += delegate { grabbed = null; if (held != null) { DragEnd(true); list.ReleaseMouseCapture(); } };
+            list.LostMouseCapture += delegate { tick.Stop(); list.ClearValue(FrameworkElement.CursorProperty); if (held != null) DragEnd(false); };
+            win.PreviewKeyDown += (s, e) => { if (held != null && e.Key == Key.Escape) { DragEnd(false); list.ReleaseMouseCapture(); e.Handled = true; } };
+            // Près d'un bord, la liste défile toute seule.
+            tick.Tick += delegate
+            {
+                var v = F<ScrollViewer>("PeopleScroll"); if (held == null) { tick.Stop(); return; }
+                double y = Mouse.GetPosition(v).Y, step = y < 36 ? -10 : y > v.ViewportHeight - 36 ? 10 : 0; if (step == 0) return;
+                v.ScrollToVerticalOffset(v.VerticalOffset + step); v.UpdateLayout(); DragTo(y);
+            };
+        }
+
+        static void DragStart(AccVm a) { held = a; drop = null; a.Held = true; }
+
+        // y : hauteur du pointeur dans la zone visible de la liste.
+        static void DragTo(double y)
+        {
+            if (held == null) return;
+            var v = F<ScrollViewer>("PeopleScroll"); var rows = new List<Tuple<AccVm, double, double>>(); Rows(F<ItemsControl>("People"), v, rows); rows.RemoveAll(r => r.Item1 == held); if (rows.Count == 0) return;
+            int k = rows.FindIndex(r => y < (r.Item2 + r.Item3) / 2); bool before = k >= 0; if (!before) k = rows.Count - 1;
+            // Au-dessus du titre d'un groupe, c'est encore la fin du groupe précédent.
+            if (before && k > 0 && rows[k - 1].Item1.Group != rows[k].Item1.Group && y < rows[k].Item2 - 22) { k--; before = false; }
+            var near = rows[k].Item1; string group = near.Group;
+            var order = new List<AccVm>(people); order.Sort((a, b) => a.Order.CompareTo(b.Order)); var was = new List<AccVm>(order); order.Remove(held); order.Insert(order.IndexOf(near) + (before ? 0 : 1), held);
+            drop = new[] { near.Id, before ? "1" : "0", group };
+            bool same = held.Group == group; for (int i = 0; same && i < order.Count; i++) same = order[i] == was[i]; if (same) return;
+            for (int i = 0; i < order.Count; i++) order[i].Put(i, order[i] == held ? group : order[i].Group);
+            peopleView.Refresh(); v.UpdateLayout();
+        }
+
+        static void DragEnd(bool keep)
+        {
+            var a = held; if (a == null) return;
+            held = null; a.Held = false; justDragged = true;
+            if (keep && drop != null) { orderHeld = DateTime.UtcNow.AddMilliseconds(800); Send("accmove", a.Id, drop[0], drop[1], drop[2] == "Sans groupe" ? "" : drop[2]); }
+        }
+
+        // Les lignes affichées, de haut en bas : compte, haut, bas.
+        static void Rows(DependencyObject o, Visual to, List<Tuple<AccVm, double, double>> into)
+        {
+            var b = o as Border; if (b != null && (b.Tag as string) == "row" && b.DataContext is AccVm) { double y = b.TransformToAncestor(to).Transform(new Point()).Y; into.Add(Tuple.Create((AccVm)b.DataContext, y, y + b.ActualHeight)); return; }
+            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) Rows(VisualTreeHelper.GetChild(o, i), to, into);
         }
 
         static void Multi(object s, RoutedEventArgs e) { if (!syncing) Send("glob", "multi", F<CheckBox>("multi").IsChecked == true ? 1 : 0); }
@@ -535,7 +600,7 @@ namespace RobloxHub
 
         static void Roster()
         {
-            var seen = new HashSet<string>(); bool regroup = false; int faces = 0; bool any = false; games.Clear();
+            var seen = new HashSet<string>(); bool regroup = false; int rank = 0; int faces = 0; bool any = false; games.Clear();
             foreach (var q in batch) if (q[0] == "N") { any = true; with = q[5]; message = q[1]; waiting = int.Parse(q[2]); faces = int.Parse(q[3]); F<Button>("AddAcc").IsEnabled = q[4] != "1"; }
             if (!any) return;
             foreach (var q in batch)
@@ -544,7 +609,7 @@ namespace RobloxHub
                 if (q[0] != "A") continue;
                 seen.Add(q[1]); AccVm a = null; foreach (var x in people) if (x.Id == q[1]) a = x;
                 bool fresh = a == null; if (fresh) a = new AccVm(q[1]);
-                bool moved = a.Update(q, faces); if (fresh) people.Add(a); else regroup |= moved;
+                bool moved = a.Update(q, faces, rank++, held != null || DateTime.UtcNow < orderHeld); if (fresh) people.Add(a); else regroup |= moved;
             }
             for (int i = people.Count - 1; i >= 0; i--) if (!seen.Contains(people[i].Id)) people.RemoveAt(i);
             if (regroup) peopleView.Refresh();

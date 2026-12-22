@@ -69,6 +69,7 @@ namespace RobloxHub
                     var a = vault.Find(T(1)); if (a == null) break;
                     if (T(2) == "group") a.Group = Cfg.Clean(T(3), 30); else if (T(2) == "note") a.Note = Cfg.Clean(T(3), 200);
                     Touch(); break;
+                case "accmove": Move(T(1), T(2), T(3) == "1", Cfg.Clean(T(4), 30)); break;
                 case "launch": Launch(T(1).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), T(2), "", false); break;
                 case "join": if (T(3) == "" || Regex.IsMatch(T(3), "^[0-9]{1,18}$")) Launch(new[] { T(1) }, T(2), T(3), T(4) == "1"); break;
                 case "openroblox": OpenRoblox(T(1)); break;
@@ -128,6 +129,13 @@ namespace RobloxHub
             Say(error ?? (list.Count == 0 ? "Aucun compte dans ce fichier." : add + (add > 1 ? " comptes importés" : " compte importé") + (up > 0 ? ", " + up + " renouvelé(s)" : "") + (list.Count > add + up ? ", " + (list.Count - add - up) + " déjà là" : "") + "."));
             if (add + up > 0) { dirty = true; Verify(); Faces(); }
             changed();
+        }
+
+        // L'ordre de la liste est celui du coffre : on y déplace le compte juste avant ou juste après un autre.
+        void Move(string id, string anchor, bool before, string group)
+        {
+            var a = vault.Find(id); var b = vault.Find(anchor); if (a == null || b == null || a == b) return;
+            vault.Accounts.Remove(a); vault.Accounts.Insert(vault.Accounts.IndexOf(b) + (before ? 0 : 1), a); a.Group = group; Touch();
         }
 
         void Remove(string id)
