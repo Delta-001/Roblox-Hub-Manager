@@ -16,7 +16,7 @@ namespace RobloxHub
 
         readonly Engine eng; readonly Vault vault = new Vault(); readonly Action<Action> main; readonly Action changed; readonly Func<string> pickFile; readonly Action<string> emit;
         readonly Queue<Job> jobs = new Queue<Job>(); readonly HashSet<string> checking = new HashSet<string>();
-        bool running, logging, dirty; volatile bool stop; Mutex multi; bool owned; string note = ""; int faces;
+        string opening; volatile string cancel; bool running, logging, dirty; volatile bool stop; Mutex multi; bool owned; string note = ""; int faces;
 
         public Hub(Engine e, Action<Action> onMain, Action onChange, Func<string> choose, Action<string> send)
         {
@@ -25,6 +25,7 @@ namespace RobloxHub
             if (vault.Unread) { Say("Le fichier des comptes est illisible sur cette session Windows. Il n'a pas été touché."); }
             eng.AccountOf = t => { var a = vault.Accounts.Find(x => x.Tracker == t); return a == null ? null : a.Id; };
             eng.NameOf = id => { var a = vault.Find(id); return a == null ? null : a.Name; };
+            eng.Closed += Leftover;
             Multi(); Faces(); Pictures(); Tidy();
         }
 
@@ -47,6 +48,33 @@ namespace RobloxHub
             }
             catch (AbandonedMutexException) { owned = true; }
             catch (UnauthorizedAccessException) { owned = false; }
+        }
+
+        // Sans quoi la copie cachée de Roblox ouvrirait la fenêtre à la place du compte lancé, et bloquerait les suivants.
+        static void DropTrays() { foreach (var p in Process.GetProcessesByName(Engine.Exe)) using (p) if (Engine.IsTray((uint)p.Id)) End(p); }
+
+        static void End(Process p) { try { p.Kill(); p.WaitForExit(1500); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } }
+
+        // Arrête la copie cachée laissée par ce Roblox. Vrai si elle était là.
+        static bool Heir(uint old)
+        {
+            foreach (var p in Process.GetProcessesByName(Engine.Exe)) using (p) if (Native.Parent((uint)p.Id) == old && Engine.IsTray((uint)p.Id)) { End(p); return true; }
+            return false;
+        }
+
+        // La fenêtre d'un compte vient d'être fermée : la copie cachée que ce Roblox a lancée en partant s'arrête aussi.
+        void Leftover(Instance i)
+        {
+            if (!eng.Cfg.FullClose || i.Account == null || vault.Find(i.Account) == null) return;
+            uint old = i.Pid;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                for (int k = 0; k < 20 && !stop; k++)
+                {
+                    if (Heir(old)) return;
+                    Thread.Sleep(500);
+                }
+            });
         }
 
         static int Open()
@@ -79,6 +107,7 @@ namespace RobloxHub
                 case "gamename": var n = vault.Games.Find(x => x.Target == T(1)); if (n != null) { n.Label = Cfg.Clean(T(2), 40); Touch(); } break;
                 case "gamedrop": var d = vault.Games.Find(x => x.Target == T(1)); if (d != null) { if (d.Private) vault.Games.Remove(d); else d.Kept = false; Touch(); } break;
                 case "launchstop": Cancel(); break;
+                case "acccancel": Cancel(T(1)); break;
                 case "accshow": var i = Instance(T(1)); if (i != null) eng.Open(i); break;
                 case "gamestar": var g = vault.Games.Find(x => x.Target == T(1)); if (g != null) { g.Star = !g.Star; Touch(); } break;
                 case "gamedel": if (vault.Games.RemoveAll(x => x.Target == T(1)) > 0) Touch(); break;
@@ -196,7 +225,7 @@ namespace RobloxHub
         void OpenRoblox(string id)
         {
             if (vault.Find(id) != null) { var i = Instance(id); if (i != null) eng.Open(i); else Launch(new[] { id }, "", "", false); return; }
-            Multi(); string exe = Player();
+            DropTrays(); Multi(); string exe = Player();
             if (exe == null) Say("Roblox n'est pas installé sur ce PC.");
             else if (!eng.Cfg.Multi && Open() > 0) Say("Roblox est déjà ouvert.");
             else try { Bare(exe); Say("Ouverture de Roblox…"); } catch (System.ComponentModel.Win32Exception) { Say("Impossible d'ouvrir Roblox."); }
@@ -222,8 +251,8 @@ namespace RobloxHub
             if (where == null) { Say("Non reconnu. Mets le numéro ou le lien d'un jeu, un lien de serveur privé, ou le pseudo d'un joueur."); changed(); return; }
             var todo = new List<Account>();
             foreach (string id in ids) { var a = vault.Find(id); if (a != null && !a.Busy && (swap || Instance(id) == null) && !todo.Contains(a)) todo.Add(a); }
-            if (todo.Count == 0) { Say(ids.Length == 0 ? "Choisis au moins un compte." : "Déjà lancé."); changed(); return; }
-            Multi(); int others = Open() - todo.FindAll(a => Instance(a.Id) != null).Count;
+            if (todo.Count == 0) { var b = ids.Length == 0 ? null : vault.Find(ids[0]); Say(b == null ? "Choisis au moins un compte." : b.Busy ? "« " + b.Name + " » est déjà en cours d'ouverture." : "« " + b.Name + " » est déjà ouvert."); changed(); return; }
+            DropTrays(); Multi(); int others = Open() - todo.FindAll(a => Instance(a.Id) != null).Count;
             if (!eng.Cfg.Multi && (todo.Count > 1 || others > 0)) { Say("Un seul Roblox à la fois pour l'instant. Pour en ouvrir plusieurs, active « Plusieurs Roblox à la fois » dans Réglages."); changed(); return; }
             if (eng.Cfg.Multi && !owned && Import.Guess() == null && others > 0) { Say("Ferme d'abord tous les Roblox ouverts : ils empêchent d'en ouvrir d'autres."); changed(); return; }
             foreach (var a in todo)
@@ -236,6 +265,14 @@ namespace RobloxHub
             note = ""; changed(); Next();
         }
 
+        // Un seul compte : retiré de la file, ou plus attendu si Roblox est en train de s'ouvrir.
+        void Cancel(string id)
+        {
+            if (opening == id) { cancel = id; return; }
+            int n = jobs.Count; for (int k = 0; k < n; k++) { var j = jobs.Dequeue(); if (j.Id != id) jobs.Enqueue(j); }
+            if (jobs.Count < n) Set(id, "", false, false);
+        }
+
         void Cancel()
         {
             while (jobs.Count > 0) { var a = vault.Find(jobs.Dequeue().Id); if (a != null) { a.Busy = false; a.Status = ""; } }
@@ -245,7 +282,7 @@ namespace RobloxHub
         void Next()
         {
             if (running || jobs.Count == 0) return;
-            running = true; var j = jobs.Dequeue(); int delay = eng.Cfg.LaunchDelay; Set(j.Id, "Connexion à Roblox…", true, false);
+            running = true; var j = jobs.Dequeue(); opening = j.Id; cancel = null; int delay = eng.Cfg.LaunchDelay; Set(j.Id, "Connexion à Roblox…", true, false);
             ThreadPool.QueueUserWorkItem(delegate
             {
                 string error = null, fresh = null; bool expired = false;
@@ -254,7 +291,7 @@ namespace RobloxHub
                 catch (System.ComponentModel.Win32Exception) { error = "Roblox n'est pas installé, ou son lanceur est cassé."; }
                 main(() =>
                 {
-                    var a = vault.Find(j.Id);
+                    opening = null; var a = vault.Find(j.Id); if (error == Stopped) { Set(j.Id, "", false, false); running = false; Next(); return; }
                     if (a != null) { a.Expired = expired; if (error == null) a.LastUse = DateTime.UtcNow; if (Import.Sane(fresh)) a.Secret = Vault.Seal(fresh); dirty = true; if (error != null) eng.Log("« " + a.Name + " » : " + error); }
                     Set(j.Id, error ?? "", false, error != null);
                     // Un délai entre deux lancements, que Roblox ait le temps de s'ouvrir et ne bloque pas les connexions.
@@ -265,6 +302,8 @@ namespace RobloxHub
         }
 
         void Set(string id, string status, bool busy, bool failed) { var a = vault.Find(id); if (a != null) { a.Status = status; a.Busy = busy; a.Failed = failed; } changed(); }
+
+        const string Stopped = "annulé";
 
         // null si la fenêtre de ce compte est bien apparue.
         string Go(Job j, out string fresh, out bool expired)
@@ -282,12 +321,26 @@ namespace RobloxHub
             r = Roblox.Ticket(cookie, out ticket, out fresh); cookie = null;
             if (r != Answer.Ok) { expired = r == Answer.Expired; return Cap(Reason(r)); }
             // Seulement une fois le billet obtenu : si Roblox refuse, la partie en cours n'est pas perdue.
-            if (j.Close != 0) { main(() => Set(j.Id, "Fermeture de l'ancienne partie…", true, false)); Shut(j.Close); }
+            if (j.Close != 0) { main(() => Set(j.Id, "Fermeture de l'ancienne partie…", true, false)); Shut(j.Close); for (int k = 0; k < 10 && !Heir(j.Close); k++) Thread.Sleep(200); }
             main(() => Set(j.Id, "Ouverture de Roblox…", true, false));
-            var since = DateTime.Now.AddSeconds(-2);
-            Shell(Roblox.LaunchLink(ticket, j.Tracker, j.Where, access)); ticket = null;
-            for (int k = 0; k < 120 && !stop; k++) { Thread.Sleep(1000); if (Appeared(j.Tracker, since)) return null; }
+            if (cancel == j.Id) return Stopped;
+            DropTrays(); var before = Windows(); Shell(Roblox.LaunchLink(ticket, j.Tracker, j.Where, access)); ticket = null;
+            var sw = Stopwatch.StartNew(); double alive = 0; bool started = false;
+            while (sw.Elapsed.TotalSeconds < 120 && !stop)
+            {
+                Thread.Sleep(300); if (cancel == j.Id) return Stopped;
+                foreach (uint pid in Windows()) if (!before.Contains(pid)) { string t = Engine.TrackerOf(pid); if (t != null && t != j.Tracker) continue; uint own = pid; main(() => eng.Claim(own, j.Id)); return null; }
+                foreach (var p in Process.GetProcessesByName(Engine.Exe)) using (p) if (Engine.TrackerOf((uint)p.Id) == j.Tracker) { started = true; alive = sw.Elapsed.TotalSeconds; }
+                // Roblox a démarré puis disparu sans laisser de fenêtre : inutile d'attendre plus.
+                if (started && sw.Elapsed.TotalSeconds - alive > 10) return "Roblox s'est refermé avant d'avoir ouvert sa fenêtre.";
+            }
             return "Roblox ne s'est pas ouvert. Il se met peut-être à jour : réessaie.";
+        }
+
+        // Les processus Roblox qui ont une vraie fenêtre.
+        static HashSet<uint> Windows()
+        {
+            var l = new HashSet<uint>(); Native.EnumWindows((h, x) => { if (Engine.IsRoblox(h)) l.Add(Native.Pid(h)); return true; }, IntPtr.Zero); return l;
         }
 
         static void Shut(uint pid)
@@ -303,17 +356,6 @@ namespace RobloxHub
 
         // Passe par le lanceur enregistré dans Windows, comme le site de Roblox.
         static void Shell(string link) { using (Process.Start(new ProcessStartInfo(link) { UseShellExecute = true })) { } }
-
-        static bool Appeared(string tracker, DateTime since)
-        {
-            bool ok = false;
-            foreach (var p in Process.GetProcessesByName(Engine.Exe))
-                using (p)
-                    try { if (p.StartTime >= since && p.MainWindowHandle != IntPtr.Zero && Engine.TrackerOf((uint)p.Id) == tracker) ok = true; }
-                    catch (InvalidOperationException) { }
-                    catch (System.ComponentModel.Win32Exception) { }
-            return ok;
-        }
 
         // ------------------------------------------------------------ jeux
 

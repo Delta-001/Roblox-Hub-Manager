@@ -112,6 +112,15 @@ namespace RobloxHub
         [StructLayout(LayoutKind.Sequential)] struct USTR { public ushort Len, Max; public IntPtr Text; }
         [DllImport("ntdll.dll")] static extern int NtQueryInformationProcess(IntPtr h, int what, IntPtr buf, int len, out int got);
 
+        // Processus qui a lancé celui-ci. 0 si inconnu.
+        public static uint Parent(uint pid)
+        {
+            IntPtr p = OpenProcess(0x1000, false, pid); if (p == IntPtr.Zero) return 0;
+            IntPtr b = Marshal.AllocHGlobal(48);
+            try { int n; return NtQueryInformationProcess(p, 0, b, 48, out n) == 0 ? (uint)Marshal.ReadIntPtr(b, 40).ToInt64() : 0; }
+            finally { Marshal.FreeHGlobal(b); CloseHandle(p); }
+        }
+
         // Ligne de commande d'un processus. Contient un billet de connexion : n'en garder que ce qu'on cherche, ne jamais l'écrire.
         public static string CommandLine(uint pid)
         {

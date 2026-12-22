@@ -35,7 +35,8 @@ namespace RobloxHub
         public bool ResetOnFocus = true, Smart = true, SoloSound, KeepAwake = true, Overlay = true, HotKeys = true;
         public bool RemindOpen = true, RemindSound = true, AlertLost = true, TrimRam = true, Effects = true, EverMuted, Stale;
         // Multi : autoriser plusieurs Roblox à la fois. LaunchDelay : secondes entre deux lancements.
-        public bool Multi; public int LaunchDelay = 8;
+        // FullClose : quand la fenêtre d'un compte lancé d'ici est fermée, fermer aussi la copie cachée que Roblox laisse derrière.
+        public bool Multi, FullClose = true; public int LaunchDelay = 8;
         // Compte utilisé par l'onglet Jeux.
         public string JoinWith = "";
         public int Theme, AutoSleep, Key = 0x7E, OverlayX = int.MinValue, OverlayY = int.MinValue;
@@ -135,7 +136,7 @@ namespace RobloxHub
 
             if (d.ContainsKey("limited")) c.Limited.AddRange(d["limited"].Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries));
 
-            c.JoinWith = S("joinwith", ""); c.Multi = B("multi", false); c.LaunchDelay = Clamp(I("launchdelay", 8), 3, 60);
+            c.JoinWith = S("joinwith", ""); c.Multi = B("multi", false); c.FullClose = B("fullclose", true); c.LaunchDelay = Clamp(I("launchdelay", 8), 3, 60);
             for (int i = 0; i < 500 && d.ContainsKey("s" + i + ".name"); i++)
             {
                 string k = "s" + i + ".";
@@ -168,7 +169,7 @@ namespace RobloxHub
             Action<string, object> W = (k, v) => b.Append(k).Append('=').Append(v is bool ? ((bool)v ? "1" : "0") : Convert.ToString(v, CultureInfo.InvariantCulture)).Append('\n');
             W("reset", ResetOnFocus); W("smart", Smart); W("solo", SoloSound); W("awake", KeepAwake); W("overlay", Overlay); W("hotkeys", HotKeys);
             W("remindopen", RemindOpen); W("remindsound", RemindSound); W("alertlost", AlertLost); W("trim", TrimRam); W("effects", Effects); W("evermuted", EverMuted); W("stale", Stale);
-            W("joinwith", JoinWith); W("multi", Multi); W("launchdelay", LaunchDelay); W("theme", Theme); foreach (var kv in Accounts) W("account." + kv.Key, kv.Value);
+            W("joinwith", JoinWith); W("multi", Multi); W("fullclose", FullClose); W("launchdelay", LaunchDelay); W("theme", Theme); foreach (var kv in Accounts) W("account." + kv.Key, kv.Value);
             W("autosleep", AutoSleep); W("key", Key); W("ox", OverlayX); W("oy", OverlayY); W("flashes", TotalFlashes); W("afk", TotalAfk);
             if (Limited.Count > 0) W("limited", string.Join(";", Limited));
             for (int i = 0; i < Slots.Count; i++)

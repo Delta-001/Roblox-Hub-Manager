@@ -36,6 +36,8 @@ Each account has its own timer, 19 minutes by default. When it runs out, the app
 
 Windows blocks this while the PC is locked (Win+L). Turning the screen off is fine.
 
+When you close a Roblox window, Roblox keeps a hidden copy of itself running near the clock. The app stops that copy for accounts it launched, and before each launch. The first part can be turned off in the settings.
+
 Running several Roblox windows at once is optional and off by default. Roblox's anti-cheat may see it as suspicious.
 
 ## Network

@@ -237,7 +237,7 @@
           </StackPanel>
           <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,16,0"><Ellipse Width="7" Height="7" Fill="{Binding Light}" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding Status}" Style="{StaticResource Dim}" MaxWidth="270"/></StackPanel>
           <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button Tag="acc" Style="{StaticResource Pill}" Content="{Binding Action}" IsEnabled="{Binding Free}" MinWidth="104"/>
+            <Button Tag="acc" Style="{StaticResource Pill}" Content="{Binding Action}" MinWidth="104"/>
             <Button Tag="more" Style="{StaticResource Chrome}" Content="⋯" FontSize="18" Margin="4,0,0,0" ToolTip="Groupe, note, retirer" AutomationProperties.Name="Plus d'options"/>
           </StackPanel>
         </Grid>
@@ -391,6 +391,8 @@
             <TextBlock Text="Lancement des comptes" Style="{StaticResource H}"/>
             <CheckBox x:Name="multi" Style="{StaticResource Switch}" Content="Plusieurs Roblox à la fois"/>
             <TextBlock Style="{StaticResource Under}" Text="À tes risques : l'anti-triche de Roblox peut trouver ça suspect. À activer quand tous les Roblox sont fermés."/>
+            <CheckBox x:Name="fullclose" Style="{StaticResource Switch}" Content="Fermer Roblox complètement"/>
+            <TextBlock Style="{StaticResource Under}" Text="Quand tu fermes la fenêtre d'un compte lancé d'ici. Sinon Roblox garde une copie cachée près de l'horloge."/>
             <TextBlock x:Name="DelayText" Text="Entre deux lancements" Margin="0,4,0,4"/>
             <Slider x:Name="DelaySlider" Minimum="3" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True"/>
           </StackPanel></Border>

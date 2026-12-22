@@ -248,7 +248,7 @@ namespace RobloxHub
         {
             if (Put("Name", q[2])) Put("Letter", Letter); Put("Display", q[3] == q[2] ? "" : q[3]); if (Put("Note", q[5])) Put("HasNote", q[5] != "");
             var c = Theme.P; Put("Status", q[6]); Put("Light", Ui.Paint(q[7] == "on" ? c.On : q[7] == "warn" ? c.Warn : q[7] == "alert" ? c.Alert : c.Mute));
-            bool live = q[8] == "1", busy = q[9] == "1", expired = q[10] == "1"; Put("Live", live); Put("Expired", expired); Put("Free", !busy); Put("Action", live ? "Voir" : expired ? "Reconnecter" : "Lancer");
+            bool live = q[8] == "1", busy = q[9] == "1", expired = q[10] == "1"; Put("Live", live); Put("Expired", expired); Put("Free", !busy); Put("Action", busy ? "Annuler" : live ? "Voir" : expired ? "Reconnecter" : "Lancer");
             if (faces != faceVersion) { faceVersion = faces; if (!v.ContainsKey("Face")) Load(); }
             if (still) return false; // un déplacement est en cours : on ne touche pas à l'ordre affiché
             bool moved = Put("Order", order); return Put("Group", q[4] == "" ? "Sans groupe" : q[4]) || moved;
@@ -466,6 +466,7 @@ namespace RobloxHub
                         foreach (int k in new[] { 126, 32, 39 }) F<RadioButton>("k" + k).IsChecked = q[14] == k.ToString();
                         F<TextBlock>("St1").Text = q[15]; long a = long.Parse(q[16]); F<TextBlock>("St0").Text = a >= 3600 ? a / 3600 + " h " + (a % 3600 / 60).ToString("00") : a / 60 + " min";
                         F<Button>("Pause").Content = paused ? "Reprendre" : "Pause"; F<Button>("Pause").Style = (Style)win.FindResource(paused ? "Hot" : "Pill");
+                        if (q.Length > 24) F<CheckBox>("fullclose").IsChecked = q[24] == "1";
                         if (q.Length > 23) { F<CheckBox>("multi").IsChecked = q[22] == "1"; if (DateTime.UtcNow > delayHeld) { F<Slider>("DelaySlider").Value = int.Parse(q[23]); DelayText(int.Parse(q[23])); } }
                     }
                     else if (q[0] == "I")
@@ -515,6 +516,7 @@ namespace RobloxHub
             // Cliquer n'importe où sur la ligne choisit le compte, sauf sur ses boutons.
             F<ItemsControl>("People").AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) => { if (justDragged || Up<ButtonBase>(e.OriginalSource, null) != null) return; var r = Up<Border>(e.OriginalSource, "row"); if (r != null) { var a = (AccVm)r.DataContext; a.Picked = !a.Picked; } }));
             Dragging();
+            var full = F<CheckBox>("fullclose"); RoutedEventHandler hf = delegate { if (!syncing) Send("glob", "fullclose", full.IsChecked == true ? 1 : 0); }; full.Checked += hf; full.Unchecked += hf;
             F<CheckBox>("multi").Checked += Multi; F<CheckBox>("multi").Unchecked += Multi;
             F<Slider>("DelaySlider").ValueChanged += (s, e) => { DelayText((int)e.NewValue); if (syncing) return; delayHeld = DateTime.UtcNow.AddMilliseconds(1200); Send("glob", "launchdelay", (int)e.NewValue); };
         }
@@ -620,7 +622,7 @@ namespace RobloxHub
 
         static void Person(Button b, AccVm a, string what)
         {
-            if (what == "acc") { if (a.Live) Send("accshow", a.Id); else if (a.Expired) Send("acclogin"); else Start(new List<AccVm> { a }); return; }
+            if (what == "acc") { if (!a.Free) Send("acccancel", a.Id); else if (a.Live) Send("accshow", a.Id); else if (a.Expired) Send("acclogin"); else Start(new List<AccVm> { a }); return; }
             if (what != "more") return;
             var m = Menu(b);
             if (!a.Live && !a.Expired) Item(m, "Ouvrir juste Roblox", () => Send("openroblox", a.Id));

@@ -9,8 +9,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Roblox Hub Manager")]
 [assembly: AssemblyProduct("Roblox Hub Manager")]
-[assembly: AssemblyVersion("0.4.0.0")]
-[assembly: AssemblyFileVersion("0.4.0.0")]
+[assembly: AssemblyVersion("0.4.1.0")]
+[assembly: AssemblyFileVersion("0.4.1.0")]
 
 namespace RobloxHub
 {
@@ -329,6 +329,7 @@ namespace RobloxHub
                 case "trim": c.TrimRam = on; break;
                 case "effects": c.Effects = on; break;
                 case "multi": c.Multi = on; hub.Multi(); break;
+                case "fullclose": c.FullClose = on; break;
                 case "launchdelay": c.LaunchDelay = Math.Max(3, Math.Min(60, value)); break;
                 case "theme": Theme.Set(value); c.Theme = Theme.Index; orb.Draw(true); break;
                 case "autostart": if (!Startup.Set(on)) eng.Log("Windows a refusé de changer le lancement au démarrage."); break;

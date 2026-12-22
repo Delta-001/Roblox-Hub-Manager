@@ -128,6 +128,22 @@ namespace RobloxHub
         public const string Exe = "RobloxPlayerBeta";
         public static bool IsRobloxProcess(uint pid) { return string.Equals(Native.ExeName(pid), Exe + ".exe", StringComparison.OrdinalIgnoreCase); }
 
+        // Roblox garde une copie de lui-même sans fenêtre, près de l'horloge. Elle ne sert à aucune partie.
+        public static bool IsTray(uint pid)
+        {
+            if (!IsRobloxProcess(pid) || Native.CommandLine(pid).IndexOf("--launch-to-tray", StringComparison.OrdinalIgnoreCase) < 0) return false;
+            bool window = false; Native.EnumWindows((h, l) => { if (Native.Pid(h) == pid && Native.IsWindowVisible(h) && Native.Class(h) == "WINDOWSCLIENT") window = true; return !window; }, IntPtr.Zero);
+            return !window;
+        }
+
+        // Le lancement vient d'ouvrir cette fenêtre : elle est à ce compte, même si Roblox a changé de processus en route.
+        public void Claim(uint pid, string id)
+        {
+            claimed[pid] = id; foreach (var i in Items) if (i.Pid == pid) Identify(i, id);
+        }
+        readonly Dictionary<uint, string> claimed = new Dictionary<uint, string>();
+        public event Action<Instance> Closed = delegate { };
+
         // Fournis par Hub : le compte qui a reçu cet identifiant de navigateur, et le nom d'un compte de la liste. null si inconnu.
         public Func<string, string> AccountOf = t => null, NameOf = id => null;
 
@@ -149,7 +165,7 @@ namespace RobloxHub
                 var i = Items[k];
                 // Une fenêtre masquée un instant n'est pas une fenêtre fermée.
                 if (Native.IsWindow(i.H) && Native.Pid(i.H) == i.Pid) continue;
-                Items.RemoveAt(k); manual.Remove(i.H); Forget(i); Cfg.TotalAfk += (long)i.Afk; Cfg.Dirty = true;
+                Items.RemoveAt(k); manual.Remove(i.H); Forget(i); claimed.Remove(i.Pid); Closed(i); Cfg.TotalAfk += (long)i.Afk; Cfg.Dirty = true;
                 if (i.Ringing) i.RemindAt = DateTime.MinValue;
                 Log("« " + i.S.Name + " » a été fermée.");
                 // Fermée alors qu'on était dessus : c'est l'utilisateur, inutile de le prévenir.
@@ -188,7 +204,7 @@ namespace RobloxHub
             Items.Add(i);
             Items.Sort((a, b) => a.SlotIndex.CompareTo(b.SlotIndex));
             audioDirty = true;
-            string t = i.Manual ? null : TrackerOf(i.Pid); if (t != null) Identify(i, AccountOf(t));
+            string t = i.Manual ? null : TrackerOf(i.Pid), own; if (claimed.TryGetValue(i.Pid, out own)) Identify(i, own); else if (t != null) Identify(i, AccountOf(t));
             Log("« " + i.S.Name + " » détectée (PID " + i.Pid + ").");
             Touch();
         }
@@ -687,7 +703,7 @@ namespace RobloxHub
              .Append(Cfg.SoloSound ? 1 : 0).Append('\t').Append(Cfg.KeepAwake ? 1 : 0).Append('\t').Append(Cfg.Overlay ? 1 : 0).Append('\t')
              .Append(Cfg.HotKeys ? 1 : 0).Append('\t').Append(Cfg.RemindOpen ? 1 : 0).Append('\t').Append(Cfg.RemindSound ? 1 : 0).Append('\t')
              .Append(Cfg.AlertLost ? 1 : 0).Append('\t').Append(Cfg.TrimRam ? 1 : 0).Append('\t').Append(Cfg.Effects ? 1 : 0).Append('\t')
-             .Append(Cfg.AutoSleep).Append('\t').Append(Cfg.Key).Append('\t').Append(Cfg.TotalFlashes).Append('\t').Append(Cfg.TotalAfk + SessionAfk()).Append('\t').Append(Startup.On ? 1 : 0).Append('\t').Append(extra).Append('\t').Append(Cfg.Multi ? 1 : 0).Append('\t').Append(Cfg.LaunchDelay).Append('\n');
+             .Append(Cfg.AutoSleep).Append('\t').Append(Cfg.Key).Append('\t').Append(Cfg.TotalFlashes).Append('\t').Append(Cfg.TotalAfk + SessionAfk()).Append('\t').Append(Startup.On ? 1 : 0).Append('\t').Append(extra).Append('\t').Append(Cfg.Multi ? 1 : 0).Append('\t').Append(Cfg.LaunchDelay).Append('\t').Append(Cfg.FullClose ? 1 : 0).Append('\n');
             foreach (var i in Items)
             {
                 double remind = i.RemindAt == DateTime.MinValue ? -1 : Math.Max(0, (i.RemindAt - DateTime.UtcNow).TotalSeconds);
