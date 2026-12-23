@@ -301,11 +301,14 @@ namespace RobloxHub
         public void Look(bool here) { if (Put("CanAdd", !here)) Put("AddText", AddText); if (!Has("Icon")) { var b = Ui.Picture(Roblox.IconPath(Universe), 88); if (b != null) Put("Icon", b); } }
     }
 
-    public class ServerVm
+    public class ServerVm : Vm
     {
-        public readonly string Key; public readonly bool Star, Mine, Link; public string Name { get; private set; } public string Sub { get; private set; } public string Count { get; private set; }
+        public readonly string Key; public readonly bool Star, Mine, Link; public string Name { get; private set; } public string Count { get; private set; } readonly string sub;
+        public string Sub { get { return Get("Sub", sub); } }
         public string StarText { get { return Star ? "★" : "☆"; } }
-        public ServerVm(string[] q) { Key = q[1]; Name = q[2]; Sub = q[3]; Star = q[4] == "1"; Mine = q[5] == "1"; Link = q[6] == "1"; Count = q[7]; }
+        public ServerVm(string[] q) { Key = q[1]; Name = q[2]; sub = q[3]; Star = q[4] == "1"; Mine = q[5] == "1"; Link = q[6] == "1"; Count = q[7]; }
+        // Remplace un instant la deuxième ligne, pour confirmer une action.
+        public void Say(string s) { Put("Sub", s); var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }; t.Tick += delegate { t.Stop(); Put("Sub", sub); }; t.Start(); }
     }
 
     static class Ui
@@ -832,8 +835,12 @@ namespace RobloxHub
             if (what == "sstar") { Send("serverstar", me, u, v.Key); return; }
             if (what == "sjoin") { With(b, a => Send("serverjoin", a, u, v.Key, 0), a => Send("serverjoin", a, u, v.Key, 1)); return; }
             var m = Menu(b); Item(m, v.Star ? "Enlever des favoris" : "Mettre en favori", () => Send("serverstar", me, u, v.Key)); Item(m, "Renommer…", () => Ask(b, "Nom du serveur (vide : nom d'origine)", v.Name, 40, s => Send("servername", me, u, v.Key, s)));
-            if (v.Link) Item(m, "Retirer", () => Send("serverdrop", me, u, v.Key)); m.IsOpen = true;
+            // La clé d'un serveur ajouté par lien est son lien complet.
+            if (v.Link) { Item(m, "Copier le lien", () => v.Say(Copy(v.Key) ? "Lien copié" : "Copie impossible, réessaie")); Rule(m); Item(m, "Retirer", () => Send("serverdrop", me, u, v.Key)); } m.IsOpen = true;
         }
+
+        // Le presse-papiers peut être tenu un instant par une autre application.
+        static bool Copy(string s) { try { Clipboard.SetDataObject(s, true); return true; } catch (System.Runtime.InteropServices.ExternalException) { return false; } }
 
         // friend : numéro de l'ami à suivre, vide pour rejoindre simplement le jeu.
         static void Join(UIElement at, string target, string friend) { With(at, id => Send("join", id, target, friend, 0), id => Send("join", id, target, friend, 1)); }
