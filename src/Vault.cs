@@ -26,6 +26,8 @@ namespace RobloxHub
         public string Target = "", Name = ""; public bool Star;
         // Kept : affiché dans l'onglet Jeux. Label : nom donné à un serveur privé. Owner : pseudo de son propriétaire.
         public bool Kept, Private; public string Place = "", Universe = "", Label = "", Owner = "";
+        // Group : classement dans l'onglet Jeux. Access : clé d'un serveur privé, pour reconnaître celui que Roblox liste aussi.
+        public string Group = "", Access = "";
     }
 
     // Les comptes, dans un fichier que seule cette session Windows peut déchiffrer. Aucun mot de passe n'y est gardé.
@@ -85,7 +87,7 @@ namespace RobloxHub
                 if (l == "[jeu]") { g = new Game(); a = null; Games.Add(g); continue; }
                 int i = l.IndexOf('='); if (i < 1) continue;
                 string k = l.Substring(0, i), v = l.Substring(i + 1); long n;
-                if (g != null) switch (k) { case "cible": g.Target = v; break; case "nom": g.Name = v; break; case "favori": g.Star = v == "1"; break; case "garde": g.Kept = v == "1"; break; case "prive": g.Private = v == "1"; break; case "place": g.Place = v; break; case "univers": g.Universe = v; break; case "titre": g.Label = v; break; case "proprio": g.Owner = v; break; }
+                if (g != null) switch (k) { case "cible": g.Target = v; break; case "nom": g.Name = v; break; case "favori": g.Star = v == "1"; break; case "garde": g.Kept = v == "1"; break; case "prive": g.Private = v == "1"; break; case "place": g.Place = v; break; case "univers": g.Universe = v; break; case "titre": g.Label = v; break; case "proprio": g.Owner = v; break; case "rangement": g.Group = v; break; case "acces": g.Access = v; break; }
                 if (a != null) switch (k)
                 {
                     case "id": a.Id = v; break; case "nom": a.Name = v; break; case "affiche": a.Display = v; break; case "groupe": a.Group = v; break; case "note": a.Note = v; break;
@@ -93,6 +95,8 @@ namespace RobloxHub
                     case "vu": if (long.TryParse(v, out n) && n > 0) a.LastUse = DateTime.FromFileTimeUtc(n); break;
                 }
             }
+            // Avant la 0.5, un serveur privé avait sa propre carte : il se range maintenant sous celle de son jeu.
+            if (!text.StartsWith("[v2]", StringComparison.Ordinal)) foreach (var p in Games.FindAll(x => x.Kept && x.Private && x.Universe != "")) if (!Games.Exists(x => x.Kept && !x.Private && x.Universe == p.Universe)) Games.Add(new Game { Target = p.Place, Place = p.Place, Universe = p.Universe, Name = p.Name, Kept = true });
             Accounts.RemoveAll(x => x.Id == "" || x.Secret == null);
             foreach (var x in Accounts) if (x.Tracker == "") x.Tracker = NewTracker();
         }
@@ -100,12 +104,12 @@ namespace RobloxHub
         public void Save()
         {
             if (Unread) return;
-            var b = new StringBuilder();
+            var b = new StringBuilder("[v2]\n");
             foreach (var a in Accounts)
                 b.Append("[compte]\nid=").Append(a.Id).Append("\nnom=").Append(a.Name).Append("\naffiche=").Append(a.Display).Append("\ngroupe=").Append(a.Group).Append("\nnote=").Append(a.Note)
                  .Append("\nsuivi=").Append(a.Tracker).Append("\nexpire=").Append(a.Expired ? 1 : 0).Append("\nvu=").Append(a.LastUse == DateTime.MinValue ? 0 : a.LastUse.ToFileTimeUtc()).Append("\nsession=").Append(Open(a.Secret)).Append('\n');
             foreach (var g in Games) b.Append("[jeu]\ncible=").Append(g.Target).Append("\nnom=").Append(g.Name).Append("\nfavori=").Append(g.Star ? 1 : 0).Append("\ngarde=").Append(g.Kept ? 1 : 0).Append("\nprive=").Append(g.Private ? 1 : 0)
-                .Append("\nplace=").Append(g.Place).Append("\nunivers=").Append(g.Universe).Append("\ntitre=").Append(g.Label).Append("\nproprio=").Append(g.Owner).Append('\n');
+                .Append("\nplace=").Append(g.Place).Append("\nunivers=").Append(g.Universe).Append("\ntitre=").Append(g.Label).Append("\nproprio=").Append(g.Owner).Append("\nrangement=").Append(g.Group).Append("\nacces=").Append(g.Access).Append('\n');
             try
             {
                 Directory.CreateDirectory(Cfg.Dir); string tmp = FilePath + ".tmp";

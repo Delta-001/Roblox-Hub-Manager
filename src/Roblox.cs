@@ -17,7 +17,9 @@ namespace RobloxHub
         public string Follow = "", Owner = "";
         // User : pseudo d'un joueur à rejoindre. Seek : vérifier qu'il est bien en jeu avant d'ouvrir Roblox.
         public string User = ""; public bool Seek;
-        public bool Home { get { return Place == "" && Share == "" && Follow == "" && User == ""; } }
+        // Access : clé d'un serveur privé déjà donnée par Roblox, sans lien.
+        public string Access = "";
+        public bool Home { get { return Place == "" && Share == "" && Follow == "" && User == "" && Access == ""; } }
         public bool Private { get { return Link != "" || Share != ""; } }
         // Toujours le même texte pour le même endroit, quelle que soit la façon dont il a été collé.
         public string Text { get { return User != "" ? "@" + User : Seek ? "https://www.roblox.com/users/" + Follow + "/profile" : Share != "" ? "https://www.roblox.com/share?code=" + Share + "&type=Server" : Link != "" ? "https://www.roblox.com/games/" + Place + "?privateServerLinkCode=" + Link : Place; } }
@@ -40,6 +42,9 @@ namespace RobloxHub
     }
 
     class Friend { public string Id = "", Name = "", Display = "", Place = "", Universe = "", Game = ""; }
+
+    class Found { public string Universe = "", Place = "", Name = ""; public long Players; }
+    class Server { public string Id = "", Name = "", OwnerId = "", Owner = "", Access = ""; public int Playing, Max; }
 
     // Les seules adresses contactées pour les comptes sont celles de roblox.com.
     static class Roblox
@@ -100,7 +105,7 @@ namespace RobloxHub
         // Transforme un lien de serveur privé en ce que le lanceur attend.
         public static Answer Resolve(string cookie, Target t, out string access)
         {
-            access = "";
+            access = t.Access; if (access != "") return Answer.Ok;
             if (t.Share != "")
             {
                 var r = Post(Url("apis", "/sharelinks/v1/resolve-link"), cookie, "{\"linkId\":\"" + t.Share + "\",\"linkType\":\"Server\"}"); var a = Judge(r); if (a != Answer.Ok) return a;
@@ -129,7 +134,7 @@ namespace RobloxHub
             string ms = ((long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds).ToString(), tail = "+browsertrackerid:" + tracker + "+robloxLocale:fr_fr+gameLocale:fr_fr+channel:+LaunchExp:InApp";
             if (t.Home) return "roblox-player:1+launchmode:app+gameinfo:" + ticket + "+launchtime:" + ms + tail;
             string join = "https://assetgame.roblox.com/game/PlaceLauncher.ashx?request=" + (t.Follow != ""
-                ? "RequestFollowUser&browserTrackerId=" + tracker + "&userId=" + t.Follow : t.Link != ""
+                ? "RequestFollowUser&browserTrackerId=" + tracker + "&userId=" + t.Follow : t.Link != "" || access != ""
                 ? "RequestPrivateGame&browserTrackerId=" + tracker + "&placeId=" + t.Place + "&accessCode=" + access + "&linkCode=" + t.Link
                 : "RequestGame&browserTrackerId=" + tracker + "&placeId=" + t.Place + "&isPlayTogetherGame=false");
             return "roblox-player:1+launchmode:play+gameinfo:" + ticket + "+launchtime:" + ms + "+placelauncherurl:" + Uri.EscapeDataString(join) + tail;
@@ -137,12 +142,12 @@ namespace RobloxHub
 
         // Informations publiques, demandées sans session.
         // Refused : ce numéro n'est pas celui d'un jeu.
-        public static Answer Game(string place, out string universe, out string name)
+        public static Answer Game(string place, out string universe, out string name, out string root)
         {
-            name = ""; var r = Call("GET", Url("apis", "/universes/v1/places/" + place + "/universe"), null, null, null); universe = Pick(r.Body, "\"universeId\"\\s*:\\s*([0-9]+)") ?? "";
+            name = ""; root = place; var r = Call("GET", Url("apis", "/universes/v1/places/" + place + "/universe"), null, null, null); universe = Pick(r.Body, "\"universeId\"\\s*:\\s*([0-9]+)") ?? "";
             var a = Judge(r); if (a == Answer.Offline || a == Answer.Busy) return a; if (universe == "") return Answer.Refused;
             r = Call("GET", Url("games", "/v1/games?universeIds=" + universe), null, null, null);
-            name = Cfg.Clean(Plain(Pick(r.Body, "\"name\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")), 60); return name == "" ? Judge(r) == Answer.Ok ? Answer.Refused : Judge(r) : Answer.Ok;
+            name = Cfg.Clean(Plain(Pick(r.Body, "\"name\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"")), 60); root = Pick(r.Body, "\"rootPlaceId\"\\s*:\\s*([0-9]+)") ?? place; return name == "" ? Judge(r) == Answer.Ok ? Answer.Refused : Judge(r) : Answer.Ok;
         }
 
         public static string PicturePath(string universe) { return Path.Combine(Cfg.Dir, "jeux", universe + ".png"); }
@@ -222,15 +227,58 @@ namespace RobloxHub
         public static string Owner(string cookie, Target t, string access)
         {
             if (t.Owner != "") { var one = new List<Friend> { new Friend { Id = t.Owner } }; Names(one); return one[0].Name.StartsWith("Joueur ", StringComparison.Ordinal) ? "" : one[0].Name; }
-            if (access == "") return "";
-            string next = "";
+            List<Server> list; if (access == "" || Servers(cookie, t.Place, out list) != Answer.Ok) return "";
+            var s = list.Find(x => string.Equals(x.Access, access, StringComparison.OrdinalIgnoreCase)); return s == null ? "" : s.Owner;
+        }
+
+        // Les serveurs privés d'un jeu que ce compte peut rejoindre : les siens, et ceux où on l'a invité.
+        public static Answer Servers(string cookie, string place, out List<Server> list)
+        {
+            list = new List<Server>(); string next = "";
             for (int k = 0; k < 5; k++)
             {
-                var r = Call("GET", Url("games", "/v1/games/" + t.Place + "/private-servers?limit=100" + (next == "" ? "" : "&cursor=" + Uri.EscapeDataString(next))), cookie, null, null); var j = Json(r.Body);
-                foreach (object o in List(j, "data")) if (string.Equals(T(o, "accessCode"), access, StringComparison.OrdinalIgnoreCase)) { object w; ((Dictionary<string, object>)o).TryGetValue("owner", out w); return Cfg.Clean(T(w, "name"), 24); }
+                var r = Call("GET", Url("games", "/v1/games/" + place + "/private-servers?limit=100" + (next == "" ? "" : "&cursor=" + Uri.EscapeDataString(next))), cookie, null, null); var a = Judge(r); if (a != Answer.Ok) return a;
+                var j = Json(r.Body);
+                foreach (object o in List(j, "data"))
+                {
+                    object w; ((Dictionary<string, object>)o).TryGetValue("owner", out w); string key = T(o, "accessCode"), id = T(o, "vipServerId"); if (key == "" || !Regex.IsMatch(key, "^[0-9a-fA-F\\-]{36}$") || list.Exists(x => x.Access == key)) continue;
+                    var s = new Server { Id = Regex.IsMatch(id, "^[0-9]{1,18}$") ? id : key, Name = Cfg.Clean(T(o, "name"), 50), Access = key, OwnerId = T(w, "id"), Owner = Cfg.Clean(T(w, "name"), 24) };
+                    int.TryParse(T(o, "playing"), out s.Playing); int.TryParse(T(o, "maxPlayers"), out s.Max); list.Add(s);
+                }
                 next = T(j, "nextPageCursor"); if (next == "") break;
             }
-            return "";
+            return Answer.Ok;
+        }
+
+        // ------------------------------------------------------------ recherche de jeux (publique, sans session)
+
+        // text vide : les jeux les plus joués en ce moment.
+        public static Answer Search(string text, int max, out List<Found> list)
+        {
+            list = new List<Found>(); string id = Guid.NewGuid().ToString();
+            var r = Call("GET", text == "" ? Url("apis", "/explore-api/v1/get-sort-content?sessionId=" + id + "&sortId=top-playing-now&country=all&device=computer") : Url("apis", "/search-api/omni-search?searchQuery=" + Uri.EscapeDataString(text) + "&pageType=all&sessionId=" + id), null, null, null);
+            var a = Judge(r); if (a != Answer.Ok) return a; var j = Json(r.Body); var all = new List<object>(List(j, "games"));
+            foreach (object g in List(j, "searchResults")) if (T(g, "contentGroupType") == "Game") all.AddRange(List(g, "contents"));
+            foreach (object o in all)
+            {
+                if (T(o, "isSponsored") == "True" || list.Count >= max) continue;
+                var f = new Found { Universe = T(o, "universeId"), Place = T(o, "rootPlaceId"), Name = Cfg.Clean(T(o, "name"), 60) }; long.TryParse(T(o, "playerCount"), out f.Players);
+                if (Regex.IsMatch(f.Universe, "^[1-9][0-9]{0,17}$") && Regex.IsMatch(f.Place, "^[1-9][0-9]{0,17}$") && f.Name != "" && !list.Exists(x => x.Universe == f.Universe)) list.Add(f);
+            }
+            return Answer.Ok;
+        }
+
+        public static string IconPath(string universe) { return Path.Combine(Cfg.Dir, "jeux", universe + ".petit.png"); }
+        // Petites icônes des résultats, demandées en une fois. Vrai si au moins une est nouvelle.
+        public static bool Icons(List<Found> list)
+        {
+            var miss = list.FindAll(f => !File.Exists(IconPath(f.Universe))); if (miss.Count == 0) return false; bool any = false;
+            foreach (object o in List(Json(Call("GET", Url("thumbnails", "/v1/games/icons?universeIds=" + string.Join(",", miss.ConvertAll(f => f.Universe)) + "&returnPolicy=PlaceHolder&size=128x128&format=Png&isCircular=false"), null, null, null).Body), "data"))
+            {
+                string u = T(o, "imageUrl"); var f = miss.Find(x => x.Universe == T(o, "targetId")); if (f == null || u == "" || !Safe(u)) continue;
+                byte[] b = Web.Bytes(u, 1000000); Directory.CreateDirectory(Path.GetDirectoryName(IconPath(f.Universe))); File.WriteAllBytes(IconPath(f.Universe), b); any = true;
+            }
+            return any;
         }
 
         public static string FacePath(string id) { return Path.Combine(Cfg.Dir, "visages", id + ".png"); }

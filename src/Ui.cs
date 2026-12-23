@@ -257,28 +257,55 @@ namespace RobloxHub
         void Load() { var b = Ui.Picture(Roblox.FacePath(Id), 80); if (b != null) Put("Face", b); }
     }
 
-    // Une carte de l'onglet Jeux : un jeu ou un serveur privé.
-    public class GameVm : INotifyPropertyChanged
+    public class Vm : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler PropertyChanged;
         readonly Dictionary<string, object> v = new Dictionary<string, object>();
-        public readonly string Target; int version = -1; public string Universe = "", Label = "", Owner = "";
+        protected T Get<T>(string k, T d) { object o; return v.TryGetValue(k, out o) ? (T)o : d; }
+        protected bool Has(string k) { return v.ContainsKey(k); }
+        protected bool Put(string k, object o) { object old; if (v.TryGetValue(k, out old) && Equals(old, o)) return false; v[k] = o; if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs(k)); return true; }
+    }
+
+    // Une carte de l'onglet Jeux.
+    public class GameVm : Vm
+    {
+        public readonly string Target; int version = -1; public string Universe = "", Group = "";
         public GameVm(string t) { Target = t; }
-        T Get<T>(string k, T d) { object o; return v.TryGetValue(k, out o) ? (T)o : d; }
-        void Put(string k, object o) { object old; if (v.TryGetValue(k, out old) && Equals(old, o)) return; v[k] = o; if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs(k)); }
         public string Title { get { return Get("Title", ""); } }
-        public string Sub { get { return Get("Sub", ""); } }
-        public bool Private { get { return Get("Private", false); } }
         public string Letter { get { return Title == "" ? "" : Title.Substring(0, 1).ToUpperInvariant(); } }
         public Brush Picture { get { return Get<Brush>("Picture", Brushes.Transparent); } }
+        public bool Star { get { return Get("Star", false); } }
+        public string StarText { get { return Star ? "★" : "☆"; } }
+        // Favoris d'abord, puis les groupes par ordre alphabétique, puis le reste.
+        public int Rank { get { return Get("Rank", 2); } }
+        public string Section { get { return Get("Section", ""); } }
+        public int Order { get { return Get("Order", 0); } }
 
-        public void Update(string[] q, int faces)
+        // Vrai si la carte change de place.
+        public bool Update(string[] q, int faces, int order, bool plain)
         {
-            Universe = q[6]; Label = q[8]; Owner = q[9]; bool priv = q[5] == "1"; Put("Private", priv);
-            string t = !priv ? q[7] : Label != "" ? Label : Owner != "" ? Owner : "Serveur privé"; if (t != Title) { Put("Title", t); Put("Letter", Letter); }
-            Put("Sub", q[7] + (priv && Label != "" && Owner != "" ? " · " + Owner : ""));
-            if (faces != version) { version = faces; if (!v.ContainsKey("Picture")) { var b = Ui.Picture(Roblox.PicturePath(Universe), 500); if (b != null) Put("Picture", b); } }
+            Universe = q[6]; Group = q[10]; if (Put("Title", q[7])) Put("Letter", Letter); if (Put("Star", q[3] == "1")) Put("StarText", StarText);
+            if (faces != version) { version = faces; if (!Has("Picture")) { var b = Ui.Picture(Roblox.PicturePath(Universe), 500); if (b != null) Put("Picture", b); } }
+            bool m = Put("Order", order) | Put("Rank", Star ? 0 : Group != "" ? 1 : 2); return Put("Section", Star ? "Favoris" : Group != "" ? Group : plain ? "" : "Autres jeux") || m;
         }
+    }
+
+    // Un résultat de recherche.
+    public class FoundVm : Vm
+    {
+        public readonly string Universe, Place; public string Name { get; private set; } public string Players { get; private set; }
+        public FoundVm(string[] q) { Universe = q[1]; Place = q[2]; Name = q[3]; long n; long.TryParse(q[4], out n); Players = n < 1 ? "" : n.ToString("N0", CultureInfo.GetCultureInfo("fr-FR")) + (n > 1 ? " joueurs" : " joueur"); }
+        public Brush Icon { get { return Get<Brush>("Icon", Brushes.Transparent); } }
+        public bool CanAdd { get { return Get("CanAdd", true); } }
+        public string AddText { get { return CanAdd ? "Ajouter" : "Ajouté"; } }
+        public void Look(bool here) { if (Put("CanAdd", !here)) Put("AddText", AddText); if (!Has("Icon")) { var b = Ui.Picture(Roblox.IconPath(Universe), 88); if (b != null) Put("Icon", b); } }
+    }
+
+    public class ServerVm
+    {
+        public readonly string Key; public readonly bool Star, Mine, Link; public string Name { get; private set; } public string Sub { get; private set; } public string Count { get; private set; }
+        public string StarText { get { return Star ? "★" : "☆"; } }
+        public ServerVm(string[] q) { Key = q[1]; Name = q[2]; Sub = q[3]; Star = q[4] == "1"; Mine = q[5] == "1"; Link = q[6] == "1"; Count = q[7]; }
     }
 
     static class Ui
@@ -411,6 +438,8 @@ namespace RobloxHub
                     case "remind": Send("remind", c.Id, c.RemindOn ? 0 : (int)c.Remind); break;
                     case "preview": case "open": case "flash": case "remove": Send(t, c.Id); break;
                 }
+            else if (b.DataContext is FoundVm) { var f = (FoundVm)b.DataContext; if (t == "fadd") Send("gameadd", f.Place); else if (t == "fjoin") Join(b, f.Place, ""); }
+            else if (b.DataContext is ServerVm) Server(b, (ServerVm)b.DataContext, t);
             else if (b.DataContext is GameVm) Title(b, (GameVm)b.DataContext, t);
             else if (b.DataContext is AccVm) Person(b, (AccVm)b.DataContext, t);
             else if (p != null && t == "del") Send("profdel", p.Name);
@@ -433,6 +462,10 @@ namespace RobloxHub
                 case "F": if (win.WindowState == WindowState.Minimized) win.WindowState = WindowState.Normal; win.Activate(); Native.Focus(new WindowInteropHelper(win).Handle); break;
                 case "FR": case "FL": found.Add(q); break;
                 case "FE": var got = found.ToArray(); found.Clear(); if (got.Length > 0 && gotFriends != null) gotFriends(got); break;
+                case "GS": case "GF": hits.Add(q); break;
+                case "GE": Hits(hits.ToArray()); hits.Clear(); break;
+                case "PS": case "PL": rows.Add(q); break;
+                case "PE": Rows(rows.ToArray()); rows.Clear(); break;
                 case "X": win.Close(); break;
             }
         }
@@ -633,6 +666,8 @@ namespace RobloxHub
             m.IsOpen = true;
         }
 
+        // Trait entre deux parties d'un menu. Un Separator ne marche pas ici : le style des lignes ne lui convient pas.
+        static void Rule(ContextMenu m) { var l = new Border { Height = 1, Margin = new Thickness(-2, -3, -2, -3) }; l.SetResourceReference(Border.BackgroundProperty, "HairStrong"); m.Items.Add(new MenuItem { Header = l, IsEnabled = false }); }
         static void Item(ContextMenu m, string text, Action act) { var i = new MenuItem { Header = new TextBlock { Text = text } }; i.Click += delegate { win.Dispatcher.BeginInvoke(act); }; m.Items.Add(i); }
 
         static void GameMenu()
@@ -640,7 +675,7 @@ namespace RobloxHub
             var m = Menu(F<Button>("Games")); var place = F<TextBox>("Place"); string now = place.Text.Trim();
             foreach (bool star in new[] { true, false }) foreach (var g in games) if ((g[3] == "1") == star) { string t = g[1]; Item(m, (star ? "★  " : "") + (g[2] == "" ? t : g[2]), () => place.Text = t); }
             var cur = games.Find(g => g[1] == now);
-            if (cur != null) { m.Items.Add(new Separator { Margin = new Thickness(6, 4, 6, 4), Opacity = 0.3 }); Item(m, cur[3] == "1" ? "Enlever ce jeu des favoris" : "Mettre ce jeu en favori", () => Send("gamestar", now)); Item(m, "Oublier ce jeu", () => Send("gamedel", now)); }
+            if (cur != null) { Rule(m); Item(m, cur[3] == "1" ? "Enlever ce jeu des favoris" : "Mettre ce jeu en favori", () => Send("gamestar", now)); Item(m, "Oublier ce jeu", () => Send("gamedel", now)); }
             if (games.Count == 0) m.Items.Add(new MenuItem { Header = "Les jeux lancés apparaîtront ici", IsEnabled = false });
             m.IsOpen = true;
         }
@@ -658,7 +693,7 @@ namespace RobloxHub
 
         // ------------------------------------------------------------ jeux
 
-        static readonly ObservableCollection<GameVm> titles = new ObservableCollection<GameVm>(), privates = new ObservableCollection<GameVm>();
+        static readonly ObservableCollection<GameVm> titles = new ObservableCollection<GameVm>(); static ICollectionView titlesView;
         static readonly List<string[]> found = new List<string[]>(); static Action<string[][]> gotFriends; static string with = "";
 
         // Image prête à servir de fond. null si elle n'est pas encore là.
@@ -676,14 +711,19 @@ namespace RobloxHub
 
         static void Library()
         {
-            F<ItemsControl>("Titles").ItemsSource = titles; F<ItemsControl>("Privates").ItemsSource = privates;
-            foreach (string n in new[] { "NewGame", "NewServer" })
-            {
-                var t = F<TextBox>(n); var hint = F<TextBlock>(n + "Hint"); Action add = () => { if (t.Text.Trim() == "") { t.Focus(); return; } Send("gameadd", t.Text.Trim().Replace("\t", " ")); t.Text = ""; };
-                t.TextChanged += delegate { hint.Visibility = t.Text == "" ? Visibility.Visible : Visibility.Collapsed; };
-                t.PreviewKeyDown += (s, e) => { if (e.Key == Key.Enter) { add(); e.Handled = true; } };
-                F<Button>(n == "NewGame" ? "AddGame" : "AddServer").Click += delegate { add(); };
-            }
+            titlesView = CollectionViewSource.GetDefaultView(titles); titlesView.GroupDescriptions.Add(new PropertyGroupDescription("Section"));
+            foreach (string k in new[] { "Rank", "Section", "Order" }) titlesView.SortDescriptions.Add(new SortDescription(k, ListSortDirection.Ascending));
+            F<ItemsControl>("Titles").ItemsSource = titlesView; F<ItemsControl>("Results").ItemsSource = results; F<ItemsControl>("Servers").ItemsSource = servers;
+            Hint("NewGame"); Hint("NewServer");
+            var box = F<TextBox>("NewGame"); look.Tick += delegate { look.Stop(); Seek(); };
+            box.TextChanged += delegate { look.Stop(); look.Start(); };
+            box.GotKeyboardFocus += delegate { if (box.Text.Trim() == "" && F<FrameworkElement>("Found").Visibility != Visibility.Visible) Seek(); };
+            box.PreviewKeyDown += (s, e) => { if (e.Key == Key.Enter) { AddTyped(); e.Handled = true; } else if (e.Key == Key.Escape) { box.Text = ""; look.Stop(); Hush(); } };
+            F<Button>("AddGame").Click += delegate { AddTyped(); }; F<Button>("FoundClose").Click += delegate { box.Text = ""; look.Stop(); Hush(); };
+            Action add = () => { var t = F<TextBox>("NewServer"); string x = t.Text.Trim(); if (x == "") { t.Focus(); return; } var g = Target.Parse(x); if (g == null || !g.Private) { sheetSays = "Ce n'est pas un lien de serveur privé."; SheetNote(); return; } sheetSays = null; Send("gameadd", x.Replace("\t", " "), sheetFor); t.Text = ""; };
+            F<TextBox>("NewServer").PreviewKeyDown += (s, e) => { if (e.Key == Key.Enter) { add(); e.Handled = true; } }; F<Button>("AddServer").Click += delegate { add(); };
+            F<Button>("SheetClose").Click += delegate { Shut(); }; F<Grid>("Sheet").MouseLeftButtonDown += (s, e) => { if (e.OriginalSource == F<Grid>("Sheet")) Shut(); };
+            win.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape && sheet != null && !(Keyboard.FocusedElement is TextBox)) { Shut(); e.Handled = true; } };
             F<Button>("OpenRoblox").Click += delegate { var a = Mine(); if (a != null && a.Expired) Send("acclogin"); else Send("openroblox", a == null ? "" : a.Id); };
             F<Button>("With").Click += delegate { var m = Menu(F<Button>("With")); foreach (AccVm a in people) { string id = a.Id; Item(m, (id == Me() ? "✓  " : "") + a.Name + (a.Expired ? "  (session expirée)" : a.Live ? "  (en jeu)" : ""), () => { with = id; Send("joinwith", id); }); } if (people.Count == 0) Item(m, "Ajouter un compte…", () => { F<RadioButton>("Nav4").IsChecked = true; }); m.IsOpen = true; };
         }
@@ -694,42 +734,118 @@ namespace RobloxHub
 
         static void Shelf(int faces)
         {
-            foreach (bool priv in new[] { false, true })
+            var seen = new HashSet<string>(); bool plain = !games.Exists(q => q[4] == "1" && q[5] != "1" && (q[3] == "1" || q[10] != "")), move = false; int n = 0;
+            foreach (var q in games)
             {
-                var list = priv ? privates : titles; var seen = new HashSet<string>();
-                foreach (var q in games)
-                {
-                    if (q[4] != "1" || (q[5] == "1") != priv) continue;
-                    seen.Add(q[1]); GameVm g = null; foreach (var x in list) if (x.Target == q[1]) g = x;
-                    bool fresh = g == null; if (fresh) g = new GameVm(q[1]); g.Update(q, faces); if (fresh) list.Add(g);
-                }
-                for (int i = list.Count - 1; i >= 0; i--) if (!seen.Contains(list[i].Target)) list.RemoveAt(i);
+                if (q[4] != "1" || q[5] == "1") continue;
+                seen.Add(q[1]); GameVm g = null; foreach (var x in titles) if (x.Target == q[1]) g = x;
+                bool fresh = g == null; if (fresh) g = new GameVm(q[1]); bool m = g.Update(q, faces, n++, plain); if (fresh) titles.Add(g); else move |= m;
             }
-            F<FrameworkElement>("NoTitle").Visibility = titles.Count == 0 ? Visibility.Visible : Visibility.Collapsed; F<FrameworkElement>("NoPrivate").Visibility = privates.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            for (int i = titles.Count - 1; i >= 0; i--) if (!seen.Contains(titles[i].Target)) titles.RemoveAt(i);
+            if (move) titlesView.Refresh(); foreach (var f in results) f.Look(InShelf(f.Universe)); SheetNote();
+            F<FrameworkElement>("NoTitle").Visibility = titles.Count == 0 && F<FrameworkElement>("Found").Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
             var me = Mine(); F<Button>("With").Content = me == null ? "Aucun compte" : me.Name; F<TextBlock>("Message2").Text = me != null && !me.Free ? me.Name + " : " + me.Status : message;
         }
+
+        static void Hint(string n) { var t = F<TextBox>(n); var h = F<TextBlock>(n + "Hint"); t.TextChanged += delegate { h.Visibility = t.Text == "" ? Visibility.Visible : Visibility.Collapsed; }; }
+        static bool InShelf(string universe) { foreach (var g in titles) if (g.Universe == universe) return true; return false; }
+
+        // ------------------------------------------------------------ chercher un jeu
+
+        static readonly System.Windows.Threading.DispatcherTimer look = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        static readonly ObservableCollection<FoundVm> results = new ObservableCollection<FoundVm>(); static readonly List<string[]> hits = new List<string[]>(); static string query;
+
+        // Un numéro ou un lien s'ajoute ; tout le reste est un nom à chercher.
+        static bool Direct(string s) { var t = Target.Parse(s); return s != "" && (t == null ? s.IndexOf("roblox.com/", StringComparison.OrdinalIgnoreCase) >= 0 : t.User == ""); }
+
+        static void Seek()
+        {
+            string s = F<TextBox>("NewGame").Text.Trim().Replace("\t", " "); if (Direct(s) || (s == "" && !F<TextBox>("NewGame").IsKeyboardFocused)) { Hush(); return; }
+            query = s; F<TextBlock>("FoundTitle").Text = "Recherche…"; F<FrameworkElement>("Found").Visibility = Visibility.Visible; F<FrameworkElement>("NoTitle").Visibility = Visibility.Collapsed; Send("gamesearch", s);
+        }
+
+        static void Hush() { query = null; results.Clear(); F<FrameworkElement>("Found").Visibility = Visibility.Collapsed; }
+
+        static void AddTyped()
+        {
+            var t = F<TextBox>("NewGame"); string s = t.Text.Trim().Replace("\t", " "); look.Stop();
+            if (s == "") { t.Focus(); return; }
+            if (!Direct(s)) { Seek(); return; }
+            Send("gameadd", s); t.Text = ""; look.Stop(); Hush();
+        }
+
+        static void Hits(string[][] got)
+        {
+            if (query == null || got.Length == 0 || got[0][1] != Cfg.Clean(query, 50)) return;
+            F<TextBlock>("FoundTitle").Text = got[0][2] != "" ? got[0][2] : query == "" ? "Les plus joués en ce moment" : "Résultats pour « " + query + " »";
+            results.Clear(); foreach (var q in got) if (q[0] == "GF") { var f = new FoundVm(q); f.Look(InShelf(f.Universe)); results.Add(f); }
+        }
+
+        // ------------------------------------------------------------ carte d'un jeu
 
         static void Title(Button b, GameVm g, string what)
         {
             if (what == "join") { Join(b, g.Target, ""); return; }
-            var m = Menu(b);
-            if (!g.Private) Item(m, "Rejoindre un ami…", () => Friends(b, g));
-            else
-            {
-                Item(m, "Renommer…", () => Ask(b, "Nom du serveur privé", g.Title, 40, s => Send("gamename", g.Target, s)));
-                if (g.Label != "" && g.Owner != "") Item(m, "Reprendre le pseudo de " + g.Owner, () => Send("gamename", g.Target, ""));
-            }
+            if (what == "star") { Send("gamestar", g.Target); return; }
+            var m = Menu(b); Item(m, "Serveurs privés…", () => Sheet(g)); Item(m, "Rejoindre un ami…", () => Friends(b, g)); Rule(m);
+            Item(m, g.Star ? "Enlever des favoris" : "Mettre en favori", () => Send("gamestar", g.Target)); Item(m, g.Group == "" ? "Mettre dans un groupe…" : "Changer de groupe…", () => Sort(b, g)); Rule(m);
             Item(m, "Retirer", () => Send("gamedrop", g.Target)); m.IsOpen = true;
         }
 
-        // friend : numéro de l'ami à suivre, vide pour rejoindre simplement le jeu.
-        static void Join(UIElement at, string target, string friend)
+        static void Sort(Button b, GameVm g)
         {
-            var a = Mine(); if (a == null) { F<RadioButton>("Nav4").IsChecked = true; return; }
+            var names = new SortedSet<string>(StringComparer.CurrentCultureIgnoreCase); foreach (var x in titles) if (x.Group != "") names.Add(x.Group);
+            Action fresh = () => Ask(b, "Nom du groupe", "", 30, s => { if (s != "") Send("gamegroup", g.Universe, s); }); if (names.Count == 0) { fresh(); return; }
+            var m = Menu(b); foreach (string n in names) { string k = n; Item(m, (k == g.Group ? "✓  " : "") + k, () => Send("gamegroup", g.Universe, k)); }
+            Rule(m); Item(m, "Nouveau groupe…", fresh); if (g.Group != "") Item(m, "Sortir du groupe", () => Send("gamegroup", g.Universe, "")); m.IsOpen = true;
+        }
+
+        // ------------------------------------------------------------ volet des serveurs privés
+
+        static readonly ObservableCollection<ServerVm> servers = new ObservableCollection<ServerVm>(); static readonly List<string[]> rows = new List<string[]>();
+        static GameVm sheet; static string sheetFor = "", sheetSays; static bool sheetReady;
+
+        static void Sheet(GameVm g)
+        {
+            var me = Mine(); sheet = g; sheetFor = me == null ? "" : me.Id; sheetSays = null; sheetReady = false; servers.Clear(); F<TextBox>("NewServer").Text = "";
+            F<TextBlock>("SheetSub").Text = g.Title + (me == null ? "" : " · avec " + me.Name); F<Grid>("Sheet").Visibility = Visibility.Visible; Fade(F<FrameworkElement>("SheetBox")); SheetNote(); Send("servers", sheetFor, g.Universe);
+        }
+
+        static void Shut() { sheet = null; servers.Clear(); F<Grid>("Sheet").Visibility = Visibility.Collapsed; }
+
+        static void SheetNote()
+        {
+            if (sheet == null) return;
+            string s = sheetSays ?? (!sheetReady ? "Recherche des serveurs privés…" : servers.Count == 0 ? "Aucun serveur privé pour ce jeu. Colle un lien pour en ajouter un." : ""); if (sheetSays == null && message != read && message != "" && sheetReady) s = message;
+            var t = F<TextBlock>("SheetNote"); t.Text = s; t.Visibility = s == "" ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        static void Rows(string[][] got)
+        {
+            if (sheet == null || got.Length == 0 || got[0][1] != sheetFor || got[0][2] != sheet.Universe) return;
+            sheetReady = true; sheetSays = got[0][3] != "" ? got[0][3] : null; read = message; servers.Clear(); foreach (var q in got) if (q[0] == "PL") servers.Add(new ServerVm(q)); SheetNote();
+        }
+
+        static void Server(Button b, ServerVm v, string what)
+        {
+            string u = sheet == null ? "" : sheet.Universe, me = sheetFor;
+            if (what == "sstar") { Send("serverstar", me, u, v.Key); return; }
+            if (what == "sjoin") { With(b, a => Send("serverjoin", a, u, v.Key, 0), a => Send("serverjoin", a, u, v.Key, 1)); return; }
+            var m = Menu(b); Item(m, v.Star ? "Enlever des favoris" : "Mettre en favori", () => Send("serverstar", me, u, v.Key)); Item(m, "Renommer…", () => Ask(b, "Nom du serveur (vide : nom d'origine)", v.Name, 40, s => Send("servername", me, u, v.Key, s)));
+            if (v.Link) Item(m, "Retirer", () => Send("serverdrop", me, u, v.Key)); m.IsOpen = true;
+        }
+
+        // friend : numéro de l'ami à suivre, vide pour rejoindre simplement le jeu.
+        static void Join(UIElement at, string target, string friend) { With(at, id => Send("join", id, target, friend, 0), id => Send("join", id, target, friend, 1)); }
+
+        // Lance avec le compte choisi. S'il est déjà en jeu, demande avant de quitter sa partie.
+        static void With(UIElement at, Action<string> go, Action<string> swap)
+        {
+            var a = Mine(); if (a == null) { Shut(); F<RadioButton>("Nav4").IsChecked = true; return; }
             if (a.Expired) { Send("acclogin"); return; }
             if (!a.Free) return;
-            if (!a.Live) { Send("join", a.Id, target, friend, 0); return; }
-            var m = Menu(at); m.Items.Add(new MenuItem { Header = a.Name + " est déjà en jeu", IsEnabled = false }); Item(m, "Quitter sa partie et rejoindre", () => Send("join", a.Id, target, friend, 1)); Item(m, "Annuler", () => { }); m.IsOpen = true;
+            if (!a.Live) { go(a.Id); Shut(); return; }
+            var m = Menu(at); m.Items.Add(new MenuItem { Header = a.Name + " est déjà en jeu", IsEnabled = false }); Item(m, "Quitter sa partie et rejoindre", () => { swap(a.Id); Shut(); }); Item(m, "Annuler", () => { }); m.IsOpen = true;
         }
 
         static void Friends(Button at, GameVm g)
@@ -812,7 +928,7 @@ namespace RobloxHub
         {
             var r = Application.Current.Resources;
             foreach (var f in typeof(Palette).GetFields()) if (f.FieldType == typeof(System.Drawing.Color)) r[f.Name] = Paint((System.Drawing.Color)f.GetValue(Theme.P));
-            r["WarnSoft"] = Paint(System.Drawing.Color.FromArgb(38, Theme.P.Warn));
+            r["Shade"] = Paint(System.Drawing.Color.FromArgb(150, 0, 0, 0)); r["WarnSoft"] = Paint(System.Drawing.Color.FromArgb(38, Theme.P.Warn));
         }
 
         static void Change(int k)
@@ -833,6 +949,7 @@ namespace RobloxHub
 
         static void Go(int k)
         {
+            Shut();
             for (int i = 0; i < 6; i++) F<FrameworkElement>("Page" + i).Visibility = i == k ? Visibility.Visible : Visibility.Collapsed;
             Fade(F<FrameworkElement>("Page" + k)); Follow(700);
         }

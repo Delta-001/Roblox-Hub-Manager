@@ -22,9 +22,12 @@ Accounts are stored in `%APPDATA%\RobloxHubManager\comptes.dat`, encrypted by Wi
 
 ## Games
 
-The "Jeux" tab holds the games you add by ID or link, and private servers you add by link. A private server is named after its owner and can be renamed. "Rejoindre avec" selects the account to use.
+The "Jeux" tab holds your games. Type a name to search Roblox, or paste a game ID, a game link or a private server link. Clicking the empty field lists the most played games. Games can be marked as favorites, which stay at the top, and sorted into groups. "Rejoindre avec" selects the account to use.
 
-The arrow next to Join lists friends who are currently in a game so you can join them. Friends who hide their activity in their Roblox settings cannot be joined.
+Join puts the account in a public server. The arrow next to it opens two more options:
+
+- "Serveurs privés" lists the private servers this account can enter for that game: its own, the ones it was invited to, and the ones you added by link. They can be renamed and marked as favorites. Adding a private server link also adds its game.
+- "Rejoindre un ami" lists friends who are currently in a game. Friends who hide their activity in their Roblox settings cannot be joined.
 
 "Ouvrir Roblox" opens the Roblox home screen without joining anything.
 
