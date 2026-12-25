@@ -26,12 +26,12 @@ The "Jeux" tab holds your games. Type a name to search Roblox, or paste a game I
 
 Join puts the account in a public server. The arrow next to it opens two more options:
 
-- "Serveurs privés" lists the private servers this account can enter for that game: its own, the ones it was invited to, and the ones you added by link. They can be renamed and marked as favorites. For a server added by link, the ⋯ menu can copy its link. Adding a private server link also adds its game.
+- "Serveurs privés" lists the private servers this account can enter for that game: its own, the ones it was invited to, and the ones you added by link. The list can be searched, and servers can be renamed and marked as favorites. For a server added by link, the ⋯ menu can copy its link. Adding a private server link also adds its game.
 - "Rejoindre un ami" lists friends who are currently in a game. Friends who hide their activity in their Roblox settings cannot be joined.
 
 "Ouvrir Roblox" opens the Roblox home screen without joining anything.
 
-The launch field in the "Comptes" tab accepts a game ID, a game link, a private server link, a username or a profile link. With a username, the app first checks that the player is in a game and can be joined by the selected account. For a username made only of digits, put `@` in front.
+The launch field in the "Comptes" tab accepts a game ID, a game link, a private server link, a username or a profile link. With a username, the app first checks that the player is in a game and can be joined by the selected account. For a username made only of digits, put `@` in front. "Amis en jeu" lists the friends of the ticked account who are currently in a game, whatever the game, with a button to join them.
 
 ## Anti-AFK
 

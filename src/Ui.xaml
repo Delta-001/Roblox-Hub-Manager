@@ -322,10 +322,11 @@
       <Grid x:Name="Page4" Grid.Row="1" Margin="26,14,18,14"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
         <Border Style="{StaticResource Panel}" Padding="16" Margin="0,0,8,0"><StackPanel>
           <TextBlock Text="Jeu ou joueur à rejoindre" Style="{StaticResource Dim}" Margin="0,0,0,6"/>
-          <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Grid><TextBox x:Name="Place" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" Height="36" Padding="10,4" MaxLength="400" AutomationProperties.Name="Jeu ou joueur à rejoindre"/><TextBlock x:Name="PlaceHint" Text="Numéro ou lien d'un jeu, serveur privé, ou pseudo d'un joueur" Style="{StaticResource Dim}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="NoWrap"/></Grid>
             <Button x:Name="Games" Grid.Column="1" Style="{StaticResource Pill}" Content="Mes jeux" Margin="8,0,0,0"/>
-            <Button x:Name="Go" Grid.Column="2" Style="{StaticResource Hot}" Content="Lancer" MinWidth="124" Margin="8,0,0,0"/>
+            <Button x:Name="Pals" Grid.Column="2" Style="{StaticResource Pill}" Content="Amis en jeu" Margin="8,0,0,0" ToolTip="Les amis du compte coché, ou du compte de l'onglet Jeux"/>
+            <Button x:Name="Go" Grid.Column="3" Style="{StaticResource Hot}" Content="Lancer" MinWidth="124" Margin="8,0,0,0"/>
           </Grid>
           <TextBlock x:Name="Message" Style="{StaticResource Dim}" Margin="0,10,0,0" Visibility="Collapsed"/>
         </StackPanel></Border>
@@ -469,6 +470,7 @@
             <StackPanel><TextBlock Text="Serveurs privés" FontSize="18" FontWeight="Medium"/><TextBlock x:Name="SheetSub" Style="{StaticResource Dim}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></StackPanel>
             <Button x:Name="SheetClose" Grid.Column="1" Style="{StaticResource Chrome}" VerticalAlignment="Top" ToolTip="Fermer (Échap)" AutomationProperties.Name="Fermer"><Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{DynamicResource Body}" StrokeThickness="1.2"/></Button>
           </Grid>
+          <Grid DockPanel.Dock="Top" Margin="0,0,0,10"><TextBox x:Name="FindServer" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" Height="36" Padding="32,4,10,4" MaxLength="40" AutomationProperties.Name="Rechercher un serveur"/><Path Data="M9,9 L13,13 M10.5,5.5 A5,5 0 1 1 0.5,5.5 A5,5 0 1 1 10.5,5.5" Stroke="{DynamicResource Body}" StrokeThickness="1.4" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="13,0,0,0"/><TextBlock x:Name="FindServerHint" Text="Rechercher un serveur" Style="{StaticResource Dim}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="36,0,0,0"/></Grid>
           <Grid DockPanel.Dock="Bottom" Margin="0,14,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Grid><TextBox x:Name="NewServer" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" Height="36" Padding="10,4" MaxLength="400" AutomationProperties.Name="Lien du serveur privé à ajouter"/><TextBlock x:Name="NewServerHint" Text="Colle un lien pour en ajouter un" Style="{StaticResource Dim}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="14,0,0,0"/></Grid>
             <Button x:Name="AddServer" Grid.Column="1" Style="{StaticResource Pill}" Content="Ajouter" Margin="8,0,0,0"/>
