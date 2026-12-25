@@ -36,6 +36,8 @@ namespace RobloxHub
         static readonly byte[] Salt = Encoding.ASCII.GetBytes("RobloxHubManager.v1");
         public readonly List<Account> Accounts = new List<Account>();
         public readonly List<Game> Games = new List<Game>();
+        // Numéros des amis mis en favori.
+        public readonly List<string> Pals = new List<string>();
         // Le fichier existe mais n'a pas pu être lu : on n'enregistre rien, pour ne pas l'écraser.
         public bool Unread { get; private set; }
 
@@ -87,6 +89,7 @@ namespace RobloxHub
                 if (l == "[jeu]") { g = new Game(); a = null; Games.Add(g); continue; }
                 int i = l.IndexOf('='); if (i < 1) continue;
                 string k = l.Substring(0, i), v = l.Substring(i + 1); long n;
+                if (k == "ami") { if (!Pals.Contains(v)) Pals.Add(v); continue; }
                 if (g != null) switch (k) { case "cible": g.Target = v; break; case "nom": g.Name = v; break; case "favori": g.Star = v == "1"; break; case "garde": g.Kept = v == "1"; break; case "prive": g.Private = v == "1"; break; case "place": g.Place = v; break; case "univers": g.Universe = v; break; case "titre": g.Label = v; break; case "proprio": g.Owner = v; break; case "rangement": g.Group = v; break; case "acces": g.Access = v; break; }
                 if (a != null) switch (k)
                 {
@@ -104,7 +107,7 @@ namespace RobloxHub
         public void Save()
         {
             if (Unread) return;
-            var b = new StringBuilder("[v2]\n");
+            var b = new StringBuilder("[v2]\n"); foreach (string p in Pals) b.Append("ami=").Append(p).Append('\n');
             foreach (var a in Accounts)
                 b.Append("[compte]\nid=").Append(a.Id).Append("\nnom=").Append(a.Name).Append("\naffiche=").Append(a.Display).Append("\ngroupe=").Append(a.Group).Append("\nnote=").Append(a.Note)
                  .Append("\nsuivi=").Append(a.Tracker).Append("\nexpire=").Append(a.Expired ? 1 : 0).Append("\nvu=").Append(a.LastUse == DateTime.MinValue ? 0 : a.LastUse.ToFileTimeUtc()).Append("\nsession=").Append(Open(a.Secret)).Append('\n');

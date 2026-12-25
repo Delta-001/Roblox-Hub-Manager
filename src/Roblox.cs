@@ -41,10 +41,15 @@ namespace RobloxHub
         }
     }
 
-    class Friend { public string Id = "", Name = "", Display = "", Place = "", Universe = "", Game = ""; }
+    class Friend
+    {
+        public string Id = "", Name = "", Display = "", Place = "", Universe = "", Game = "";
+        // State : 2 en jeu, 1 connecté, 0 hors ligne. Place reste vide si l'ami cache sa partie.
+        public int State;
+    }
 
     class Found { public string Universe = "", Place = "", Name = ""; public long Players; }
-    class Server { public string Id = "", Name = "", OwnerId = "", Owner = "", Access = ""; public int Playing, Max; }
+    class Server { public string Id = "", Name = "", OwnerId = "", Owner = "", Access = "", Place = "", Universe = ""; public int Playing, Max; }
 
     // Les seules adresses contactées pour les comptes sont celles de roblox.com.
     static class Roblox
@@ -196,6 +201,28 @@ namespace RobloxHub
             return Answer.Ok;
         }
 
+        // Tous les amis du compte, connectés ou non.
+        public static Answer Circle(string cookie, string me, out List<Friend> list)
+        {
+            list = new List<Friend>(); var by = new Dictionary<string, Friend>();
+            var r = Call("GET", Url("friends", "/v1/users/" + me + "/friends"), cookie, null, null); var a = Judge(r); if (a != Answer.Ok && a != Answer.Refused) return a;
+            if (a != Answer.Ok) { r = Call("GET", Url("friends", "/v1/users/" + me + "/friends/online"), cookie, null, null); a = Judge(r); if (a != Answer.Ok) return a; }
+            foreach (object o in List(Json(r.Body), "data")) { long n; if (!long.TryParse(T(o, "id"), out n) || n <= 0 || by.ContainsKey(n.ToString())) continue; var f = new Friend { Id = n.ToString() }; by[f.Id] = f; list.Add(f); }
+            for (int k = 0; k < list.Count; k += 50)
+            {
+                r = Post(Url("presence", "/v1/presence/users"), cookie, "{\"userIds\":[" + string.Join(",", list.GetRange(k, Math.Min(50, list.Count - k)).ConvertAll(f => f.Id)) + "]}"); a = Judge(r); if (a != Answer.Ok) return a;
+                foreach (object o in List(Json(r.Body), "userPresences"))
+                {
+                    Friend f; if (!by.TryGetValue(T(o, "userId"), out f)) continue;
+                    string t = T(o, "userPresenceType"); f.State = t == "2" ? 2 : t == "1" || t == "3" ? 1 : 0; if (f.State != 2) continue; // 3 : dans Roblox Studio
+                    string place = T(o, "rootPlaceId"); if (place == "") place = T(o, "placeId"); if (place == "" || place == "0") continue;
+                    f.Place = place; f.Universe = T(o, "universeId"); f.Game = Cfg.Clean(T(o, "lastLocation"), 60);
+                }
+            }
+            if (list.Count > 0) Names(list);
+            return Answer.Ok;
+        }
+
         // Retrouve un joueur et vérifie que ce compte peut le rejoindre. null si tout va bien, sinon la raison.
         public static string Find(string cookie, string me, Target t, out Answer a)
         {
@@ -213,12 +240,15 @@ namespace RobloxHub
             string place = T(seen[0], "placeId"); return place == "" || place == "0" ? name + " est en jeu, mais ses réglages empêchent ce compte de le rejoindre." : null;
         }
 
-        static void Names(List<Friend> list)
+        // Les noms déjà demandés ne le sont plus jusqu'à la fermeture de l'app.
+        static readonly Dictionary<string, string[]> called = new Dictionary<string, string[]>();
+        static void Names(List<Friend> all)
         {
+            var list = new List<Friend>(); lock (called) foreach (var f in all) { string[] n; if (called.TryGetValue(f.Id, out n)) { f.Name = n[0]; f.Display = n[1]; } else list.Add(f); }
             for (int k = 0; k < list.Count; k += 100)
             {
                 var r = Call("POST", Url("users", "/v1/users"), null, null, "{\"userIds\":[" + string.Join(",", list.GetRange(k, Math.Min(100, list.Count - k)).ConvertAll(f => f.Id)) + "],\"excludeBannedUsers\":false}");
-                foreach (object o in List(Json(r.Body), "data")) { var f = list.Find(x => x.Id == T(o, "id")); if (f != null) { f.Name = Cfg.Clean(T(o, "name"), 24); f.Display = Cfg.Clean(T(o, "displayName"), 40); } }
+                foreach (object o in List(Json(r.Body), "data")) { var f = list.Find(x => x.Id == T(o, "id")); if (f != null) { f.Name = Cfg.Clean(T(o, "name"), 24); f.Display = Cfg.Clean(T(o, "displayName"), 40); if (f.Name != "") lock (called) called[f.Id] = new[] { f.Name, f.Display }; } }
             }
             foreach (var f in list) if (f.Name == "") f.Name = "Joueur " + f.Id;
         }
@@ -248,6 +278,37 @@ namespace RobloxHub
                 next = T(j, "nextPageCursor"); if (next == "") break;
             }
             return Answer.Ok;
+        }
+
+        // Les serveurs privés du compte et ceux qu'on lui a partagés, tous jeux confondus. Roblox n'y met pas les clés d'accès : elles viennent ensuite de Servers.
+        public static Answer Shared(string cookie, out List<Server> list)
+        {
+            list = new List<Server>();
+            foreach (int tab in new[] { 1, 0 })
+            {
+                string next = "";
+                for (int k = 0; k < 8; k++)
+                {
+                    var r = Call("GET", Url("games", "/v1/private-servers/my-private-servers?privateServersTab=" + tab + "&itemsPerPage=25" + (next == "" ? "" : "&cursor=" + Uri.EscapeDataString(next))), cookie, null, null); var a = Judge(r); if (a != Answer.Ok) return a;
+                    var j = Json(r.Body);
+                    foreach (object o in List(j, "data"))
+                    {
+                        var s = new Server { OwnerId = T(o, "ownerId"), Owner = Cfg.Clean(T(o, "ownerName"), 24), Name = Cfg.Clean(T(o, "name"), 50), Place = T(o, "placeId"), Universe = T(o, "universeId") };
+                        if (Regex.IsMatch(s.Universe, "^[1-9][0-9]{0,17}$") && Regex.IsMatch(s.Place, "^[1-9][0-9]{0,17}$")) list.Add(s);
+                    }
+                    next = T(j, "nextPageCursor"); if (next == "") break;
+                }
+            }
+            return Answer.Ok;
+        }
+
+        // Le nom de plusieurs jeux d'un coup, sans session.
+        public static Dictionary<string, string> Titles(List<string> universes)
+        {
+            var d = new Dictionary<string, string>();
+            for (int k = 0; k < universes.Count; k += 50)
+                foreach (object o in List(Json(Call("GET", Url("games", "/v1/games?universeIds=" + string.Join(",", universes.GetRange(k, Math.Min(50, universes.Count - k)))), null, null, null).Body), "data")) d[T(o, "id")] = Cfg.Clean(T(o, "name"), 60);
+            return d;
         }
 
         // ------------------------------------------------------------ recherche de jeux (publique, sans session)
@@ -282,6 +343,23 @@ namespace RobloxHub
         }
 
         public static string FacePath(string id) { return Path.Combine(Cfg.Dir, "visages", id + ".png"); }
+        // Les visages manquants, demandés par paquets. tell : appelé après chaque paquet qui en apporte.
+        public static void Faces(List<string> ids, Func<bool> stop, Action tell)
+        {
+            var miss = ids.FindAll(id => { string f = FacePath(id); return !File.Exists(f) || (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays >= 7; });
+            for (int k = 0; k < miss.Count; k += 25)
+            {
+                bool any = false; var part = miss.GetRange(k, Math.Min(25, miss.Count - k));
+                foreach (object o in List(Json(Call("GET", Url("thumbnails", "/v1/users/avatar-headshot?userIds=" + string.Join(",", part) + "&size=150x150&format=Png&isCircular=false"), null, null, null).Body), "data"))
+                {
+                    if (stop()) return;
+                    string id = T(o, "targetId"), u = T(o, "imageUrl"); if (!part.Contains(id) || u == "" || !Safe(u)) continue;
+                    byte[] b = Web.Bytes(u, 1000000); Directory.CreateDirectory(Path.GetDirectoryName(FacePath(id))); File.WriteAllBytes(FacePath(id), b); any = true;
+                }
+                if (any) tell();
+            }
+        }
+
         public static bool Face(string id)
         {
             string f = FacePath(id); if (File.Exists(f) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays < 7) return false;

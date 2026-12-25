@@ -31,7 +31,13 @@ Join puts the account in a public server. The arrow next to it opens two more op
 
 "Ouvrir Roblox" opens the Roblox home screen without joining anything.
 
-The launch field in the "Comptes" tab accepts a game ID, a game link, a private server link, a username or a profile link. With a username, the app first checks that the player is in a game and can be joined by the selected account. For a username made only of digits, put `@` in front. "Amis en jeu" lists the friends of the ticked account who are currently in a game, whatever the game, with a button to join them.
+The launch field in the "Comptes" tab accepts a game ID, a game link, a private server link, a username or a profile link. With a username, the app first checks that the player is in a game and can be joined by the selected account. For a username made only of digits, put `@` in front.
+
+## Friends
+
+The "Amis" tab shows the friends of the selected account as a grid of avatars: favorites first, then friends in a game, then friends online. Offline friends are shown on demand. The search field accepts a username, a display name or the name of a game. The list refreshes every 90 seconds while the tab is open.
+
+Clicking a friend lists the private servers they own that are open to the selected account, across all games. Those servers can be joined, renamed and marked as favorites. Roblox only returns private servers game by game, so the app checks the games where a server is shared with the account, the game the friend is playing, and the games of the "Jeux" tab. A server in any other game may be missing.
 
 ## Anti-AFK
 

@@ -60,6 +60,16 @@
     <Style x:Key="Hot" TargetType="Button" BasedOn="{StaticResource Pill}"><Setter Property="Background" Value="{DynamicResource Primary}"/><Setter Property="Foreground" Value="{DynamicResource OnPrimary}"/><Setter Property="BorderThickness" Value="0"/></Style>
     <Style x:Key="Chrome" TargetType="Button" BasedOn="{StaticResource Pill}"><Setter Property="Padding" Value="0"/><Setter Property="Width" Value="32"/><Setter Property="Height" Value="32"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/></Style>
 
+    <Style x:Key="Tile" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="B" CornerRadius="12" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Hair}" BorderThickness="1" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border>
+          <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Raised}"/><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource HairStrong}"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+
     <Style x:Key="Switch" TargetType="CheckBox">
       <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
       <Setter Property="Template"><Setter.Value>
@@ -106,7 +116,7 @@
       <Setter Property="Template"><Setter.Value>
         <ControlTemplate TargetType="RadioButton">
           <Grid Background="Transparent"><Border x:Name="B" CornerRadius="6" Background="{DynamicResource Hover}" Opacity="0"/>
-            <ContentPresenter Margin="14,6" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+            <ContentPresenter Margin="11,6" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True"><Setter Property="Foreground" Value="{DynamicResource Primary}"/>
               <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="B" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
@@ -258,6 +268,19 @@
       </Grid>
     </DataTemplate>
 
+    <DataTemplate x:Key="PalCard">
+      <Button Tag="pal" Style="{StaticResource Tile}" Width="140" Padding="10,14,10,12" Margin="0,0,10,10" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Name}"><Grid>
+        <StackPanel>
+          <Grid Width="84" Height="84" HorizontalAlignment="Center"><Ellipse Fill="{DynamicResource Raised}" Stroke="{DynamicResource Hair}"/><TextBlock Text="{Binding Letter}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="28" FontWeight="Medium" Foreground="{DynamicResource Mute}"/><Ellipse Fill="{Binding Face}"/>
+            <Ellipse Width="20" Height="20" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,2" Fill="{Binding Dot}" Stroke="{DynamicResource Surface}" StrokeThickness="3"/></Grid>
+          <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,10,0,0"/>
+          <TextBlock Text="{Binding Sub}" Style="{StaticResource Dim}" FontSize="12" FontWeight="Normal" TextAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+          <Button Tag="pjoin" Style="{StaticResource Pill}" Content="Rejoindre" Height="30" Margin="0,10,0,0" Visibility="{Binding CanJoin, Converter={StaticResource Vis}}"/>
+        </StackPanel>
+        <Button Tag="pstar" Style="{StaticResource Chrome}" Content="{Binding StarText}" FontSize="16" Width="28" Height="28" Margin="0,-8,-4,0" HorizontalAlignment="Right" VerticalAlignment="Top" Foreground="{DynamicResource Warn}" ToolTip="Favori" AutomationProperties.Name="Favori"/>
+      </Grid></Button>
+    </DataTemplate>
+
     <DataTemplate x:Key="ServerRow">
       <Border CornerRadius="8" Padding="8,7" Margin="0,0,0,4" Background="{DynamicResource Raised}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <Button Tag="sstar" Style="{StaticResource Chrome}" Content="{Binding StarText}" FontSize="16" Foreground="{DynamicResource Warn}" ToolTip="Favori" AutomationProperties.Name="Favori"/>
@@ -305,6 +328,7 @@
           <StackPanel Orientation="Horizontal">
             <RadioButton x:Name="Nav4" Style="{StaticResource Seg}" Content="Comptes" IsChecked="True" GroupName="nav"/>
             <RadioButton x:Name="Nav5" Style="{StaticResource Seg}" Content="Jeux" GroupName="nav"/>
+            <RadioButton x:Name="Nav6" Style="{StaticResource Seg}" Content="Amis" GroupName="nav"/>
             <RadioButton x:Name="Nav0" Style="{StaticResource Seg}" Content="Instances" GroupName="nav"/>
             <RadioButton x:Name="Nav1" Style="{StaticResource Seg}" Content="Réglages" GroupName="nav"/>
             <RadioButton x:Name="Nav2" Style="{StaticResource Seg}" Content="Profils" GroupName="nav"/>
@@ -325,7 +349,7 @@
           <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Grid><TextBox x:Name="Place" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" Height="36" Padding="10,4" MaxLength="400" AutomationProperties.Name="Jeu ou joueur à rejoindre"/><TextBlock x:Name="PlaceHint" Text="Numéro ou lien d'un jeu, serveur privé, ou pseudo d'un joueur" Style="{StaticResource Dim}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="NoWrap"/></Grid>
             <Button x:Name="Games" Grid.Column="1" Style="{StaticResource Pill}" Content="Mes jeux" Margin="8,0,0,0"/>
-            <Button x:Name="Pals" Grid.Column="2" Style="{StaticResource Pill}" Content="Amis en jeu" Margin="8,0,0,0" ToolTip="Les amis du compte coché, ou du compte de l'onglet Jeux"/>
+            <Button x:Name="Pals" Grid.Column="2" Style="{StaticResource Pill}" Content="Amis" Margin="8,0,0,0" ToolTip="Ouvre l'onglet Amis avec le compte coché"/>
             <Button x:Name="Go" Grid.Column="3" Style="{StaticResource Hot}" Content="Lancer" MinWidth="124" Margin="8,0,0,0"/>
           </Grid>
           <TextBlock x:Name="Message" Style="{StaticResource Dim}" Margin="0,10,0,0" Visibility="Collapsed"/>
@@ -364,6 +388,25 @@
         </ItemsControl>
         <TextBlock x:Name="NoTitle" Style="{StaticResource Dim}" Margin="0,18,0,0" Text="Aucun jeu pour l'instant. Clique dans la case pour voir les plus joués."/>
       </StackPanel></ScrollViewer>
+
+      <Grid x:Name="Page6" Grid.Row="1" Margin="26,14,18,14" Visibility="Collapsed"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <Grid Margin="0,0,8,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <TextBlock x:Name="PalCount" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+          <TextBlock Grid.Column="1" Text="Amis de" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+          <Button x:Name="PalWith" Grid.Column="2" Style="{StaticResource Pill}" Content="Aucun compte" MinWidth="150" ToolTip="Le compte dont tu vois les amis, et avec lequel tu les rejoins"/>
+          <Button x:Name="PalRefresh" Grid.Column="3" Style="{StaticResource Pill}" Content="Actualiser" Margin="8,0,0,0"/>
+        </Grid>
+        <Grid Grid.Row="1" Margin="0,14,8,12"><TextBox x:Name="FindPal" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" Height="40" Padding="32,4,12,4" MaxLength="40" AutomationProperties.Name="Rechercher un ami ou un jeu"/><Path Data="M9,9 L13,13 M10.5,5.5 A5,5 0 1 1 0.5,5.5 A5,5 0 1 1 10.5,5.5" Stroke="{DynamicResource Body}" StrokeThickness="1.4" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="13,0,0,0"/><TextBlock x:Name="FindPalHint" Text="Rechercher un ami, ou le jeu auquel il joue" Style="{StaticResource Dim}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="36,0,0,0" TextWrapping="NoWrap"/></Grid>
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"><StackPanel>
+          <ItemsControl x:Name="Circle" ItemTemplate="{StaticResource PalCard}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.GroupStyle><GroupStyle><GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem"><StackPanel><ContentPresenter/><ItemsPresenter/></StackPanel></ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle>
+              <GroupStyle.HeaderTemplate><DataTemplate><StackPanel Orientation="Horizontal" Margin="0,6,0,10"><TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Medium"/><TextBlock Text="{Binding ItemCount}" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="8,2,0,0"/></StackPanel></DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ItemsControl.GroupStyle>
+          </ItemsControl>
+          <TextBlock x:Name="PalNote" Style="{StaticResource Dim}" Margin="0,8,0,8"/>
+          <Button x:Name="ShowOff" Style="{StaticResource Pill}" HorizontalAlignment="Left" Margin="0,6,0,10" Visibility="Collapsed"/>
+        </StackPanel></ScrollViewer>
+      </Grid>
 
       <Grid x:Name="Page0" Grid.Row="1" Margin="16,8,8,8" Visibility="Collapsed">
         <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto">
@@ -466,12 +509,13 @@
 
       <Grid x:Name="Sheet" Grid.Row="1" Panel.ZIndex="5" Background="{DynamicResource Shade}" Visibility="Collapsed">
         <Border x:Name="SheetBox" Style="{StaticResource Panel}" BorderBrush="{DynamicResource HairStrong}" Width="560" MaxHeight="600" Margin="20" Padding="20" VerticalAlignment="Center"><DockPanel>
-          <Grid DockPanel.Dock="Top" Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <StackPanel><TextBlock Text="Serveurs privés" FontSize="18" FontWeight="Medium"/><TextBlock x:Name="SheetSub" Style="{StaticResource Dim}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></StackPanel>
-            <Button x:Name="SheetClose" Grid.Column="1" Style="{StaticResource Chrome}" VerticalAlignment="Top" ToolTip="Fermer (Échap)" AutomationProperties.Name="Fermer"><Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{DynamicResource Body}" StrokeThickness="1.2"/></Button>
+          <Grid DockPanel.Dock="Top" Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel><TextBlock x:Name="SheetTitle" Text="Serveurs privés" FontSize="18" FontWeight="Medium"/><TextBlock x:Name="SheetSub" Style="{StaticResource Dim}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></StackPanel>
+            <Button x:Name="SheetJoin" Grid.Column="1" Style="{StaticResource Hot}" Content="Rejoindre sa partie" Margin="10,0,10,0" Visibility="Collapsed"/>
+            <Button x:Name="SheetClose" Grid.Column="2" Style="{StaticResource Chrome}" VerticalAlignment="Top" ToolTip="Fermer (Échap)" AutomationProperties.Name="Fermer"><Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{DynamicResource Body}" StrokeThickness="1.2"/></Button>
           </Grid>
           <Grid DockPanel.Dock="Top" Margin="0,0,0,10"><TextBox x:Name="FindServer" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" Height="36" Padding="32,4,10,4" MaxLength="40" AutomationProperties.Name="Rechercher un serveur"/><Path Data="M9,9 L13,13 M10.5,5.5 A5,5 0 1 1 0.5,5.5 A5,5 0 1 1 10.5,5.5" Stroke="{DynamicResource Body}" StrokeThickness="1.4" IsHitTestVisible="False" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="13,0,0,0"/><TextBlock x:Name="FindServerHint" Text="Rechercher un serveur" Style="{StaticResource Dim}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="36,0,0,0"/></Grid>
-          <Grid DockPanel.Dock="Bottom" Margin="0,14,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <Grid x:Name="SheetAdd" DockPanel.Dock="Bottom" Margin="0,14,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <Grid><TextBox x:Name="NewServer" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" Height="36" Padding="10,4" MaxLength="400" AutomationProperties.Name="Lien du serveur privé à ajouter"/><TextBlock x:Name="NewServerHint" Text="Colle un lien pour en ajouter un" Style="{StaticResource Dim}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="14,0,0,0"/></Grid>
             <Button x:Name="AddServer" Grid.Column="1" Style="{StaticResource Pill}" Content="Ajouter" Margin="8,0,0,0"/>
           </Grid>
