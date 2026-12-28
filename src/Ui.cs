@@ -237,6 +237,8 @@ namespace RobloxHub
         public bool Free { get { return Get("Free", true); } }
         public bool Live { get { return Get("Live", false); } }
         public bool Expired { get { return Get("Expired", false); } }
+        // Vrai si son Roblox tourne encore avec une ancienne limite de FPS.
+        public bool Stale { get; private set; }
         // Order : place dans la liste. Held : ligne en train d'être déplacée.
         public int Order { get { return Get("Order", 0); } }
         public bool Held { get { return Get("Held", false); } set { Put("Held", value); } }
@@ -248,7 +250,7 @@ namespace RobloxHub
         {
             if (Put("Name", q[2])) Put("Letter", Letter); Put("Display", q[3] == q[2] ? "" : q[3]); if (Put("Note", q[5])) Put("HasNote", q[5] != "");
             var c = Theme.P; Put("Status", q[6]); Put("Light", Ui.Paint(q[7] == "on" ? c.On : q[7] == "warn" ? c.Warn : q[7] == "alert" ? c.Alert : c.Mute));
-            bool live = q[8] == "1", busy = q[9] == "1", expired = q[10] == "1"; Put("Live", live); Put("Expired", expired); Put("Free", !busy); Put("Action", busy ? "Annuler" : live ? "Voir" : expired ? "Reconnecter" : "Lancer");
+            Stale = q.Length > 11 && q[11] == "1"; bool live = q[8] == "1", busy = q[9] == "1", expired = q[10] == "1"; Put("Live", live); Put("Expired", expired); Put("Free", !busy); Put("Action", busy ? "Annuler" : live ? "Voir" : expired ? "Reconnecter" : "Lancer");
             if (faces != faceVersion) { faceVersion = faces; if (!v.ContainsKey("Face")) Load(); }
             if (still) return false; // un déplacement est en cours : on ne touche pas à l'ordre affiché
             bool moved = Put("Order", order); return Put("Group", q[4] == "" ? "Sans groupe" : q[4]) || moved;
@@ -578,6 +580,7 @@ namespace RobloxHub
         {
             var s = F<Slider>("CapSlider"); var t = F<TextBox>("CapBox"); var ticks = new DoubleCollection { 1, 15 }; for (int v = 30; v < Cfg.MaxCap; v += 30) ticks.Add(v); ticks.Add(Cfg.MaxCap); s.Ticks = ticks; s.Maximum = Cfg.MaxCap; s.Minimum = 1;
             for (int i = 0; i < 3; i++) { int k = i; F<RadioButton>("cap" + i).Checked += delegate { if (syncing) return; capHeld = DateTime.UtcNow.AddMilliseconds(1200); Send("glob", "capmode", k); Caps((int)s.Value, false); }; }
+            F<Button>("CapApply").Click += delegate { Apply(F<Button>("CapApply")); };
             Action<int> choose = v => { capHeld = DateTime.UtcNow.AddMilliseconds(1200); bool was = syncing; syncing = true; F<RadioButton>("cap1").IsChecked = true; syncing = was; Send("glob", "cap", v); Caps(v, false); };
             s.ValueChanged += (o, e) => { if (!syncing) choose((int)Math.Round(e.NewValue)); };
             Action typed = () => { int v; if (!int.TryParse(t.Text.Trim(), out v)) { Shake(t); t.Text = ((int)s.Value).ToString(); return; } v = Math.Max(1, Math.Min(Cfg.MaxCap, v)); t.Text = v.ToString(); if (v != (int)s.Value || F<RadioButton>("cap1").IsChecked != true) choose(v); };
@@ -586,11 +589,31 @@ namespace RobloxHub
             t.PreviewKeyDown += (o, e) => { if (e.Key == Key.Enter) { dirty = true; Keyboard.ClearFocus(); e.Handled = true; } };
         }
 
+        // Comptes relancés d'ici, tant que leur sort n'est pas connu.
+        static readonly List<string> again = new List<string>();
+
+        // Les comptes ouverts avec l'ancienne limite. Toujours une confirmation : leur partie est quittée.
+        static void Apply(Button b)
+        {
+            var who = new List<AccVm>(); foreach (var a in people) if (a.Stale) who.Add(a); if (who.Count == 0) return;
+            Action<List<AccVm>> go = l => { again.Clear(); foreach (var a in l) again.Add(a.Id); read = message; Send("relaunch", string.Join(",", again)); };
+            var m = Menu(b); m.Items.Add(new MenuItem { Header = "Quitter sa partie, puis revenir dans le même jeu", IsEnabled = false }); foreach (var a in who) { var x = a; Item(m, "Relancer " + x.Name, () => go(new List<AccVm> { x })); }
+            if (who.Count > 1) { Rule(m); Item(m, "Relancer les " + who.Count + " comptes", () => go(who)); } Item(m, "Annuler", () => { }); m.IsOpen = true;
+        }
+
+        // Ce que devient un compte relancé, sinon ceux qui attendent encore la limite. null : rien à dire.
+        static string Waiting()
+        {
+            int n = 0; string name = "", busy = null; bool failed = false; foreach (var a in people) { if (a.Stale) { n++; name = a.Name; failed |= again.Contains(a.Id); } if (!a.Free && again.Contains(a.Id) && (busy == null || a.Status != "En attente")) busy = a.Name + " : " + a.Status; }
+            F<Button>("CapApply").Visibility = n > 0 && busy == null ? Visibility.Visible : Visibility.Collapsed; if (busy != null) return busy;
+            if (failed && message != "" && message != read) return message; return n == 0 ? null : n == 1 ? "Pas encore appliqué : " + name + " est ouvert avec l'ancienne limite." : "Pas encore appliqué : " + n + " comptes sont ouverts avec l'ancienne limite.";
+        }
+
         static void Caps(int v, bool fromCore)
         {
             var s = F<Slider>("CapSlider"); var t = F<TextBox>("CapBox"); bool was = syncing; syncing = true; if ((int)Math.Round(s.Value) != v) s.Value = v; syncing = was; if (!t.IsKeyboardFocused) t.Text = v.ToString();
             bool mine = F<RadioButton>("cap1").IsChecked == true, free = F<RadioButton>("cap2").IsChecked == true; F<FrameworkElement>("CapRow").Opacity = mine ? 1 : 0.5;
-            F<TextBlock>("CapNote").Text = (free ? "Roblox s'arrête de lui-même vers 1000. Le PC chauffe plus." : !mine ? "Le réglage du menu de Roblox, entre 60 et 240. L'app n'y touche pas." : v < 15 ? "Presque une image fixe : à garder pour un compte AFK." : v < 60 ? "Moins fluide, mais le PC travaille moins." : v > 1000 ? "Roblox s'arrête de lui-même vers 1000." : v > 240 ? "Plus que le menu de Roblox, qui s'arrête à 240. Le PC chauffe plus." : "Dans les limites du menu de Roblox.") + " Pour tous les comptes, au prochain lancement.";
+            F<TextBlock>("CapNote").Text = (free ? "Roblox s'arrête de lui-même vers 1000. Le PC chauffe plus." : !mine ? "Le réglage du menu de Roblox, entre 60 et 240. L'app n'y touche pas." : v < 15 ? "Presque une image fixe : à garder pour un compte AFK." : v < 60 ? "Moins fluide, mais le PC travaille moins." : v > 1000 ? "Roblox s'arrête de lui-même vers 1000." : v > 240 ? "Plus que le menu de Roblox, qui s'arrête à 240. Le PC chauffe plus." : "Dans les limites du menu de Roblox.") + " " + (Waiting() ?? "Pour tous les comptes, au prochain lancement.");
         }
 
         static void SleepText(int m) { F<TextBlock>("SleepText").Text = m == 0 ? "Veille automatique : jamais" : "Veille automatique : après " + m + " min"; }

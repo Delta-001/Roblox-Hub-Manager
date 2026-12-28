@@ -469,6 +469,7 @@
               <TextBlock Grid.Column="2" Text="FPS" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="8,0,0,0"/>
             </Grid>
             <TextBlock x:Name="CapNote" Style="{StaticResource Under}"/>
+            <Button x:Name="CapApply" Style="{StaticResource Pill}" Content="Appliquer maintenant" HorizontalAlignment="Left" Margin="0,2,0,14" Visibility="Collapsed" ToolTip="Ferme Roblox et le relance dans le même jeu"/>
             <TextBlock x:Name="DelayText" Text="Entre deux lancements" Margin="0,4,0,4"/>
             <Slider x:Name="DelaySlider" Minimum="3" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True"/>
           </StackPanel></Border>

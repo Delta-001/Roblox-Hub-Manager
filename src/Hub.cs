@@ -12,7 +12,7 @@ namespace RobloxHub
     // Relie les comptes aux fenêtres : connexion, import, lancement. Tout ce qui touche au coffre se fait sur le fil principal.
     class Hub
     {
-        class Job { public uint Close; public string Id, Tracker; public byte[] Secret; public Target Where; public string Text; }
+        class Job { public bool Again; public uint Close; public string Id, Tracker; public byte[] Secret; public Target Where; public string Text; }
 
         readonly Engine eng; readonly Vault vault = new Vault(); readonly Action<Action> main; readonly Action changed; readonly Func<string> pickFile; readonly Action<string> emit;
         readonly Queue<Job> jobs = new Queue<Job>(); readonly HashSet<string> checking = new HashSet<string>();
@@ -32,7 +32,7 @@ namespace RobloxHub
         void Say(string s) { note = s; eng.Log(s); }
         void Touch() { dirty = true; changed(); }
 
-        public void Tick() { if (dirty) { dirty = false; vault.Save(); } Watch(); if (DateTime.UtcNow > nextCap) { nextCap = DateTime.UtcNow.AddSeconds(10); Cap(false); } }
+        public void Tick() { if (dirty) { dirty = false; vault.Save(); } Watch(); Limits(); if (DateTime.UtcNow > nextCap) { nextCap = DateTime.UtcNow.AddSeconds(10); Cap(false); } }
         public void Close() { stop = true; if (dirty) vault.Save(); }
 
         // ------------------------------------------------------------ limite de FPS
@@ -69,6 +69,36 @@ namespace RobloxHub
 
         // La jauge envoie beaucoup de valeurs en glissant : le fichier n'est écrit qu'une fois, peu après la dernière.
         public void SetCap(int fps) { eng.Cfg.Cap = Math.Max(1, Math.Min(Cfg.MaxCap, fps)); eng.Cfg.CapMode = 1; nextCap = DateTime.UtcNow.AddSeconds(0.8); }
+
+        // La limite lue par chaque Roblox à son ouverture, par processus. NoValue : inconnue.
+        readonly Dictionary<uint, int> capAt = new Dictionary<uint, int>();
+        // Un Roblox qu'on découvre a lu la valeur encore dans le fichier : l'app n'y écrit pas tant qu'il est ouvert.
+        void Limits() { foreach (var i in eng.Items) if (i.Account != null && !capAt.ContainsKey(i.Pid)) capAt[i.Pid] = Frames.Read() ?? Cfg.NoValue; }
+
+        // Vrai si le Roblox de ce compte tourne avec une autre limite que celle choisie.
+        bool Stale(Instance i)
+        {
+            var c = eng.Cfg; int at, want = c.CapMode == 2 ? Frames.Free : c.CapMode == 1 ? c.Cap : c.CapBefore;
+            return i != null && want != Cfg.NoValue && capAt.TryGetValue(i.Pid, out at) && at != Cfg.NoValue && at != want;
+        }
+
+        // Ferme et rouvre ces comptes dans le jeu où ils sont, pour que la nouvelle limite soit lue.
+        void Relaunch(string[] ids) { Launch(Array.FindAll(ids, x => Instance(x) != null), "", () => new Target(), true, true); }
+
+        // Où chaque compte a été envoyé en dernier.
+        readonly Dictionary<string, Target> sent = new Dictionary<string, Target>();
+
+        // Le jeu où est ce compte, d'après Roblox. null si trouvé, sinon la raison : rien n'est alors fermé.
+        string Same(Job j, string cookie, out bool expired)
+        {
+            var me = new Friend { Id = j.Id }; var r = Roblox.Presence(cookie, new List<Friend> { me }); expired = r == Answer.Expired; if (expired) return Cap(Reason(r));
+            Target was; lock (sent) sent.TryGetValue(j.Id, out was); if (was != null) was = new Target { Place = was.Place, Link = was.Link, Access = was.Access };
+            if (r != Answer.Ok || me.Place == "") { j.Where = was; return was == null ? "Impossible de savoir à quel jeu joue ce compte. Relance-le depuis l'onglet Jeux." : null; }
+            j.Where = new Target { Place = me.Place };
+            // Toujours dans le jeu de son serveur privé : il y retourne.
+            string u, n, root; if (was != null && was.Access != "" && Roblox.Game(was.Place, out u, out n, out root) == Answer.Ok && u == me.Universe) j.Where = was;
+            return null;
+        }
 
         // ------------------------------------------------------------ plusieurs Roblox à la fois
 
@@ -135,6 +165,7 @@ namespace RobloxHub
                 case "accmove": Move(T(1), T(2), T(3) == "1", Cfg.Clean(T(4), 30)); break;
                 case "launch": Launch(T(1).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), T(2), "", false); break;
                 case "join": if (T(3) == "" || Regex.IsMatch(T(3), "^[0-9]{1,18}$")) Launch(new[] { T(1) }, T(2), T(3), T(4) == "1"); break;
+                case "relaunch": Relaunch(T(1).Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)); break;
                 case "openroblox": OpenRoblox(T(1)); break;
                 case "joinwith": if (vault.Find(T(1)) != null) { eng.Cfg.JoinWith = T(1); eng.Cfg.Dirty = true; changed(); } break;
                 case "friends": Friends(T(1)); break;
@@ -293,7 +324,7 @@ namespace RobloxHub
         // follow : numéro d'un ami à rejoindre. swap : si le compte est déjà en jeu, fermer sa fenêtre d'abord.
         void Launch(string[] ids, string text, string follow, bool swap) { Launch(ids, text, () => follow != "" ? new Target { Follow = follow } : Target.Parse(text), swap); }
 
-        void Launch(string[] ids, string text, Func<Target> aim, bool swap)
+        void Launch(string[] ids, string text, Func<Target> aim, bool swap, bool again = false)
         {
             var where = aim();
             if (where == null) { Say("Non reconnu. Mets le numéro ou le lien d'un jeu, un lien de serveur privé, ou le pseudo d'un joueur."); changed(); return; }
@@ -307,7 +338,7 @@ namespace RobloxHub
             {
                 a.Busy = true; a.Failed = false; a.Status = running || jobs.Count > 0 ? "En attente" : "Connexion à Roblox…";
                 var live = Instance(a.Id); if (live != null) live.LastFg = eng.Now; // fermeture voulue : pas d'alerte
-                jobs.Enqueue(new Job { Id = a.Id, Tracker = a.Tracker, Secret = a.Secret, Where = aim(), Text = text.Trim(), Close = live == null ? 0 : live.Pid });
+                jobs.Enqueue(new Job { Again = again, Id = a.Id, Tracker = a.Tracker, Secret = a.Secret, Where = aim(), Text = text.Trim(), Close = live == null ? 0 : live.Pid });
             }
             if (!where.Home && where.Access == "" && (where.Follow == "" || where.Seek)) Remember(where);
             note = ""; changed(); Next();
@@ -340,7 +371,7 @@ namespace RobloxHub
                 main(() =>
                 {
                     opening = null; var a = vault.Find(j.Id); if (error == Stopped) { Set(j.Id, "", false, false); running = false; Next(); return; }
-                    if (a != null) { a.Expired = expired; if (error == null) a.LastUse = DateTime.UtcNow; if (Import.Sane(fresh)) a.Secret = Vault.Seal(fresh); dirty = true; if (error != null) eng.Log("« " + a.Name + " » : " + error); }
+                    if (a != null) { a.Expired = expired; if (error == null) a.LastUse = DateTime.UtcNow; if (Import.Sane(fresh)) a.Secret = Vault.Seal(fresh); dirty = true; if (error != null) { string t = "« " + a.Name + " » : " + error; if (j.Close != 0) Say(t); else eng.Log(t); } }
                     Set(j.Id, error ?? "", false, error != null);
                     // Un délai entre deux lancements, que Roblox ait le temps de s'ouvrir et ne bloque pas les connexions.
                     if (jobs.Count == 0 || stop) { running = false; Next(); return; }
@@ -357,7 +388,7 @@ namespace RobloxHub
         string Go(Job j, out string fresh, out bool expired)
         {
             expired = false; string cookie = Vault.Open(j.Secret), access, ticket;
-            Answer r; fresh = null;
+            Answer r; fresh = null; if (j.Again) { string no = Same(j, cookie, out expired); if (no != null) return no; }
             if (j.Where.Seek)
             {
                 string why = Roblox.Find(cookie, j.Id, j.Where, out r); if (r != Answer.Ok) { expired = r == Answer.Expired; return Cap(Reason(r)); }
@@ -372,12 +403,12 @@ namespace RobloxHub
             if (j.Close != 0) { main(() => Set(j.Id, "Fermeture de l'ancienne partie…", true, false)); Shut(j.Close); for (int k = 0; k < 10 && !Heir(j.Close); k++) Thread.Sleep(200); }
             main(() => Set(j.Id, "Ouverture de Roblox…", true, false));
             if (cancel == j.Id) return Stopped;
-            DropTrays(); Cap(true); var before = Windows(); Shell(Roblox.LaunchLink(ticket, j.Tracker, j.Where, access)); ticket = null;
+            DropTrays(); Cap(true); int cap = Frames.Read() ?? Cfg.NoValue; var before = Windows(); Shell(Roblox.LaunchLink(ticket, j.Tracker, j.Where, access)); ticket = null;
             var sw = Stopwatch.StartNew(); double alive = 0; bool started = false;
             while (sw.Elapsed.TotalSeconds < 120 && !stop)
             {
                 Thread.Sleep(300); if (cancel == j.Id) return Stopped;
-                foreach (uint pid in Windows()) if (!before.Contains(pid)) { string t = Engine.TrackerOf(pid); if (t != null && t != j.Tracker) continue; uint own = pid; main(() => eng.Claim(own, j.Id)); return null; }
+                foreach (uint pid in Windows()) if (!before.Contains(pid)) { string t = Engine.TrackerOf(pid); if (t != null && t != j.Tracker) continue; uint own = pid; lock (sent) { if (j.Where.Follow != "") sent.Remove(j.Id); else sent[j.Id] = new Target { Place = j.Where.Place, Link = j.Where.Link, Access = access }; } main(() => { capAt[own] = cap; eng.Claim(own, j.Id); }); return null; }
                 foreach (var p in Process.GetProcessesByName(Engine.Exe)) using (p) if (Engine.TrackerOf((uint)p.Id) == j.Tracker) { started = true; alive = sw.Elapsed.TotalSeconds; }
                 // Roblox a démarré puis disparu sans laisser de fenêtre : inutile d'attendre plus.
                 if (started && sw.Elapsed.TotalSeconds - alive > 10) return "Roblox s'est refermé avant d'avoir ouvert sa fenêtre.";
@@ -773,7 +804,7 @@ namespace RobloxHub
                 else if (a.Failed) { st = a.Status; light = "alert"; }
                 else { st = "Hors ligne"; light = "off"; }
                 b.Append("A\t").Append(a.Id).Append('\t').Append(a.Name).Append('\t').Append(a.Display).Append('\t').Append(a.Group).Append('\t').Append(a.Note).Append('\t').Append(st).Append('\t').Append(light).Append('\t')
-                 .Append(live ? 1 : 0).Append('\t').Append(a.Busy ? 1 : 0).Append('\t').Append(a.Expired ? 1 : 0).Append('\n');
+                 .Append(live ? 1 : 0).Append('\t').Append(a.Busy ? 1 : 0).Append('\t').Append(a.Expired ? 1 : 0).Append('\t').Append(!a.Busy && Stale(i) ? 1 : 0).Append('\n');
             }
             foreach (var g in vault.Games) if (!g.Target.StartsWith("vps:", StringComparison.Ordinal)) b.Append("G\t").Append(g.Target).Append('\t').Append(g.Private && g.Name != "" ? (g.Label != "" ? g.Label : g.Owner != "" ? g.Owner : g.Name) + (g.Label == "" && g.Owner == "" ? " (serveur privé)" : "") : g.Name).Append('\t').Append(g.Star ? 1 : 0).Append('\t')
                 .Append(g.Kept ? 1 : 0).Append('\t').Append(g.Private ? 1 : 0).Append('\t').Append(g.Universe).Append('\t').Append(g.Name).Append('\t').Append(g.Label).Append('\t').Append(g.Owner).Append('\t').Append(g.Group).Append('\n');
