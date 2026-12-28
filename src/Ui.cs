@@ -542,7 +542,7 @@ namespace RobloxHub
                         foreach (int k in new[] { 126, 32, 39 }) F<RadioButton>("k" + k).IsChecked = q[14] == k.ToString();
                         F<TextBlock>("St1").Text = q[15]; long a = long.Parse(q[16]); F<TextBlock>("St0").Text = a >= 3600 ? a / 3600 + " h " + (a % 3600 / 60).ToString("00") : a / 60 + " min";
                         F<Button>("Pause").Content = paused ? "Reprendre" : "Pause"; F<Button>("Pause").Style = (Style)win.FindResource(paused ? "Hot" : "Pill");
-                        if (q.Length > 26) F<CheckBox>("nocap").IsChecked = q[26] == "1";
+                        if (q.Length > 27 && DateTime.UtcNow > capHeld) { F<RadioButton>("cap" + q[26]).IsChecked = true; Caps(int.Parse(q[27]), true); }
                         if (q.Length > 25) F<CheckBox>("palalert").IsChecked = q[25] == "1";
                         if (q.Length > 24) F<CheckBox>("fullclose").IsChecked = q[24] == "1";
                         if (q.Length > 23) { F<CheckBox>("multi").IsChecked = q[22] == "1"; if (DateTime.UtcNow > delayHeld) { F<Slider>("DelaySlider").Value = int.Parse(q[23]); DelayText(int.Parse(q[23])); } }
@@ -570,6 +570,29 @@ namespace RobloxHub
             finally { syncing = false; }
         }
 
+        // ------------------------------------------------------------ limite de FPS
+
+        static DateTime capHeld;
+
+        static void Capping()
+        {
+            var s = F<Slider>("CapSlider"); var t = F<TextBox>("CapBox"); var ticks = new DoubleCollection { 1, 15 }; for (int v = 30; v < Cfg.MaxCap; v += 30) ticks.Add(v); ticks.Add(Cfg.MaxCap); s.Ticks = ticks; s.Maximum = Cfg.MaxCap; s.Minimum = 1;
+            for (int i = 0; i < 3; i++) { int k = i; F<RadioButton>("cap" + i).Checked += delegate { if (syncing) return; capHeld = DateTime.UtcNow.AddMilliseconds(1200); Send("glob", "capmode", k); Caps((int)s.Value, false); }; }
+            Action<int> choose = v => { capHeld = DateTime.UtcNow.AddMilliseconds(1200); bool was = syncing; syncing = true; F<RadioButton>("cap1").IsChecked = true; syncing = was; Send("glob", "cap", v); Caps(v, false); };
+            s.ValueChanged += (o, e) => { if (!syncing) choose((int)Math.Round(e.NewValue)); };
+            Action typed = () => { int v; if (!int.TryParse(t.Text.Trim(), out v)) { Shake(t); t.Text = ((int)s.Value).ToString(); return; } v = Math.Max(1, Math.Min(Cfg.MaxCap, v)); t.Text = v.ToString(); if (v != (int)s.Value || F<RadioButton>("cap1").IsChecked != true) choose(v); };
+            // Entrée passe par la perte du curseur, pour ne valider qu'une fois.
+            bool dirty = false; t.TextChanged += delegate { if (t.IsKeyboardFocused) dirty = true; }; t.LostKeyboardFocus += delegate { if (dirty) { dirty = false; typed(); } };
+            t.PreviewKeyDown += (o, e) => { if (e.Key == Key.Enter) { dirty = true; Keyboard.ClearFocus(); e.Handled = true; } };
+        }
+
+        static void Caps(int v, bool fromCore)
+        {
+            var s = F<Slider>("CapSlider"); var t = F<TextBox>("CapBox"); bool was = syncing; syncing = true; if ((int)Math.Round(s.Value) != v) s.Value = v; syncing = was; if (!t.IsKeyboardFocused) t.Text = v.ToString();
+            bool mine = F<RadioButton>("cap1").IsChecked == true, free = F<RadioButton>("cap2").IsChecked == true; F<FrameworkElement>("CapRow").Opacity = mine ? 1 : 0.5;
+            F<TextBlock>("CapNote").Text = (free ? "Roblox s'arrête de lui-même vers 1000. Le PC chauffe plus." : !mine ? "Le réglage du menu de Roblox, entre 60 et 240. L'app n'y touche pas." : v < 15 ? "Presque une image fixe : à garder pour un compte AFK." : v < 60 ? "Moins fluide, mais le PC travaille moins." : v > 1000 ? "Roblox s'arrête de lui-même vers 1000." : v > 240 ? "Plus que le menu de Roblox, qui s'arrête à 240. Le PC chauffe plus." : "Dans les limites du menu de Roblox.") + " Pour tous les comptes, au prochain lancement.";
+        }
+
         static void SleepText(int m) { F<TextBlock>("SleepText").Text = m == 0 ? "Veille automatique : jamais" : "Veille automatique : après " + m + " min"; }
 
         // ------------------------------------------------------------ comptes
@@ -594,7 +617,8 @@ namespace RobloxHub
             // Cliquer n'importe où sur la ligne choisit le compte, sauf sur ses boutons.
             F<ItemsControl>("People").AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) => { if (justDragged || Up<ButtonBase>(e.OriginalSource, null) != null) return; var r = Up<Border>(e.OriginalSource, "row"); if (r != null) { var a = (AccVm)r.DataContext; a.Picked = !a.Picked; } }));
             Dragging();
-            foreach (string n in new[] { "palalert", "nocap" }) { string k = n; var x = F<CheckBox>(k); RoutedEventHandler h = delegate { if (!syncing) Send("glob", k, x.IsChecked == true ? 1 : 0); }; x.Checked += h; x.Unchecked += h; }
+            Capping();
+            foreach (string n in new[] { "palalert" }) { string k = n; var x = F<CheckBox>(k); RoutedEventHandler h = delegate { if (!syncing) Send("glob", k, x.IsChecked == true ? 1 : 0); }; x.Checked += h; x.Unchecked += h; }
             var full = F<CheckBox>("fullclose"); RoutedEventHandler hf = delegate { if (!syncing) Send("glob", "fullclose", full.IsChecked == true ? 1 : 0); }; full.Checked += hf; full.Unchecked += hf;
             F<CheckBox>("multi").Checked += Multi; F<CheckBox>("multi").Unchecked += Multi;
             F<Slider>("DelaySlider").ValueChanged += (s, e) => { DelayText((int)e.NewValue); if (syncing) return; delayHeld = DateTime.UtcNow.AddMilliseconds(1200); Send("glob", "launchdelay", (int)e.NewValue); };

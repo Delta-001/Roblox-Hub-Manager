@@ -39,8 +39,9 @@ namespace RobloxHub
         public bool Multi, FullClose = true; public int LaunchDelay = 8;
         // PalAlert : prévenir quand un ami favori dont la cloche est allumée entre en jeu.
         public bool PalAlert = true;
-        // NoCap : lancer Roblox sans sa limite de FPS. CapBefore : la limite d'avant, à remettre quand l'option est coupée.
-        public const int NoValue = int.MinValue; public bool NoCap; public int CapBefore = NoValue;
+        // Limite de FPS de Roblox. CapMode : 0 on n'y touche pas, 1 celle choisie (Cap), 2 sans limite.
+        // CapBefore : la limite d'avant, à remettre quand on repasse à 0. CapWrote : la dernière écrite par l'app.
+        public const int NoValue = int.MinValue, MaxCap = 2000; public int CapMode, Cap = 240, CapBefore = NoValue, CapWrote = NoValue;
         // Compte utilisé par l'onglet Jeux.
         public string JoinWith = "";
         public int Theme, AutoSleep, Key = 0x7E, OverlayX = int.MinValue, OverlayY = int.MinValue;
@@ -140,7 +141,7 @@ namespace RobloxHub
 
             if (d.ContainsKey("limited")) c.Limited.AddRange(d["limited"].Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries));
 
-            c.JoinWith = S("joinwith", ""); c.Multi = B("multi", false); c.FullClose = B("fullclose", true); c.PalAlert = B("palalert", true); c.NoCap = B("nocap", false); c.CapBefore = I("capbefore", NoValue); c.LaunchDelay = Clamp(I("launchdelay", 8), 3, 60);
+            c.JoinWith = S("joinwith", ""); c.Multi = B("multi", false); c.FullClose = B("fullclose", true); c.PalAlert = B("palalert", true); c.CapMode = Clamp(I("capmode", B("nocap", false) ? 2 : 0), 0, 2); c.Cap = Clamp(I("cap", 240), 1, MaxCap); c.CapBefore = I("capbefore", NoValue); c.CapWrote = I("capwrote", NoValue); c.LaunchDelay = Clamp(I("launchdelay", 8), 3, 60);
             for (int i = 0; i < 500 && d.ContainsKey("s" + i + ".name"); i++)
             {
                 string k = "s" + i + ".";
@@ -173,7 +174,7 @@ namespace RobloxHub
             Action<string, object> W = (k, v) => b.Append(k).Append('=').Append(v is bool ? ((bool)v ? "1" : "0") : Convert.ToString(v, CultureInfo.InvariantCulture)).Append('\n');
             W("reset", ResetOnFocus); W("smart", Smart); W("solo", SoloSound); W("awake", KeepAwake); W("overlay", Overlay); W("hotkeys", HotKeys);
             W("remindopen", RemindOpen); W("remindsound", RemindSound); W("alertlost", AlertLost); W("trim", TrimRam); W("effects", Effects); W("evermuted", EverMuted); W("stale", Stale);
-            W("joinwith", JoinWith); W("multi", Multi); W("fullclose", FullClose); W("palalert", PalAlert); W("nocap", NoCap); W("capbefore", CapBefore); W("launchdelay", LaunchDelay); W("theme", Theme); foreach (var kv in Accounts) W("account." + kv.Key, kv.Value);
+            W("joinwith", JoinWith); W("multi", Multi); W("fullclose", FullClose); W("palalert", PalAlert); W("capmode", CapMode); W("cap", Cap); W("capbefore", CapBefore); W("capwrote", CapWrote); W("launchdelay", LaunchDelay); W("theme", Theme); foreach (var kv in Accounts) W("account." + kv.Key, kv.Value);
             W("autosleep", AutoSleep); W("key", Key); W("ox", OverlayX); W("oy", OverlayY); W("flashes", TotalFlashes); W("afk", TotalAfk);
             if (Limited.Count > 0) W("limited", string.Join(";", Limited));
             for (int i = 0; i < Slots.Count; i++)

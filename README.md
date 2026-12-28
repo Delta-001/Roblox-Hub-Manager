@@ -22,7 +22,7 @@ Accounts are stored in `%APPDATA%\RobloxHubManager\comptes.dat`, encrypted by Wi
 
 ### Frame rate
 
-"Sans limite de FPS", in the settings, removes the 240 FPS limit of the Roblox menu. It changes one number, `FramerateCap`, in Roblox's own settings file. Roblox reads it when it starts, and then stops around 1000 FPS. The option applies to all accounts at their next launch. Turning it off restores the previous limit. Values above 240 are not offered by Roblox, and use more power.
+"Limite de FPS", in the settings, has three choices: keep the Roblox setting, choose a limit from 1 to 2000 with the slider or by typing it, or remove the limit. The app only changes one number, `FramerateCap`, in Roblox's own settings file. Roblox reads it when it starts, so the choice applies to all accounts at their next launch. Roblox itself stops around 1000 FPS. Going back to the Roblox setting restores the previous limit. The Roblox menu only offers values from 60 to 240, so anything outside that range is not official.
 
 ## Games
 

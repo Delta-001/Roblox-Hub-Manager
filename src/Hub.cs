@@ -44,26 +44,31 @@ namespace RobloxHub
         {
             var c = eng.Cfg; lock (capLock)
             {
-                if (!c.NoCap && c.CapBefore == Cfg.NoValue) return true;
+                if (c.CapMode == 0 && c.CapBefore == Cfg.NoValue) return true;
                 int? now = Frames.Read(); if (now == null) return false;
-                if (c.NoCap)
+                if (c.CapMode != 0)
                 {
+                    int want = c.CapMode == 2 ? Frames.Free : c.Cap;
                     if (c.CapBefore == Cfg.NoValue) { c.CapBefore = now == Frames.Free ? Frames.Usual : now.Value; c.Dirty = true; }
-                    return now == Frames.Free || !launching && Frames.Busy || Frames.Write(Frames.Free);
+                    if (now != want) { if (!launching && Frames.Busy) return true; if (!Frames.Write(want)) return false; }
+                    if (c.CapWrote != want) { c.CapWrote = want; c.Dirty = true; } return true;
                 }
-                // Option coupée : la limite d'avant revient, sauf si elle a été changée entre-temps dans Roblox.
+                // On n'y touche plus : la limite d'avant revient, sauf si elle a été changée entre-temps dans Roblox.
                 bool busy = Frames.Busy; if (busy && !launching) return true;
-                if (now == Frames.Free && !Frames.Write(c.CapBefore)) return false;
-                if (!busy) { c.CapBefore = Cfg.NoValue; c.Dirty = true; }
+                if ((now == c.CapWrote || now == Frames.Free) && !Frames.Write(c.CapBefore)) return false;
+                if (!busy) { c.CapBefore = c.CapWrote = Cfg.NoValue; c.Dirty = true; }
                 return true;
             }
         }
 
-        public void SetNoCap(bool on)
+        public void SetCapMode(int mode)
         {
-            eng.Cfg.NoCap = on; bool ok = Cap(false);
-            Say(!ok ? "Le fichier de réglages de Roblox est introuvable ou protégé : la limite de FPS n'a pas pu être changée." : (on ? "Limite de FPS enlevée" : "Limite de FPS remise") + ", prise en compte au prochain lancement" + (Frames.Busy ? " depuis l'app. Les Roblox déjà ouverts ne changent pas." : "."));
+            eng.Cfg.CapMode = Math.Max(0, Math.Min(2, mode)); bool ok = Cap(false);
+            Say(!ok ? "Le fichier de réglages de Roblox est introuvable ou protégé : la limite de FPS n'a pas pu être changée." : (mode == 2 ? "Limite de FPS enlevée" : mode == 1 ? "Limite de FPS réglée à " + eng.Cfg.Cap : "Limite de FPS d'origine remise") + ", prise en compte au prochain lancement" + (Frames.Busy ? " depuis l'app. Les Roblox déjà ouverts ne changent pas." : "."));
         }
+
+        // La jauge envoie beaucoup de valeurs en glissant : le fichier n'est écrit qu'une fois, peu après la dernière.
+        public void SetCap(int fps) { eng.Cfg.Cap = Math.Max(1, Math.Min(Cfg.MaxCap, fps)); eng.Cfg.CapMode = 1; nextCap = DateTime.UtcNow.AddSeconds(0.8); }
 
         // ------------------------------------------------------------ plusieurs Roblox à la fois
 
