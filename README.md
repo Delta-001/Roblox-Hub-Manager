@@ -20,6 +20,10 @@ Hold the left mouse button on an account to move it up, down or into another gro
 
 Accounts are stored in `%APPDATA%\RobloxHubManager\comptes.dat`, encrypted by Windows for the current user. A session gives full access to an account, so never share this file. Malware running under the same Windows user could still decrypt it.
 
+### Frame rate
+
+"Sans limite de FPS", in the settings, removes the 240 FPS limit of the Roblox menu. It changes one number, `FramerateCap`, in Roblox's own settings file. Roblox reads it when it starts, and then stops around 1000 FPS. The option applies to all accounts at their next launch. Turning it off restores the previous limit. Values above 240 are not offered by Roblox, and use more power.
+
 ## Games
 
 The "Jeux" tab holds your games. Type a name to search Roblox, or paste a game ID, a game link or a private server link. Clicking the empty field lists the most played games. Games can be marked as favorites, which stay at the top, and sorted into groups. "Rejoindre avec" selects the account to use.

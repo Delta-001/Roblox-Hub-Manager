@@ -32,8 +32,38 @@ namespace RobloxHub
         void Say(string s) { note = s; eng.Log(s); }
         void Touch() { dirty = true; changed(); }
 
-        public void Tick() { if (dirty) { dirty = false; vault.Save(); } Watch(); }
+        public void Tick() { if (dirty) { dirty = false; vault.Save(); } Watch(); if (DateTime.UtcNow > nextCap) { nextCap = DateTime.UtcNow.AddSeconds(10); Cap(false); } }
         public void Close() { stop = true; if (dirty) vault.Save(); }
+
+        // ------------------------------------------------------------ limite de FPS
+
+        DateTime nextCap; readonly object capLock = new object();
+
+        // launching : juste avant un lancement, on écrit même si un autre Roblox est ouvert, puisque seul le nouveau va lire la valeur.
+        bool Cap(bool launching)
+        {
+            var c = eng.Cfg; lock (capLock)
+            {
+                if (!c.NoCap && c.CapBefore == Cfg.NoValue) return true;
+                int? now = Frames.Read(); if (now == null) return false;
+                if (c.NoCap)
+                {
+                    if (c.CapBefore == Cfg.NoValue) { c.CapBefore = now == Frames.Free ? Frames.Usual : now.Value; c.Dirty = true; }
+                    return now == Frames.Free || !launching && Frames.Busy || Frames.Write(Frames.Free);
+                }
+                // Option coupée : la limite d'avant revient, sauf si elle a été changée entre-temps dans Roblox.
+                bool busy = Frames.Busy; if (busy && !launching) return true;
+                if (now == Frames.Free && !Frames.Write(c.CapBefore)) return false;
+                if (!busy) { c.CapBefore = Cfg.NoValue; c.Dirty = true; }
+                return true;
+            }
+        }
+
+        public void SetNoCap(bool on)
+        {
+            eng.Cfg.NoCap = on; bool ok = Cap(false);
+            Say(!ok ? "Le fichier de réglages de Roblox est introuvable ou protégé : la limite de FPS n'a pas pu être changée." : (on ? "Limite de FPS enlevée" : "Limite de FPS remise") + ", prise en compte au prochain lancement" + (Frames.Busy ? " depuis l'app. Les Roblox déjà ouverts ne changent pas." : "."));
+        }
 
         // ------------------------------------------------------------ plusieurs Roblox à la fois
 
@@ -236,7 +266,7 @@ namespace RobloxHub
         void OpenRoblox(string id)
         {
             if (vault.Find(id) != null) { var i = Instance(id); if (i != null) eng.Open(i); else Launch(new[] { id }, "", "", false); return; }
-            DropTrays(); Multi(); string exe = Player();
+            DropTrays(); Cap(true); Multi(); string exe = Player();
             if (exe == null) Say("Roblox n'est pas installé sur ce PC.");
             else if (!eng.Cfg.Multi && Open() > 0) Say("Roblox est déjà ouvert.");
             else try { Bare(exe); Say("Ouverture de Roblox…"); } catch (System.ComponentModel.Win32Exception) { Say("Impossible d'ouvrir Roblox."); }
@@ -337,7 +367,7 @@ namespace RobloxHub
             if (j.Close != 0) { main(() => Set(j.Id, "Fermeture de l'ancienne partie…", true, false)); Shut(j.Close); for (int k = 0; k < 10 && !Heir(j.Close); k++) Thread.Sleep(200); }
             main(() => Set(j.Id, "Ouverture de Roblox…", true, false));
             if (cancel == j.Id) return Stopped;
-            DropTrays(); var before = Windows(); Shell(Roblox.LaunchLink(ticket, j.Tracker, j.Where, access)); ticket = null;
+            DropTrays(); Cap(true); var before = Windows(); Shell(Roblox.LaunchLink(ticket, j.Tracker, j.Where, access)); ticket = null;
             var sw = Stopwatch.StartNew(); double alive = 0; bool started = false;
             while (sw.Elapsed.TotalSeconds < 120 && !stop)
             {

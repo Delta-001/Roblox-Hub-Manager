@@ -703,7 +703,7 @@ namespace RobloxHub
              .Append(Cfg.SoloSound ? 1 : 0).Append('\t').Append(Cfg.KeepAwake ? 1 : 0).Append('\t').Append(Cfg.Overlay ? 1 : 0).Append('\t')
              .Append(Cfg.HotKeys ? 1 : 0).Append('\t').Append(Cfg.RemindOpen ? 1 : 0).Append('\t').Append(Cfg.RemindSound ? 1 : 0).Append('\t')
              .Append(Cfg.AlertLost ? 1 : 0).Append('\t').Append(Cfg.TrimRam ? 1 : 0).Append('\t').Append(Cfg.Effects ? 1 : 0).Append('\t')
-             .Append(Cfg.AutoSleep).Append('\t').Append(Cfg.Key).Append('\t').Append(Cfg.TotalFlashes).Append('\t').Append(Cfg.TotalAfk + SessionAfk()).Append('\t').Append(Startup.On ? 1 : 0).Append('\t').Append(extra).Append('\t').Append(Cfg.Multi ? 1 : 0).Append('\t').Append(Cfg.LaunchDelay).Append('\t').Append(Cfg.FullClose ? 1 : 0).Append('\t').Append(Cfg.PalAlert ? 1 : 0).Append('\n');
+             .Append(Cfg.AutoSleep).Append('\t').Append(Cfg.Key).Append('\t').Append(Cfg.TotalFlashes).Append('\t').Append(Cfg.TotalAfk + SessionAfk()).Append('\t').Append(Startup.On ? 1 : 0).Append('\t').Append(extra).Append('\t').Append(Cfg.Multi ? 1 : 0).Append('\t').Append(Cfg.LaunchDelay).Append('\t').Append(Cfg.FullClose ? 1 : 0).Append('\t').Append(Cfg.PalAlert ? 1 : 0).Append('\t').Append(Cfg.NoCap ? 1 : 0).Append('\n');
             foreach (var i in Items)
             {
                 double remind = i.RemindAt == DateTime.MinValue ? -1 : Math.Max(0, (i.RemindAt - DateTime.UtcNow).TotalSeconds);
