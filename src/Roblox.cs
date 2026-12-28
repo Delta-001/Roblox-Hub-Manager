@@ -182,32 +182,51 @@ namespace RobloxHub
         // Les amis actuellement dans un jeu. hidden : ceux dont la partie n'est pas visible à cause de leurs réglages.
         public static Answer Friends(string cookie, string me, out List<Friend> list, out int hidden)
         {
-            list = new List<Friend>(); hidden = 0; var ids = new List<string>();
-            var r = Call("GET", Url("friends", "/v1/users/" + me + "/friends/online"), cookie, null, null); if (r.Code == 401) return Answer.Expired;
-            if (Judge(r) != Answer.Ok) r = Call("GET", Url("friends", "/v1/users/" + me + "/friends"), cookie, null, null);
-            var a = Judge(r); if (a != Answer.Ok) return a;
-            foreach (object o in List(Json(r.Body), "data")) { long n; if (long.TryParse(T(o, "id"), out n) && n > 0 && !ids.Contains(n.ToString())) ids.Add(n.ToString()); }
-            for (int k = 0; k < ids.Count; k += 50)
-            {
-                r = Post(Url("presence", "/v1/presence/users"), cookie, "{\"userIds\":[" + string.Join(",", ids.GetRange(k, Math.Min(50, ids.Count - k))) + "]}"); a = Judge(r); if (a != Answer.Ok) return a;
-                foreach (object o in List(Json(r.Body), "userPresences"))
-                {
-                    if (T(o, "userPresenceType") != "2") continue; // 2 : dans un jeu
-                    string place = T(o, "rootPlaceId"); if (place == "") place = T(o, "placeId"); if (place == "" || place == "0") { hidden++; continue; }
-                    list.Add(new Friend { Id = T(o, "userId"), Place = place, Universe = T(o, "universeId"), Game = Cfg.Clean(T(o, "lastLocation"), 60) });
-                }
-            }
-            if (list.Count > 0) Names(list);
-            return Answer.Ok;
+            List<Friend> all; var a = Circle(cookie, me, false, out all); list = all.FindAll(f => f.State == 2 && f.Place != ""); hidden = all.FindAll(f => f.State == 2 && f.Place == "").Count; return a;
         }
 
-        // Tous les amis du compte, connectés ou non.
-        public static Answer Circle(string cookie, string me, out List<Friend> list)
+        // Roblox demande de patienter ou a une panne d'un instant : deux autres essais avant d'abandonner.
+        static Reply Steady(Func<Reply> ask)
         {
-            list = new List<Friend>(); var by = new Dictionary<string, Friend>();
-            var r = Call("GET", Url("friends", "/v1/users/" + me + "/friends"), cookie, null, null); var a = Judge(r); if (a != Answer.Ok && a != Answer.Refused) return a;
-            if (a != Answer.Ok) { r = Call("GET", Url("friends", "/v1/users/" + me + "/friends/online"), cookie, null, null); a = Judge(r); if (a != Answer.Ok) return a; }
-            foreach (object o in List(Json(r.Body), "data")) { long n; if (!long.TryParse(T(o, "id"), out n) || n <= 0 || by.ContainsKey(n.ToString())) continue; var f = new Friend { Id = n.ToString() }; by[f.Id] = f; list.Add(f); }
+            var r = ask(); for (int k = 1; k < 3 && (r.Code == 429 || r.Code >= 500); k++) { System.Threading.Thread.Sleep(k * 1000); r = ask(); } return r;
+        }
+
+        class Crowd { public List<string> Ids; public DateTime At; }
+        // La liste d'amis change peu : gardée dix minutes. Leur état, lui, est redemandé à chaque fois.
+        static readonly Dictionary<string, Crowd> crowds = new Dictionary<string, Crowd>();
+
+        static int Gather(object json, string key, List<string> ids)
+        {
+            int k = 0; var had = new HashSet<string>(ids); foreach (object o in List(json, key)) { long n; if (long.TryParse(T(o, "id"), out n) && n > 0 && had.Add(n.ToString())) { ids.Add(n.ToString()); k++; } } return k;
+        }
+
+        // Numéros de tous les amis. « /friends » s'arrête à 200 : on lit donc « /friends/find », page par page, 50 au plus à la fois.
+        static Answer Everyone(string cookie, string me, bool fresh, out List<string> ids)
+        {
+            Crowd c; lock (crowds) crowds.TryGetValue(me, out c); ids = new List<string>(); if (c != null && !fresh && (DateTime.UtcNow - c.At).TotalMinutes < 10) { ids.AddRange(c.Ids); return Answer.Ok; }
+            string next = ""; bool whole = false; var a = Answer.Ok;
+            for (int k = 0; k < 60; k++)
+            {
+                string at = next; var r = Steady(() => Call("GET", Url("friends", "/v1/users/" + me + "/friends/find?limit=50&userSort=2" + (at == "" ? "" : "&cursor=" + Uri.EscapeDataString(at))), cookie, null, null)); a = Judge(r); if (a != Answer.Ok) break;
+                var j = Json(r.Body); int add = Gather(j, "PageItems", ids) + Gather(j, "pageItems", ids); next = T(j, "NextCursor"); if (next == "") next = T(j, "nextCursor");
+                if (next == "" || T(j, "HasMore") == "False" || add == 0) { whole = true; break; }
+            }
+            if (a == Answer.Expired || a == Answer.Offline || a == Answer.Busy && ids.Count == 0) return a;
+            if (!whole || ids.Count == 0)
+            {
+                // Liste coupée en route : complétée par ce qu'on savait, et par les listes courtes.
+                if (c != null) foreach (string i in c.Ids) if (!ids.Contains(i)) ids.Add(i);
+                foreach (string end in new[] { "/friends", "/friends/online" }) { var r = Call("GET", Url("friends", "/v1/users/" + me + end), cookie, null, null); var b = Judge(r); if (b == Answer.Ok) { Gather(Json(r.Body), "data", ids); a = b; } else if (ids.Count == 0) a = b; }
+                return ids.Count > 0 ? Answer.Ok : a;
+            }
+            lock (crowds) crowds[me] = new Crowd { Ids = new List<string>(ids), At = DateTime.UtcNow }; return Answer.Ok;
+        }
+
+        // Tous les amis du compte, connectés ou non. fresh : relire aussi la liste elle-même.
+        public static Answer Circle(string cookie, string me, bool fresh, out List<Friend> list)
+        {
+            list = new List<Friend>(); List<string> ids; var a = Everyone(cookie, me, fresh, out ids); if (a != Answer.Ok) return a;
+            foreach (string i in ids) list.Add(new Friend { Id = i });
             a = Presence(cookie, list); if (a != Answer.Ok) return a;
             if (list.Count > 0) Names(list);
             return Answer.Ok;
@@ -219,7 +238,7 @@ namespace RobloxHub
             var by = new Dictionary<string, Friend>(); foreach (var f in list) by[f.Id] = f;
             for (int k = 0; k < list.Count; k += 50)
             {
-                var r = Post(Url("presence", "/v1/presence/users"), cookie, "{\"userIds\":[" + string.Join(",", list.GetRange(k, Math.Min(50, list.Count - k)).ConvertAll(f => f.Id)) + "]}"); var a = Judge(r); if (a != Answer.Ok) return a;
+                string who = "{\"userIds\":[" + string.Join(",", list.GetRange(k, Math.Min(50, list.Count - k)).ConvertAll(f => f.Id)) + "]}"; var r = Steady(() => Post(Url("presence", "/v1/presence/users"), cookie, who)); var a = Judge(r); if (a != Answer.Ok) return a;
                 foreach (object o in List(Json(r.Body), "userPresences"))
                 {
                     Friend f; if (!by.TryGetValue(T(o, "userId"), out f)) continue;

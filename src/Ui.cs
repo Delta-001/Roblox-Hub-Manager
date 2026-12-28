@@ -913,7 +913,7 @@ namespace RobloxHub
             circleView.Filter = o => { var p = (PalVm)o; string s = t.Text.Trim(); return s == "" ? showOff || p.Star || p.State > 0 : Has(p.Name, s) || Has(p.Display, s) || p.State == 2 && Has(p.Sub, s); };
             F<ItemsControl>("Circle").ItemsSource = circleView; t.TextChanged += delegate { circleView.Refresh(); RingNote(); };
             t.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) { t.Text = ""; e.Handled = true; } };
-            F<Button>("ShowOff").Click += delegate { showOff = !showOff; circleView.Refresh(); RingNote(); }; F<Button>("PalRefresh").Click += delegate { Call(); };
+            F<Button>("ShowOff").Click += delegate { showOff = !showOff; circleView.Refresh(); RingNote(); }; F<Button>("PalRefresh").Click += delegate { Call(true); };
             F<Button>("SheetJoin").Click += delegate { if (sheetPal != null) Join(F<Button>("SheetJoin"), "", sheetPal.Id); };
             // Tant que l'onglet est sous les yeux, l'état des amis reste à jour.
             var tick = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(90) }; tick.Tick += delegate { if (F<FrameworkElement>("Page6").IsVisible && win.IsActive && sheet == null) Call(); }; tick.Start();
@@ -922,9 +922,10 @@ namespace RobloxHub
         // Va dans l'onglet Amis, avec ce compte. null : le compte déjà choisi.
         static void Visit(AccVm a) { if (a != null && a.Id != Me()) Use(a.Id); F<RadioButton>("Nav6").IsChecked = true; }
 
-        static void Call()
+        // fresh : relire aussi la liste d'amis, pas seulement leur état.
+        static void Call(bool fresh = false)
         {
-            string id = Me(); if (id != circleFor) { circle.Clear(); circleFor = id; circleReady = false; } circleSays = null; circleAt = DateTime.UtcNow; if (id != "") Send("pals", id); RingNote();
+            string id = Me(); if (id != circleFor) { circle.Clear(); circleFor = id; circleReady = false; } circleSays = null; circleAt = DateTime.UtcNow; if (id != "") Send("pals", id, fresh ? 1 : 0); RingNote();
         }
 
         static void Ring(string[][] got)

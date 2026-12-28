@@ -169,7 +169,7 @@ namespace RobloxHub
                 case "openroblox": OpenRoblox(T(1)); break;
                 case "joinwith": if (vault.Find(T(1)) != null) { eng.Cfg.JoinWith = T(1); eng.Cfg.Dirty = true; changed(); } break;
                 case "friends": Friends(T(1)); break;
-                case "pals": Pals(T(1)); break;
+                case "pals": Pals(T(1), T(2) == "1"); break;
                 case "palstar": if (Regex.IsMatch(T(2), "^[0-9]{1,18}$")) { if (vault.Pals.Remove(T(2))) vault.Bells.Remove(T(2)); else vault.Pals.Add(T(2)); Touch(); Tell(T(1), ""); } break;
                 case "palbell": Bell(T(1), T(2)); break;
                 case "palservers": PalServers(T(1), T(2)); break;
@@ -655,13 +655,13 @@ namespace RobloxHub
 
         void Spot(string universe, string place, string name) { Game g; if (universe == "" || place == "") return; if (!spots.TryGetValue(universe, out g)) spots[universe] = g = new Game { Universe = universe, Place = place }; if (g.Name == "") g.Name = name; }
 
-        void Pals(string id)
+        void Pals(string id, bool fresh)
         {
             var a = vault.Find(id); if (a == null || !calling.Add(id)) return;
             byte[] secret = a.Secret;
             ThreadPool.QueueUserWorkItem(delegate
             {
-                List<Friend> list = null; Answer r; try { r = Roblox.Circle(Vault.Open(secret), id, out list); } catch (System.Security.Cryptography.CryptographicException) { r = Answer.Expired; }
+                List<Friend> list = null; Answer r; try { r = Roblox.Circle(Vault.Open(secret), id, fresh, out list); } catch (System.Security.Cryptography.CryptographicException) { r = Answer.Expired; }
                 main(() =>
                 {
                     calling.Remove(id); if (r == Answer.Ok) { circles[id] = list; foreach (var f in list) Spot(f.Universe, f.Place, f.Game); } else if (r == Answer.Expired) { a.Expired = true; Touch(); }
