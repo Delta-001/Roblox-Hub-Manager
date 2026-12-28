@@ -39,6 +39,8 @@ The "Amis" tab shows the friends of the selected account as a grid of avatars: f
 
 Clicking a friend lists the private servers they own that are open to the selected account, across all games. Those servers can be joined, renamed and marked as favorites. Roblox only returns private servers game by game, so the app checks the games where a server is shared with the account, the game the friend is playing, and the games of the "Jeux" tab. A server in any other game may be missing.
 
+Favorite friends have a bell. When it is on, a notification appears within about a minute after they enter a game, with a button to join them. It also works when the window is closed, and never takes the focus. All friend alerts can be turned off in the settings.
+
 ## Anti-AFK
 
 Each account has its own timer, 19 minutes by default. When it runs out, the app gives the Roblox window focus for a fraction of a second, sends a key, and returns focus to the window you were using. Performance mode, sound and reminders are also set per account.

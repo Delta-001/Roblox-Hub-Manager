@@ -282,6 +282,8 @@ namespace RobloxHub
         public bool CanJoin { get { return Get("CanJoin", false); } }
         public bool Star { get { return Get("Star", false); } }
         public string StarText { get { return Star ? "★" : "☆"; } }
+        public bool Bell { get { return Get("Bell", false); } }
+        public string BellTip { get { return Bell ? "Tu es prévenu quand il entre en jeu. Clique pour arrêter." : "Me prévenir quand il entre en jeu"; } }
         // 2 en jeu, 1 connecté, 0 hors ligne.
         public int State { get { return Get("State", 0); } }
         public int Rank { get { return Get("Rank", 3); } }
@@ -293,7 +295,7 @@ namespace RobloxHub
         public bool Update(string[] q)
         {
             int s = int.Parse(q[4]); bool star = q[7] == "1", join = q[5] == "1"; bool m = Put("Name", q[2]); if (m) Raise("Letter"); Put("Display", q[3]);
-            Put("Sub", s == 2 ? q[6] != "" ? q[6] : "En jeu" : s == 1 ? "En ligne" : "Hors ligne"); Put("CanJoin", join); if (Put("Star", star)) Raise("StarText");
+            Put("Sub", s == 2 ? q[6] != "" ? q[6] : "En jeu" : s == 1 ? "En ligne" : "Hors ligne"); Put("CanJoin", join); if (Put("Star", star)) Raise("StarText"); if (Put("Bell", q[8] == "1")) Raise("BellTip");
             Put("Tip", (q[3] != "" && q[3] != q[2] ? q[3] + " (" + q[2] + ")" : q[2]) + "\n" + Sub + (s == 2 && !join ? "\nCache sa partie : impossible de le rejoindre" : "") + "\nClique pour voir ses serveurs privés");
             Put("Dot", s == 2 ? Ui.Paint(Theme.P.On) : s == 1 ? Ui.Paint(System.Drawing.Color.FromArgb(58, 150, 255)) : Ui.Paint(Theme.P.Mute)); if (!Has("Face")) Raise("Face");
             m |= Put("State", s) | Put("Rank", star ? 0 : 3 - s); return Put("Section", star ? "Favoris" : s == 2 ? "En jeu" : s == 1 ? "En ligne" : "Hors ligne") || m;
@@ -540,6 +542,7 @@ namespace RobloxHub
                         foreach (int k in new[] { 126, 32, 39 }) F<RadioButton>("k" + k).IsChecked = q[14] == k.ToString();
                         F<TextBlock>("St1").Text = q[15]; long a = long.Parse(q[16]); F<TextBlock>("St0").Text = a >= 3600 ? a / 3600 + " h " + (a % 3600 / 60).ToString("00") : a / 60 + " min";
                         F<Button>("Pause").Content = paused ? "Reprendre" : "Pause"; F<Button>("Pause").Style = (Style)win.FindResource(paused ? "Hot" : "Pill");
+                        if (q.Length > 25) F<CheckBox>("palalert").IsChecked = q[25] == "1";
                         if (q.Length > 24) F<CheckBox>("fullclose").IsChecked = q[24] == "1";
                         if (q.Length > 23) { F<CheckBox>("multi").IsChecked = q[22] == "1"; if (DateTime.UtcNow > delayHeld) { F<Slider>("DelaySlider").Value = int.Parse(q[23]); DelayText(int.Parse(q[23])); } }
                     }
@@ -590,6 +593,7 @@ namespace RobloxHub
             // Cliquer n'importe où sur la ligne choisit le compte, sauf sur ses boutons.
             F<ItemsControl>("People").AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) => { if (justDragged || Up<ButtonBase>(e.OriginalSource, null) != null) return; var r = Up<Border>(e.OriginalSource, "row"); if (r != null) { var a = (AccVm)r.DataContext; a.Picked = !a.Picked; } }));
             Dragging();
+            var pala = F<CheckBox>("palalert"); RoutedEventHandler hp = delegate { if (!syncing) Send("glob", "palalert", pala.IsChecked == true ? 1 : 0); }; pala.Checked += hp; pala.Unchecked += hp;
             var full = F<CheckBox>("fullclose"); RoutedEventHandler hf = delegate { if (!syncing) Send("glob", "fullclose", full.IsChecked == true ? 1 : 0); }; full.Checked += hf; full.Unchecked += hf;
             F<CheckBox>("multi").Checked += Multi; F<CheckBox>("multi").Unchecked += Multi;
             F<Slider>("DelaySlider").ValueChanged += (s, e) => { DelayText((int)e.NewValue); if (syncing) return; delayHeld = DateTime.UtcNow.AddMilliseconds(1200); Send("glob", "launchdelay", (int)e.NewValue); };
@@ -885,8 +889,11 @@ namespace RobloxHub
             if (move) circleView.Refresh(); if (list.ItemsSource == null) list.ItemsSource = circleView; RingNote();
         }
 
+        // Un message reste huit secondes, puis le compte des amis revient.
+        static string shown = ""; static DateTime shownAt;
         static void RingNote()
         {
+            if (message != shown) { shown = message; shownAt = DateTime.UtcNow; } else if (message != read && (DateTime.UtcNow - shownAt).TotalSeconds > 8) read = message;
             int play = 0, on = 0, off = 0; foreach (var p in circle) { if (p.State == 2) play++; else if (p.State == 1) on++; else if (!p.Star) off++; } string s = F<TextBox>("FindPal").Text.Trim(); var me = Mine();
             F<TextBlock>("PalCount").Text = me != null && !me.Free ? me.Name + " : " + me.Status : message != read && message != "" ? message : circle.Count == 0 ? "" : play + " en jeu · " + on + " en ligne · " + circle.Count + (circle.Count > 1 ? " amis" : " ami");
             string n = me == null ? "Ajoute d'abord un compte dans l'onglet Comptes." : circleSays ?? (!circleReady ? "Recherche de tes amis…" : circle.Count == 0 ? "Aucun ami sur ce compte." : F<ItemsControl>("Circle").Items.Count > 0 ? "" : s != "" ? "Aucun ami ne correspond à « " + s + " »." : "Aucun ami connecté en ce moment.");
@@ -896,7 +903,7 @@ namespace RobloxHub
 
         static void Pal(Button b, PalVm p, string what)
         {
-            if (what == "pstar") Send("palstar", circleFor, p.Id); else if (what == "pjoin") { read = ""; Join(b, "", p.Id); } else if (what == "pal") Sheet("@" + p.Id, p.Name, "Ses serveurs privés, tous jeux confondus", p);
+            if (what == "pstar") Send("palstar", circleFor, p.Id); else if (what == "pbell") { read = ""; Send("palbell", circleFor, p.Id); } else if (what == "pjoin") { read = ""; Join(b, "", p.Id); } else if (what == "pal") Sheet("@" + p.Id, p.Name, "Ses serveurs privés, tous jeux confondus", p);
         }
 
         // ------------------------------------------------------------ volet des serveurs privés

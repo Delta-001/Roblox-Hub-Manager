@@ -208,9 +208,18 @@ namespace RobloxHub
             var r = Call("GET", Url("friends", "/v1/users/" + me + "/friends"), cookie, null, null); var a = Judge(r); if (a != Answer.Ok && a != Answer.Refused) return a;
             if (a != Answer.Ok) { r = Call("GET", Url("friends", "/v1/users/" + me + "/friends/online"), cookie, null, null); a = Judge(r); if (a != Answer.Ok) return a; }
             foreach (object o in List(Json(r.Body), "data")) { long n; if (!long.TryParse(T(o, "id"), out n) || n <= 0 || by.ContainsKey(n.ToString())) continue; var f = new Friend { Id = n.ToString() }; by[f.Id] = f; list.Add(f); }
+            a = Presence(cookie, list); if (a != Answer.Ok) return a;
+            if (list.Count > 0) Names(list);
+            return Answer.Ok;
+        }
+
+        // Remplit l'état et le jeu de chaque ami.
+        public static Answer Presence(string cookie, List<Friend> list)
+        {
+            var by = new Dictionary<string, Friend>(); foreach (var f in list) by[f.Id] = f;
             for (int k = 0; k < list.Count; k += 50)
             {
-                r = Post(Url("presence", "/v1/presence/users"), cookie, "{\"userIds\":[" + string.Join(",", list.GetRange(k, Math.Min(50, list.Count - k)).ConvertAll(f => f.Id)) + "]}"); a = Judge(r); if (a != Answer.Ok) return a;
+                var r = Post(Url("presence", "/v1/presence/users"), cookie, "{\"userIds\":[" + string.Join(",", list.GetRange(k, Math.Min(50, list.Count - k)).ConvertAll(f => f.Id)) + "]}"); var a = Judge(r); if (a != Answer.Ok) return a;
                 foreach (object o in List(Json(r.Body), "userPresences"))
                 {
                     Friend f; if (!by.TryGetValue(T(o, "userId"), out f)) continue;
@@ -219,7 +228,6 @@ namespace RobloxHub
                     f.Place = place; f.Universe = T(o, "universeId"); f.Game = Cfg.Clean(T(o, "lastLocation"), 60);
                 }
             }
-            if (list.Count > 0) Names(list);
             return Answer.Ok;
         }
 
@@ -242,7 +250,7 @@ namespace RobloxHub
 
         // Les noms déjà demandés ne le sont plus jusqu'à la fermeture de l'app.
         static readonly Dictionary<string, string[]> called = new Dictionary<string, string[]>();
-        static void Names(List<Friend> all)
+        public static void Names(List<Friend> all)
         {
             var list = new List<Friend>(); lock (called) foreach (var f in all) { string[] n; if (called.TryGetValue(f.Id, out n)) { f.Name = n[0]; f.Display = n[1]; } else list.Add(f); }
             for (int k = 0; k < list.Count; k += 100)

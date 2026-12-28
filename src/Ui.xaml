@@ -277,6 +277,8 @@
           <TextBlock Text="{Binding Sub}" Style="{StaticResource Dim}" FontSize="12" FontWeight="Normal" TextAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
           <Button Tag="pjoin" Style="{StaticResource Pill}" Content="Rejoindre" Height="30" Margin="0,10,0,0" Visibility="{Binding CanJoin, Converter={StaticResource Vis}}"/>
         </StackPanel>
+        <Button Tag="pbell" Style="{StaticResource Chrome}" Width="28" Height="28" Margin="-4,-8,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" ToolTip="{Binding BellTip}" AutomationProperties.Name="Alerte" Visibility="{Binding Star, Converter={StaticResource Vis}}">
+          <Path Data="M6,0.8 C3.6,0.8 2.4,2.6 2.4,4.8 C2.4,7.6 1.2,8.4 0.8,9.6 L11.2,9.6 C10.8,8.4 9.6,7.6 9.6,4.8 C9.6,2.6 8.4,0.8 6,0.8 Z M4.4,11.4 C5,12.7 7,12.7 7.6,11.4" StrokeThickness="1.3" StrokeLineJoin="Round"><Path.Style><Style TargetType="Path"><Setter Property="Stroke" Value="{DynamicResource Mute}"/><Style.Triggers><DataTrigger Binding="{Binding Bell}" Value="True"><Setter Property="Stroke" Value="{DynamicResource Warn}"/><Setter Property="Fill" Value="{DynamicResource Warn}"/></DataTrigger></Style.Triggers></Style></Path.Style></Path></Button>
         <Button Tag="pstar" Style="{StaticResource Chrome}" Content="{Binding StarText}" FontSize="16" Width="28" Height="28" Margin="0,-8,-4,0" HorizontalAlignment="Right" VerticalAlignment="Top" Foreground="{DynamicResource Warn}" ToolTip="Favori" AutomationProperties.Name="Favori"/>
       </Grid></Button>
     </DataTemplate>
@@ -463,9 +465,11 @@
             <CheckBox x:Name="remindopen" Style="{StaticResource Switch}" Content="Ouvrir Roblox au rappel"/>
             <TextBlock Style="{StaticResource Under}" Text="12 secondes après la bulle, si tu n'as pas répondu. L'anti-AFK continue."/>
             <CheckBox x:Name="remindsound" Style="{StaticResource Switch}" Content="Jouer un petit carillon"/>
-            <TextBlock Style="{StaticResource Under}" Text="Pour les rappels et les déconnexions."/>
+            <TextBlock Style="{StaticResource Under}" Text="Pour les rappels, les déconnexions et les amis."/>
             <CheckBox x:Name="alertlost" Style="{StaticResource Switch}" Content="Prévenir si une instance est perdue"/>
             <TextBlock Style="{StaticResource Under}" Text="Fenêtre fermée ou déconnexion par Roblox."/>
+            <CheckBox x:Name="palalert" Style="{StaticResource Switch}" Content="Prévenir quand un ami favori entre en jeu"/>
+            <TextBlock Style="{StaticResource Under}" Text="Seulement ceux dont la cloche est allumée dans l'onglet Amis."/>
           </StackPanel></Border></StackPanel>
           <Border Style="{StaticResource Panel}" Width="500" Margin="8"><StackPanel>
             <TextBlock Text="Apparence et accès rapide" Style="{StaticResource H}"/>

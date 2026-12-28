@@ -32,7 +32,7 @@ namespace RobloxHub
         void Say(string s) { note = s; eng.Log(s); }
         void Touch() { dirty = true; changed(); }
 
-        public void Tick() { if (dirty) { dirty = false; vault.Save(); } }
+        public void Tick() { if (dirty) { dirty = false; vault.Save(); } Watch(); }
         public void Close() { stop = true; if (dirty) vault.Save(); }
 
         // ------------------------------------------------------------ plusieurs Roblox à la fois
@@ -104,7 +104,8 @@ namespace RobloxHub
                 case "joinwith": if (vault.Find(T(1)) != null) { eng.Cfg.JoinWith = T(1); eng.Cfg.Dirty = true; changed(); } break;
                 case "friends": Friends(T(1)); break;
                 case "pals": Pals(T(1)); break;
-                case "palstar": if (Regex.IsMatch(T(2), "^[0-9]{1,18}$")) { if (!vault.Pals.Remove(T(2))) vault.Pals.Add(T(2)); Touch(); Tell(T(1), ""); } break;
+                case "palstar": if (Regex.IsMatch(T(2), "^[0-9]{1,18}$")) { if (vault.Pals.Remove(T(2))) vault.Bells.Remove(T(2)); else vault.Pals.Add(T(2)); Touch(); Tell(T(1), ""); } break;
+                case "palbell": Bell(T(1), T(2)); break;
                 case "palservers": PalServers(T(1), T(2)); break;
                 case "gameadd": AddGame(T(1), T(2)); break;
                 case "gamegroup": var gg = Card(T(1)); if (gg != null) { gg.Group = Cfg.Clean(T(2), 30); Touch(); } break;
@@ -620,8 +621,61 @@ namespace RobloxHub
         {
             List<Friend> list; if (!circles.TryGetValue(id, out list)) list = new List<Friend>();
             var b = new StringBuilder("AS\t" + id + "\t" + error + "\n");
-            foreach (var f in list) b.Append("AL\t").Append(f.Id).Append('\t').Append(f.Name).Append('\t').Append(f.Display).Append('\t').Append(f.State).Append('\t').Append(f.Place != "" ? 1 : 0).Append('\t').Append(f.Game).Append('\t').Append(vault.Pals.Contains(f.Id) ? 1 : 0).Append('\n');
+            foreach (var f in list) b.Append("AL\t").Append(f.Id).Append('\t').Append(f.Name).Append('\t').Append(f.Display).Append('\t').Append(f.State).Append('\t').Append(f.Place != "" ? 1 : 0).Append('\t').Append(f.Game).Append('\t').Append(vault.Pals.Contains(f.Id) ? 1 : 0).Append('\t').Append(vault.Bells.ContainsKey(f.Id) ? 1 : 0).Append('\n');
             emit(b.Append("AE\n").ToString());
+        }
+
+        // ------------------------------------------------------------ alerte quand un ami favori entre en jeu
+
+        class Seen { public string Universe = ""; public DateTime Last = DateTime.MinValue; }
+
+        // Every : secondes entre deux demandes, une seule par compte. Quiet : minutes hors jeu avant de prévenir de nouveau, car changer de serveur fait sortir un instant.
+        const int Every = 60; const double Quiet = 5;
+        readonly Dictionary<string, Seen> seen = new Dictionary<string, Seen>(); DateTime nextWatch; bool watching;
+        // Compte, ami.
+        public event Action<string, Friend> PalIn = delegate { };
+
+        void Bell(string id, string pal)
+        {
+            if (!vault.Pals.Contains(pal) || vault.Find(id) == null) return;
+            List<Friend> list; var f = circles.TryGetValue(id, out list) ? list.Find(x => x.Id == pal) : null; string name = f == null ? "cet ami" : f.Name;
+            if (vault.Bells.Remove(pal)) Say("Tu ne seras plus prévenu pour " + name + ".");
+            else
+            {
+                vault.Bells[pal] = id; if (f != null) Note(f, false);
+                Say(eng.Cfg.PalAlert ? "Tu seras prévenu quand " + name + " entrera en jeu." : "Cloche allumée pour " + name + ", mais les alertes d'amis sont coupées dans Réglages.");
+            }
+            Touch(); Tell(id, "");
+        }
+
+        // Retient où est l'ami. Vrai s'il vient d'entrer en jeu ; jamais la première fois qu'on le regarde.
+        bool Note(Friend f, bool tell)
+        {
+            Seen s; bool fresh = !seen.TryGetValue(f.Id, out s); if (fresh) seen[f.Id] = s = new Seen(); if (f.State != 2) return false;
+            bool enter = !fresh && tell && ((DateTime.UtcNow - s.Last).TotalMinutes > Quiet || f.Universe != "" && s.Universe != "" && f.Universe != s.Universe);
+            s.Last = DateTime.UtcNow; if (f.Universe != "") s.Universe = f.Universe; return enter;
+        }
+
+        void Watch()
+        {
+            if (watching || !eng.Cfg.PalAlert || vault.Bells.Count == 0 || DateTime.UtcNow < nextWatch) return;
+            nextWatch = DateTime.UtcNow.AddSeconds(Every); var by = new Dictionary<Account, List<Friend>>();
+            foreach (var b in vault.Bells) { var a = vault.Find(b.Value); if (a == null || a.Expired) continue; List<Friend> l; if (!by.TryGetValue(a, out l)) by[a] = l = new List<Friend>(); l.Add(new Friend { Id = b.Key }); }
+            if (by.Count == 0) return; watching = true; var keys = new Dictionary<Account, byte[]>(); foreach (var a in by.Keys) keys[a] = a.Secret;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                foreach (var p in by)
+                {
+                    if (stop) return; Answer r; try { r = Roblox.Presence(Vault.Open(keys[p.Key]), p.Value); if (r == Answer.Ok) Roblox.Names(p.Value); } catch (System.Security.Cryptography.CryptographicException) { r = Answer.Expired; }
+                    var a = p.Key; var list = p.Value;
+                    main(() =>
+                    {
+                        if (r == Answer.Expired) { a.Expired = true; Say("Session expirée pour « " + a.Name + " » : les alertes de ses amis sont en attente."); Touch(); }
+                        if (r == Answer.Ok) foreach (var f in list) if (Note(f, true) && vault.Bells.ContainsKey(f.Id) && eng.Cfg.PalAlert) { eng.Log(f.Name + " est entré en jeu" + (f.Game != "" ? " : " + f.Game : "") + "."); PalIn(a.Id, f); }
+                    });
+                }
+                main(() => watching = false);
+            });
         }
 
         void ShowPal(string id, string pal, string error, bool more)

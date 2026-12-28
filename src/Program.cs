@@ -9,8 +9,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Roblox Hub Manager")]
 [assembly: AssemblyProduct("Roblox Hub Manager")]
-[assembly: AssemblyVersion("0.8.0.0")]
-[assembly: AssemblyFileVersion("0.8.0.0")]
+[assembly: AssemblyVersion("0.9.0.0")]
+[assembly: AssemblyFileVersion("0.9.0.0")]
 
 namespace RobloxHub
 {
@@ -124,7 +124,7 @@ namespace RobloxHub
             eng.Changed += delegate { orb.Draw(true); Push(); };
             eng.Logged += l => { if (ipc != null && ipc.Any) ipc.Broadcast("L\t" + l + "\n"); };
             eng.Alert += (key, t, x) => Toast.Show(key, t, x, Look.Alert, 20, new string[0], new string[0], delegate { });
-            eng.Reminder += Remind;
+            eng.Reminder += Remind; hub.PalIn += PalIn;
 
             ipc = new IpcServer(l => Post(() => Command(l)), () => Post(Join));
             timer.Tick += delegate { Tick(); };
@@ -224,6 +224,19 @@ namespace RobloxHub
                     if (a == "later") eng.Remind(x, 10, false);
                     else { eng.Dismiss(x); if (a == "open") eng.Open(x); }
                 });
+        }
+
+        // Un ami favori vient d'entrer en jeu.
+        void PalIn(string acc, Friend f)
+        {
+            bool can = f.Place != ""; if (eng.Cfg.RemindSound) Audio.Chime(); long n; long.TryParse(f.Id, out n); int key = -1000 - (int)(n % 1000000000);
+            string who = eng.NameOf(acc) ?? "";
+            Toast.Show(key, f.Name + " est en jeu", (f.Game != "" ? f.Game : can ? "" : "Sa partie est cachée.") + (can ? "\nRejoindre avec " + who : ""), Look.On, 20, can ? new[] { "join", "no" } : new string[0], can ? new[] { "Rejoindre", "Ignorer" } : new string[0], a =>
+            {
+                if (a != "join") return;
+                if (!eng.Items.Exists(i => i.Account == acc)) { hub.Command(new[] { "join", acc, "", f.Id, "0" }); return; }
+                Toast.Show(key, who + " est déjà en jeu", "Quitter sa partie pour rejoindre " + f.Name + " ?", Look.Alert, 20, new[] { "swap", "no" }, new[] { "Quitter et rejoindre", "Annuler" }, x => { if (x == "swap") hub.Command(new[] { "join", acc, "", f.Id, "1" }); });
+            });
         }
 
         // ------------------------------------------------------------ raccourcis
@@ -330,6 +343,7 @@ namespace RobloxHub
                 case "effects": c.Effects = on; break;
                 case "multi": c.Multi = on; hub.Multi(); break;
                 case "fullclose": c.FullClose = on; break;
+                case "palalert": c.PalAlert = on; break;
                 case "launchdelay": c.LaunchDelay = Math.Max(3, Math.Min(60, value)); break;
                 case "theme": Theme.Set(value); c.Theme = Theme.Index; orb.Draw(true); break;
                 case "autostart": if (!Startup.Set(on)) eng.Log("Windows a refusé de changer le lancement au démarrage."); break;
