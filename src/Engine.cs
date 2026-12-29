@@ -490,7 +490,7 @@ namespace RobloxHub
                 bool late = TooLate(s); s.RemindAt = DateTime.MinValue; Cfg.Dirty = true;
                 Log("« " + s.Name + " » : " + (late ? "rappel passé pendant que l'app était fermée." : "c'est l'heure du rappel (instance fermée)."));
                 if (late) continue;
-                if (Cfg.RemindSound) Audio.Chime();
+                if (Cfg.RemindSound) Audio.Chime(Cfg.Sound, Cfg.Volume);
                 Alert(-1 - k, "Rappel : " + s.Name, "Le temps prévu est écoulé. Cette instance n'est pas ouverte.");
             }
         }
@@ -502,7 +502,7 @@ namespace RobloxHub
             {
                 i.Ringing = true; i.Opened = false; i.RingAt = now;
                 Log("« " + i.S.Name + " » : c'est l'heure du rappel.");
-                if (Cfg.RemindSound) Audio.Chime();
+                if (Cfg.RemindSound) Audio.Chime(Cfg.Sound, Cfg.Volume);
                 Reminder(i); Changed();
             }
             if (i.Ringing && !i.Opened && Cfg.RemindOpen && now - i.RingAt > 12 && !i.Flashing) { i.Opened = true; Open(i); }
@@ -527,7 +527,7 @@ namespace RobloxHub
                     Log("Pourquoi : " + why);
                     Log("Détail : minuteur " + Duration.Text(i.S.Interval) + ", dernière touche envoyée " + Past(i.LastOk) + ", dernière vraie entrée " + Past(i.LastReal) + ", " + (i.FgSince >= 0 ? "au premier plan" : "en arrière-plan") + ", suivie depuis " + Ago(Now - i.Since) + ".");
                 }
-                if (Cfg.AlertLost) { if (Cfg.RemindSound) Audio.Chime(); Alert(i.Id * 10, i.S.Name + " est déconnectée", why == "" ? "Roblox a coupé la connexion" + e + "." : "Inactivité (code 278). " + why); }
+                if (Cfg.AlertLost) { if (Cfg.RemindSound) Audio.Chime(Cfg.Sound, Cfg.Volume); Alert(i.Id * 10, i.S.Name + " est déconnectée", why == "" ? "Roblox a coupé la connexion" + e + "." : "Inactivité (code 278). " + why); }
                 Changed();
             }
         }
@@ -588,6 +588,13 @@ namespace RobloxHub
             Items.Sort((a, b) => a.SlotIndex.CompareTo(b.SlotIndex)); audioDirty = true; Cfg.Dirty = true;
         }
 
+        // Les réglages d'un compte fermé, créés au besoin. Toujours en fin de liste : aucune instance ouverte n'y touche.
+        public Slot SlotFor(string id)
+        {
+            var s = Cfg.Of(id); if (s != null) return s;
+            s = Cfg.SlotAt(Cfg.Slots.Count); s.Account = id; s.Name = NameOf(id) ?? s.Name; Cfg.Dirty = true; return s;
+        }
+
         // Nom vide : l'instance reprend celui de son compte.
         public void Rename(Instance i, string name)
         {
@@ -624,7 +631,7 @@ namespace RobloxHub
             var late = Items.Find(i => Active(i) && now >= i.Deadline); if (late == null) return;
             lockWarned = true;
             Log("« " + late.S.Name + " » va être déconnectée si le PC reste verrouillé.");
-            if (Cfg.AlertLost && Cfg.RemindSound) Audio.Chime(); // le son passe, pas l'image
+            if (Cfg.AlertLost && Cfg.RemindSound) Audio.Chime(Cfg.Sound, Cfg.Volume); // le son passe, pas l'image
         }
 
         // ------------------------------------------------------------ commandes
@@ -703,7 +710,7 @@ namespace RobloxHub
              .Append(Cfg.SoloSound ? 1 : 0).Append('\t').Append(Cfg.KeepAwake ? 1 : 0).Append('\t').Append(Cfg.Overlay ? 1 : 0).Append('\t')
              .Append(Cfg.HotKeys ? 1 : 0).Append('\t').Append(Cfg.RemindOpen ? 1 : 0).Append('\t').Append(Cfg.RemindSound ? 1 : 0).Append('\t')
              .Append(Cfg.AlertLost ? 1 : 0).Append('\t').Append(Cfg.TrimRam ? 1 : 0).Append('\t').Append(Cfg.Effects ? 1 : 0).Append('\t')
-             .Append(Cfg.AutoSleep).Append('\t').Append(Cfg.Key).Append('\t').Append(Cfg.TotalFlashes).Append('\t').Append(Cfg.TotalAfk + SessionAfk()).Append('\t').Append(Startup.On ? 1 : 0).Append('\t').Append(extra).Append('\t').Append(Cfg.Multi ? 1 : 0).Append('\t').Append(Cfg.LaunchDelay).Append('\t').Append(Cfg.FullClose ? 1 : 0).Append('\t').Append(Cfg.PalAlert ? 1 : 0).Append('\t').Append(Cfg.CapMode).Append('\t').Append(Cfg.Cap).Append('\n');
+             .Append(Cfg.AutoSleep).Append('\t').Append(Cfg.Key).Append('\t').Append(Cfg.TotalFlashes).Append('\t').Append(Cfg.TotalAfk + SessionAfk()).Append('\t').Append(Startup.On ? 1 : 0).Append('\t').Append(extra).Append('\t').Append(Cfg.Multi ? 1 : 0).Append('\t').Append(Cfg.LaunchDelay).Append('\t').Append(Cfg.FullClose ? 1 : 0).Append('\t').Append(Cfg.PalAlert ? 1 : 0).Append('\t').Append(Cfg.CapMode).Append('\t').Append(Cfg.Cap).Append('\t').Append(Cfg.PalQuiet ? 1 : 0).Append('\t').Append(Cfg.Seen).Append('\t').Append(Cfg.Volume).Append('\t').Append(Cfg.Sound).Append('\t').Append(Cfg.PalSound).Append('\n');
             foreach (var i in Items)
             {
                 double remind = i.RemindAt == DateTime.MinValue ? -1 : Math.Max(0, (i.RemindAt - DateTime.UtcNow).TotalSeconds);
@@ -712,7 +719,7 @@ namespace RobloxHub
                  .Append(i.S.Mute ? 1 : 0).Append('\t').Append(F(remind)).Append('\t').Append(i.S.Remind).Append('\t').Append(i.Minimized ? 1 : 0).Append('\t')
                  .Append(i.FgSince >= 0 ? 1 : 0).Append('\t').Append(i.LastOk < 0 ? "-1" : F(Now - i.LastOk)).Append('\t').Append(i.Fails).Append('\t')
                  .Append(i.Flashes).Append('\t').Append(F(i.Afk)).Append('\t').Append(i.Lost ? 1 : 0).Append('\t').Append(i.Ringing ? 1 : 0).Append('\t')
-                 .Append(i.Manual ? 1 : 0).Append('\t').Append(i.Pid).Append('\n');
+                 .Append(i.Manual ? 1 : 0).Append('\t').Append(i.Pid).Append('\t').Append(i.Account ?? "").Append('\n');
             }
             foreach (var p in Cfg.Profiles)
                 b.Append("P\t").Append(p.Name).Append('\t').Append(Duration.Wire(p.Interval)).Append('\t').Append(p.Mode).Append('\t').Append(p.Mute ? 1 : 0).Append('\t').Append(p.Remind).Append('\n');

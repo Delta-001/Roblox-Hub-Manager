@@ -1,0 +1,62 @@
+# 0.13.0 | 30/12/2026 | Tout au même endroit
++ L'onglet Comptes est refait : tes comptes en jeu sont de grandes tuiles en direct, les autres sont de simples visages en dessous. L'onglet Instances n'existe plus.
++ Un tableau de bord en bas règle le compte choisi avec trois cadrans : anti-AFK, rappel et FPS. Choisis plusieurs comptes pour les régler ensemble.
++ Équipes : enregistre des comptes et leur jeu, puis relance tout d'un clic.
++ FPS par compte : par exemple 1000 sur ton principal et 30 sur tes comptes AFK.
++ Rejouer : retrouve les derniers jeux et serveurs privés de chaque compte.
++ Cloche d'un ami : choisis les jeux qui comptent, et « Ne pas me déranger quand je joue ».
++ Son des alertes : règle le volume, choisis parmi quatre sons et écoute-les.
++ Nouveautés : cette page.
+~ Alertes d'amis presque instantanées : environ une seconde au lieu d'une minute.
+~ Réglages refaits, rangés par rubrique.
+! Un serveur privé ajouté par lien n'apparaît plus en double si tu l'as déjà grâce à un ami.
+
+# 0.12.2 | 29/12/2026 | Les vrais noms de tes amis
+! Avec beaucoup d'amis, certains s'affichaient « Joueur » suivi d'un numéro.
+
+# 0.12.1 | 28/12/2026 | Tous tes amis
+! L'onglet Amis s'arrêtait aux 200 premiers.
+
+# 0.12.0 | 28/12/2026 | Appliquer sans attendre
++ « Appliquer maintenant » relance un compte dans le même jeu avec la nouvelle limite de FPS. L'app demande toujours avant.
+~ Un compte lancé dans un serveur privé y retourne.
+
+# 0.11.0 | 28/12/2026 | La limite de FPS que tu veux
++ De 1 à 2000 FPS, à la jauge ou en tapant le nombre exact.
+
+# 0.10.0 | 28/12/2026 | Au-delà de 240 FPS
++ « Sans limite » : Roblox peut monter jusqu'à environ 1000 FPS.
+
+# 0.9.0 | 28/12/2026 | Tes amis te font signe
++ Une cloche sur tes amis favoris : une bulle te prévient quand ils entrent en jeu, avec un bouton pour les rejoindre.
+
+# 0.8.0 | 25/12/2026 | L'onglet Amis
++ Tes amis en grille, avec leur statut et leur jeu. Recherche par nom ou par jeu, et favoris en haut.
++ Clique sur un ami pour voir ses serveurs privés, tous jeux confondus.
+
+# 0.7.0 | 25/12/2026 | Chercher plus vite
++ Recherche dans les serveurs privés d'un jeu.
++ Les amis en jeu, depuis l'onglet Comptes.
+! La touche Entrée ne validait pas un lien collé.
+
+# 0.6.0 | 23/12/2026 | Copier un lien
++ Copie le lien d'un serveur privé ajouté par lien.
+
+# 0.5.0 | 23/12/2026 | L'onglet Jeux refait
++ Cherche un jeu par son nom. La case vide montre les plus joués.
++ Groupes et favoris.
+~ Les serveurs privés sont rangés sous leur jeu.
+
+# 0.4.1 | 22/12/2026 | Lancements débloqués
+! Après avoir fermé Roblox, un lancement pouvait rester bloqué deux minutes.
+~ Un compte en cours d'ouverture peut être annulé.
+
+# 0.4.0 | 22/12/2026 | Range tes comptes
++ Déplace un compte à la souris, même d'un groupe à l'autre.
+
+# 0.3.0 | 22/12/2026 | Rejoindre un joueur
++ Rejoins quelqu'un par son pseudo ou le lien de son profil.
+
+# 0.2.0 | 22/12/2026 | Première version publique
++ Comptes, groupes et notes, import depuis Roblox Account Manager, lancement de plusieurs comptes.
++ Jeux, serveurs privés, amis en jeu, et l'anti-AFK réglé pour chaque compte.

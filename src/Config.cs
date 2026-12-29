@@ -20,6 +20,8 @@ namespace RobloxHub
         public bool Mute;
         public int Remind = 60;
         public DateTime RemindAt = DateTime.MinValue;
+        // Limite de FPS de ce compte. 0 : celle de Réglages. -1 : sans limite.
+        public int Fps;
     }
 
     class Profile
@@ -38,10 +40,15 @@ namespace RobloxHub
         // FullClose : quand la fenêtre d'un compte lancé d'ici est fermée, fermer aussi la copie cachée que Roblox laisse derrière.
         public bool Multi, FullClose = true; public int LaunchDelay = 8;
         // PalAlert : prévenir quand un ami favori dont la cloche est allumée entre en jeu.
-        public bool PalAlert = true;
+        // PalQuiet : pas de bulle ni de son pendant qu'un Roblox est au premier plan, seulement le journal.
+        public bool PalAlert = true, PalQuiet;
         // Limite de FPS de Roblox. CapMode : 0 on n'y touche pas, 1 celle choisie (Cap), 2 sans limite.
         // CapBefore : la limite d'avant, à remettre quand on repasse à 0. CapWrote : la dernière écrite par l'app.
         public const int NoValue = int.MinValue, MaxCap = 2000; public int CapMode, Cap = 240, CapBefore = NoValue, CapWrote = NoValue;
+        // Force des sons de l'app (0 à 100), son des rappels et déconnexions, son des amis : numéros dans Audio.Sounds.
+        public int Volume = 70, Sound, PalSound;
+        // La dernière version dont les nouveautés ont été montrées. Vide : une version d'avant cette page.
+        public string Seen = "";
         // Compte utilisé par l'onglet Jeux.
         public string JoinWith = "";
         public int Theme, AutoSleep, Key = 0x7E, OverlayX = int.MinValue, OverlayY = int.MinValue;
@@ -74,6 +81,9 @@ namespace RobloxHub
                 Slots.Add(new Slot { Name = Names[Slots.Count % Names.Length], Color = Slots.Count % 8 });
             return Slots[i];
         }
+
+        // Les réglages d'un compte, qu'il soit ouvert ou non. null : il n'en a pas encore.
+        public Slot Of(string account) { return Slots.Find(s => s.Account == account); }
 
         public static string Clean(string s, int max)
         {
@@ -118,7 +128,7 @@ namespace RobloxHub
         public static Cfg Load()
         {
             var c = new Cfg(); Inherit();
-            if (!File.Exists(FilePath)) return c;
+            if (!File.Exists(FilePath)) { c.Seen = Updater.Name(Updater.Mine); return c; } // toute première fois : rien de neuf à montrer
             var d = Read(FilePath);
             if (d != null && d.Count == 0) d = Read(FilePath + ".bak") ?? d; // vidé par une coupure de courant
             if (d == null) { c.Unread = true; return c; }
@@ -141,7 +151,7 @@ namespace RobloxHub
 
             if (d.ContainsKey("limited")) c.Limited.AddRange(d["limited"].Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries));
 
-            c.JoinWith = S("joinwith", ""); c.Multi = B("multi", false); c.FullClose = B("fullclose", true); c.PalAlert = B("palalert", true); c.CapMode = Clamp(I("capmode", B("nocap", false) ? 2 : 0), 0, 2); c.Cap = Clamp(I("cap", 240), 1, MaxCap); c.CapBefore = I("capbefore", NoValue); c.CapWrote = I("capwrote", NoValue); c.LaunchDelay = Clamp(I("launchdelay", 8), 3, 60);
+            c.Volume = Clamp(I("volume", 70), 0, 100); c.Sound = Clamp(I("sound", 0), 0, Audio.Sounds.Length - 1); c.PalSound = Clamp(I("palsound", 0), 0, Audio.Sounds.Length - 1); c.Seen = S("seen", ""); c.JoinWith = S("joinwith", ""); c.Multi = B("multi", false); c.FullClose = B("fullclose", true); c.PalAlert = B("palalert", true); c.PalQuiet = B("palquiet", false); c.CapMode = Clamp(I("capmode", B("nocap", false) ? 2 : 0), 0, 2); c.Cap = Clamp(I("cap", 240), 1, MaxCap); c.CapBefore = I("capbefore", NoValue); c.CapWrote = I("capwrote", NoValue); c.LaunchDelay = Clamp(I("launchdelay", 8), 3, 60);
             for (int i = 0; i < 500 && d.ContainsKey("s" + i + ".name"); i++)
             {
                 string k = "s" + i + ".";
@@ -149,7 +159,7 @@ namespace RobloxHub
                 {
                     Name = S(k + "name", "Instance"), Auto = B(k + "auto", Array.IndexOf(Names, d[k + "name"]) >= 0), Account = S(k + "account", ""), Color = Clamp(I(k + "color", i % 8), 0, 7), Enabled = B(k + "on", true),
                     Interval = T(k + "min"), Mode = Clamp(I(k + "mode", 0), 0, 2),
-                    Mute = B(k + "mute", false), Remind = Clamp(I(k + "remind", 60), 1, MaxRemind),
+                    Mute = B(k + "mute", false), Remind = Clamp(I(k + "remind", 60), 1, MaxRemind), Fps = Clamp(I(k + "fps", 0), -1, MaxCap),
                     RemindAt = d.ContainsKey(k + "remindat") && long.TryParse(d[k + "remindat"], out n) && n > 0 && n < 9999999999 ? Epoch.AddSeconds(n) : DateTime.MinValue
                 });
             }
@@ -174,14 +184,14 @@ namespace RobloxHub
             Action<string, object> W = (k, v) => b.Append(k).Append('=').Append(v is bool ? ((bool)v ? "1" : "0") : Convert.ToString(v, CultureInfo.InvariantCulture)).Append('\n');
             W("reset", ResetOnFocus); W("smart", Smart); W("solo", SoloSound); W("awake", KeepAwake); W("overlay", Overlay); W("hotkeys", HotKeys);
             W("remindopen", RemindOpen); W("remindsound", RemindSound); W("alertlost", AlertLost); W("trim", TrimRam); W("effects", Effects); W("evermuted", EverMuted); W("stale", Stale);
-            W("joinwith", JoinWith); W("multi", Multi); W("fullclose", FullClose); W("palalert", PalAlert); W("capmode", CapMode); W("cap", Cap); W("capbefore", CapBefore); W("capwrote", CapWrote); W("launchdelay", LaunchDelay); W("theme", Theme); foreach (var kv in Accounts) W("account." + kv.Key, kv.Value);
+            W("volume", Volume); W("sound", Sound); W("palsound", PalSound); W("seen", Seen); W("joinwith", JoinWith); W("multi", Multi); W("fullclose", FullClose); W("palalert", PalAlert); W("palquiet", PalQuiet); W("capmode", CapMode); W("cap", Cap); W("capbefore", CapBefore); W("capwrote", CapWrote); W("launchdelay", LaunchDelay); W("theme", Theme); foreach (var kv in Accounts) W("account." + kv.Key, kv.Value);
             W("autosleep", AutoSleep); W("key", Key); W("ox", OverlayX); W("oy", OverlayY); W("flashes", TotalFlashes); W("afk", TotalAfk);
             if (Limited.Count > 0) W("limited", string.Join(";", Limited));
             for (int i = 0; i < Slots.Count; i++)
             {
                 var s = Slots[i]; string k = "s" + i + ".";
                 W(k + "name", s.Name); W(k + "auto", s.Auto); if (s.Account != "") W(k + "account", s.Account); W(k + "color", s.Color); W(k + "on", s.Enabled); W(k + "min", Duration.Wire(s.Interval));
-                W(k + "mode", s.Mode); W(k + "mute", s.Mute); W(k + "remind", s.Remind);
+                W(k + "mode", s.Mode); W(k + "mute", s.Mute); W(k + "remind", s.Remind); if (s.Fps != 0) W(k + "fps", s.Fps);
                 if (s.RemindAt != DateTime.MinValue) W(k + "remindat", (long)(s.RemindAt - Epoch).TotalSeconds);
             }
             for (int i = 0; i < Profiles.Count; i++)

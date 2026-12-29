@@ -58,6 +58,8 @@ namespace RobloxHub
     {
         public static readonly DependencyProperty SourceProperty = DependencyProperty.Register("Source", typeof(long), typeof(ThumbView), new PropertyMetadata(0L, (d, e) => ((ThumbView)d).Rebind()));
         public long Source { get { return (long)GetValue(SourceProperty); } set { SetValue(SourceProperty, value); } }
+        // Blind : un panneau de la fenêtre passe devant, aucune miniature ne doit se dessiner.
+        public static bool Blind;
         IntPtr thumb; Native.RECT last; bool shown; DateTime until;
 
         public ThumbView()
@@ -87,7 +89,7 @@ namespace RobloxHub
         {
             if (thumb == IntPtr.Zero) return;
             var w = Window.GetWindow(this); var src = PresentationSource.FromVisual(this);
-            if (w == null || src == null || !IsVisible || w.WindowState == WindowState.Minimized || RenderSize.Width < 4) { Hide(); return; }
+            if (w == null || src == null || Blind || !IsVisible || w.WindowState == WindowState.Minimized || RenderSize.Width < 4) { Hide(); return; }
             Rect r;
             try { r = TransformToAncestor((Visual)src.RootVisual).TransformBounds(new Rect(RenderSize)); } catch (InvalidOperationException) { Hide(); return; }
             Native.SIZE q; if (Native.DwmQueryThumbnailSourceSize(thumb, out q) != 0 || q.W < 1 || q.H < 1) { Hide(); return; }
@@ -159,7 +161,20 @@ namespace RobloxHub
         public string Status { get { return Get("Status", ""); } }
         // Voyant à côté du statut : vert protégée, jaune à surveiller, rouge en échec, gris inactive.
         public Brush Light { get { return Get<Brush>("Light", Brushes.Gray); } }
-        public string ThumbNote { get { return "Image indisponible"; } }
+        public string ThumbNote { get { return Get("ThumbNote", ""); } }
+        // Le compte à qui est cette fenêtre. null : inconnu, ou une fenêtre ajoutée à la main.
+        public AccVm Acc { get; private set; } bool mine;
+        public bool Picked { get { return Acc != null ? Acc.Picked : mine; } set { if (Acc != null) Acc.Picked = value; else if (mine != value) { mine = value; Mirror(); Ui.Count(); } } }
+        bool told; public void Mirror() { bool p = Picked; if (p == told) return; told = p; if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs("Picked")); }
+        public string Letter { get { return Get("Letter", ""); } }
+        public Brush Face { get { return Get<Brush>("Face", Brushes.Transparent); } }
+        public Brush Picture { get { return Get<Brush>("Picture", Brushes.Transparent); } }
+        // Le jeu et depuis quand, ou ce qui ne va pas.
+        public string Line { get { return Get("Line", ""); } }
+        public string ClockTip { get { return Get("ClockTip", ""); } }
+        // Secondes avant le rappel, -1 s'il n'y en a pas.
+        public double Left { get { return Get("RemindLeft", -1.0); } }
+        string pictured = "";
         public bool Mute { get { return Get("Mute", false); } set { Edit("Mute", value, "mute", value ? 1 : 0); } }
         public string MuteText { get { return Get("MuteText", "Son"); } }
         public bool Manual { get { return Get("Manual", false); } }
@@ -173,7 +188,7 @@ namespace RobloxHub
         public bool RemindOn { get { return Get("RemindOn", false); } }
         public string RemindLabel { get { return Get("RemindLabel", ""); } }
         public string RemindButton { get { return Get("RemindButton", "Rappel"); } }
-        public double LastOk = -1;
+        public double LastOk = -1; DateTime tried;
 
         void Mode(int m)
         {
@@ -194,8 +209,9 @@ namespace RobloxHub
             Put("RemindButton", left >= 0 ? "Annuler" : "Lancer");
         }
 
-        public void Update(string[] q, bool paused)
+        public void Update(string[] q, bool paused, AccVm acc)
         {
+            Acc = acc;
             Func<int, double> D = i => double.Parse(q[i], CultureInfo.InvariantCulture);
             Func<int, bool> B = i => q[i] == "1";
             Put("Handle", long.Parse(q[2])); Sync("Name", q[3]); Sync("Shade", (int)D(4)); Put("Tint", Tints[Shade]);
@@ -209,6 +225,10 @@ namespace RobloxHub
             if (D(16) > 0) st += " · " + q[16] + (D(16) > 1 ? " actions" : " action");
             var c = Theme.P; Put("Light", Ui.Paint(B(18) || D(15) > 0 ? c.Alert : B(19) ? c.Warn : active ? c.On : c.Mute));
             Put("Status", st); Put("Manual", B(20)); Derive();
+            Put("ThumbNote", B(12) ? "En veille" : "Image indisponible"); Put("ClockTip", active ? "Prochaine touche anti-AFK dans " + Look.Clock(left) : st); Put("Letter", Name == "" ? "" : Name.Substring(0, 1).ToUpperInvariant()); Put("Face", acc == null ? Brushes.Transparent : acc.Face);
+            bool fine = active && D(15) == 0 && !B(19); string game = acc == null ? "" : acc.Game; Put("Line", !fine || game == "" ? st : game + (acc.Playing < 60 ? "" : " · " + Duration.Text(Math.Floor(acc.Playing / 60.0))));
+            string u = acc == null ? "" : acc.Universe; if (u != pictured) { pictured = u; v.Remove("Picture"); } if (u != "" && !v.ContainsKey("Picture") && (DateTime.UtcNow - tried).TotalSeconds > 5) { tried = DateTime.UtcNow; var b = Ui.Picture(Roblox.PicturePath(u), 500); if (b != null) Put("Picture", b); }
+            Mirror();
         }
     }
 
@@ -220,7 +240,7 @@ namespace RobloxHub
         public event PropertyChangedEventHandler PropertyChanged;
         readonly Dictionary<string, object> v = new Dictionary<string, object>();
         public readonly string Id; int faceVersion = -1;
-        public AccVm(string id) { Id = id; }
+        public AccVm(string id) { Id = id; Game = Universe = ""; Playing = -1; PropertyChanged += delegate { }; }
         T Get<T>(string k, T d) { object o; return v.TryGetValue(k, out o) ? (T)o : d; }
         bool Put(string k, object o) { object old; if (v.TryGetValue(k, out old) && Equals(old, o)) return false; v[k] = o; if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs(k)); return true; }
 
@@ -234,6 +254,16 @@ namespace RobloxHub
         public Brush Light { get { return Get<Brush>("Light", Brushes.Gray); } }
         public Brush Face { get { return Get<Brush>("Face", Brushes.Transparent); } }
         public string Action { get { return Get("Action", "Lancer"); } }
+        // Triangle pour lancer, croix pour annuler, flèches pour se reconnecter.
+        public string Glyph { get { return !Free ? "\uE711" : Expired ? "\uE72C" : "\uE768"; } }
+        // Sous le nom, seulement s'il y a quelque chose à dire.
+        public string Short { get { return Get("Short", ""); } }
+        public bool HasShort { get { return Short != ""; } }
+        public string Tip { get { return Get("Tip", ""); } }
+        // Réglages de ce compte, même fermé. Fps : 0 comme Réglages, -1 sans limite.
+        public bool On { get; private set; } public double Every { get; private set; } public int Mode { get; private set; } public bool Mute { get; private set; } public int Remind { get; private set; } public int Fps { get; private set; }
+        // Le jeu où il est, et depuis combien de secondes (-1 : inconnu).
+        public string Game { get; private set; } public string Universe { get; private set; } public long Playing { get; private set; }
         public bool Free { get { return Get("Free", true); } }
         public bool Live { get { return Get("Live", false); } }
         public bool Expired { get { return Get("Expired", false); } }
@@ -250,10 +280,12 @@ namespace RobloxHub
         {
             if (Put("Name", q[2])) Put("Letter", Letter); Put("Display", q[3] == q[2] ? "" : q[3]); if (Put("Note", q[5])) Put("HasNote", q[5] != "");
             var c = Theme.P; Put("Status", q[6]); Put("Light", Ui.Paint(q[7] == "on" ? c.On : q[7] == "warn" ? c.Warn : q[7] == "alert" ? c.Alert : c.Mute));
-            Stale = q.Length > 11 && q[11] == "1"; bool live = q[8] == "1", busy = q[9] == "1", expired = q[10] == "1"; Put("Live", live); Put("Expired", expired); Put("Free", !busy); Put("Action", busy ? "Annuler" : live ? "Voir" : expired ? "Reconnecter" : "Lancer");
+            Stale = q.Length > 11 && q[11] == "1"; bool live = q[8] == "1", busy = q[9] == "1", expired = q[10] == "1", hop = Put("Live", live); Put("Expired", expired); Put("Free", !busy); Put("Action", busy ? "Annuler" : live ? "Voir" : expired ? "Reconnecter" : "Lancer"); PropertyChanged(this, new PropertyChangedEventArgs("Glyph"));
+            Put("Short", live ? "" : busy || expired || q[7] == "alert" ? q[6] : ""); Put("HasShort", Short != ""); Put("Tip", Name + (Display != "" ? " (" + Display + ")" : "") + (Note != "" ? "\n" + Note : "") + "\n" + q[6]);
+            if (q.Length > 21) { Fps = int.Parse(q[12]); On = q[13] == "1"; Every = Duration.Unwire(q[14], 19); Mode = int.Parse(q[15]); Mute = q[16] == "1"; Remind = int.Parse(q[17]); Game = q[19]; Playing = long.Parse(q[20]); Universe = q[21]; }
             if (faces != faceVersion) { faceVersion = faces; if (!v.ContainsKey("Face")) Load(); }
-            if (still) return false; // un déplacement est en cours : on ne touche pas à l'ordre affiché
-            bool moved = Put("Order", order); return Put("Group", q[4] == "" ? "Sans groupe" : q[4]) || moved;
+            if (still) return hop; // un déplacement est en cours : on ne touche pas à l'ordre affiché
+            bool moved = Put("Order", order); return Put("Group", q[4] == "" ? "Sans groupe" : q[4]) || moved || hop;
         }
 
         void Load() { var b = Ui.Picture(Roblox.FacePath(Id), 80); if (b != null) Put("Face", b); }
@@ -285,7 +317,9 @@ namespace RobloxHub
         public bool Star { get { return Get("Star", false); } }
         public string StarText { get { return Star ? "★" : "☆"; } }
         public bool Bell { get { return Get("Bell", false); } }
-        public string BellTip { get { return Bell ? "Tu es prévenu quand il entre en jeu. Clique pour arrêter." : "Me prévenir quand il entre en jeu"; } }
+        // Les seuls jeux pour lesquels la cloche sonne. Vide : tous.
+        public readonly Dictionary<string, string> Only = new Dictionary<string, string>(); public string Universe = ""; string only = "";
+        public string BellTip { get { return Bell ? Only.Count > 0 ? "Tu es prévenu pour : " + string.Join(", ", Only.Values) + ". Clique pour changer." : "Tu es prévenu quand il entre en jeu. Clique pour choisir les jeux ou arrêter." : "Me prévenir quand il entre en jeu"; } }
         // 2 en jeu, 1 connecté, 0 hors ligne.
         public int State { get { return Get("State", 0); } }
         public int Rank { get { return Get("Rank", 3); } }
@@ -297,7 +331,7 @@ namespace RobloxHub
         public bool Update(string[] q)
         {
             int s = int.Parse(q[4]); bool star = q[7] == "1", join = q[5] == "1"; bool m = Put("Name", q[2]); if (m) Raise("Letter"); Put("Display", q[3]);
-            Put("Sub", s == 2 ? q[6] != "" ? q[6] : "En jeu" : s == 1 ? "En ligne" : "Hors ligne"); Put("CanJoin", join); if (Put("Star", star)) Raise("StarText"); if (Put("Bell", q[8] == "1")) Raise("BellTip");
+            Put("Sub", s == 2 ? q[6] != "" ? q[6] : "En jeu" : s == 1 ? "En ligne" : "Hors ligne"); Put("CanJoin", join); if (Put("Star", star)) Raise("StarText"); if (q.Length > 10) { Universe = q[9]; if (q[10] != only) { only = q[10]; Only.Clear(); foreach (string g in only.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries)) { int at = g.IndexOf('|'); if (at > 0) Only[g.Substring(0, at)] = g.Substring(at + 1); } Raise("BellTip"); } } if (Put("Bell", q[8] == "1")) Raise("BellTip");
             Put("Tip", (q[3] != "" && q[3] != q[2] ? q[3] + " (" + q[2] + ")" : q[2]) + "\n" + Sub + (s == 2 && !join ? "\nCache sa partie : impossible de le rejoindre" : "") + "\nClique pour voir ses serveurs privés");
             Put("Dot", s == 2 ? Ui.Paint(Theme.P.On) : s == 1 ? Ui.Paint(System.Drawing.Color.FromArgb(58, 150, 255)) : Ui.Paint(Theme.P.Mute)); if (!Has("Face")) Raise("Face");
             m |= Put("State", s) | Put("Rank", star ? 0 : 3 - s); return Put("Section", star ? "Favoris" : s == 2 ? "En jeu" : s == 1 ? "En ligne" : "Hors ligne") || m;
@@ -349,7 +383,7 @@ namespace RobloxHub
         public void Say(string s) { Put("Sub", s); var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }; t.Tick += delegate { t.Stop(); Put("Sub", sub); }; t.Start(); }
     }
 
-    static class Ui
+    static partial class Ui
     {
         static Window win; static IpcClient ipc; static Canvas sky;
         static readonly ObservableCollection<CardVm> cards = new ObservableCollection<CardVm>();
@@ -357,6 +391,7 @@ namespace RobloxHub
         static readonly List<Storyboard> loops = new List<Storyboard>();
         static bool syncing, paused, effects = true; static string profSig = ""; static DateTime sleepHeld, themeHeld; static bool handed;
         static readonly string[] flags = { "reset", "smart", "solo", "awake", "overlay", "hotkeys", "remindopen", "remindsound", "alertlost", "trim", "effects" };
+        static readonly int[] pages = { 1, 2, 3, 4, 5, 6 };
 
         static T F<T>(string n) where T : class { return win.FindName(n) as T; }
         static void Send(params object[] a) { ipc.Send(a); }
@@ -392,25 +427,25 @@ namespace RobloxHub
             F<Button>("Update").Click += delegate { Send("update"); };
             for (int i = 0; i < Theme.All.Length; i++) { int k = i; F<RadioButton>("th" + i).Checked += delegate { if (syncing) return; themeHeld = DateTime.UtcNow.AddMilliseconds(1200); Send("glob", "theme", k); Change(k); }; }
             F<Button>("Quit").Click += delegate { Send("quit"); };
-            F<Button>("AddWin").Click += delegate { PickWindow(); };
             F<Button>("ProfSave").Click += delegate
             {
                 string n = Cfg.Clean(F<TextBox>("ProfName").Text, 24); if (n == "") { F<TextBox>("ProfName").Focus(); return; }
                 PickCard(F<Button>("ProfSave"), c => { Send("profsave", c.Id, n); F<TextBox>("ProfName").Text = ""; });
             };
-            People(); Library();
-            for (int i = 0; i < 7; i++) { int k = i; F<RadioButton>("Nav" + i).Checked += delegate { Go(k); }; }
+            People(); Library(); Rubrics();
+            foreach (int i in pages) { int k = i; F<RadioButton>("Nav" + i).Checked += delegate { Go(k); }; }
             foreach (string f in flags) { string k = f; var c = F<CheckBox>(k); RoutedEventHandler h = delegate { if (syncing) return; Send("glob", k, c.IsChecked == true ? 1 : 0); if (k == "effects") { effects = c.IsChecked == true; Loops(true); } }; c.Checked += h; c.Unchecked += h; }
             var auto = F<CheckBox>("autostart"); RoutedEventHandler ha = delegate { if (!syncing) Send("glob", "autostart", auto.IsChecked == true ? 1 : 0); }; auto.Checked += ha; auto.Unchecked += ha;
             foreach (int k in new[] { 126, 32, 39 }) { int key = k; F<RadioButton>("k" + k).Checked += delegate { if (!syncing) Send("glob", "key", key); }; }
             F<Slider>("SleepSlider").ValueChanged += (s, e) => { SleepText((int)e.NewValue); if (syncing) return; sleepHeld = DateTime.UtcNow.AddMilliseconds(1200); Send("glob", "autosleep", (int)e.NewValue); };
             F<ItemsControl>("Cards").ItemsSource = cards;
             win.AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(Click));
-            F<ItemsControl>("Cards").AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) => { var t = e.OriginalSource as ThumbView; if (t != null) Send("preview", ((CardVm)t.DataContext).Id); }));
+            // Un clic choisit la tuile, un double-clic ouvre sa fenêtre.
+            F<ItemsControl>("Cards").AddHandler(UIElement.MouseLeftButtonDownEvent, new MouseButtonEventHandler((s, e) => { if (Up<ButtonBase>(e.OriginalSource, null) != null) return; var r = Up<Border>(e.OriginalSource, "tile"); if (r == null) return; var c = (CardVm)r.DataContext; if (e.ClickCount == 2) { Send("open", c.Id); if (!c.Picked) Pick(c.Acc, c); } else if (e.ClickCount == 1) Pick(c.Acc, c); }));
             win.PreviewKeyDown += (s, e) =>
             {
                 var t = Keyboard.FocusedElement as TextBox; if (t == null || (e.Key != Key.Enter && e.Key != Key.Escape)) return;
-                var b = t.GetBindingExpression(TextBox.TextProperty);
+                var b = t.GetBindingExpression(TextBox.TextProperty); if ((t.Tag as string) == "own") return;
                 if (b == null && !IsTime(t) && (e.Key == Key.Enter || t.Name == "NewGame" || t.Name == "FindServer" || t.Name == "FindPal")) return; // ces cases ont leur propre réaction
                 if (b != null && e.Key == Key.Escape) b.UpdateTarget(); else if (b != null && !IsTime(t)) b.UpdateSource();
                 Keyboard.ClearFocus(); e.Handled = true;
@@ -422,14 +457,9 @@ namespace RobloxHub
                 if (cur != null && cur != hit) Keyboard.ClearFocus();
                 if (hit != null && IsTime(hit) && !hit.IsKeyboardFocused) { Type(hit); e.Handled = true; }
             };
-            F<ItemsControl>("Cards").AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) =>
-            {
-                var g = Up<Grid>(e.OriginalSource, "clock"); if (g == null) return;
-                var t = Down(Up<ContentPresenter>(g, null)); if (t != null) Type(t);
-            }));
             win.AddHandler(Keyboard.LostKeyboardFocusEvent, new KeyboardFocusChangedEventHandler((s, e) => { var t = e.OriginalSource as TextBox; if (t != null && IsTime(t)) Commit(t); }));
             win.Closing += delegate { Keyboard.ClearFocus(); };
-            F<ScrollViewer>("Scroll").ScrollChanged += delegate { Follow(120); };
+            F<ScrollViewer>("PeopleScroll").ScrollChanged += delegate { Follow(120); };
         }
 
         // ------------------------------------------------------------ durées tapées à la main
@@ -460,26 +490,13 @@ namespace RobloxHub
             return null;
         }
 
-        static TextBox Down(DependencyObject o)
-        {
-            if (o == null) return null;
-            var t = o as TextBox; if (t != null && IsTime(t)) return t;
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) { t = Down(VisualTreeHelper.GetChild(o, i)); if (t != null) return t; }
-            return null;
-        }
-
         static void Click(object s, RoutedEventArgs e)
         {
             var b = e.OriginalSource as Button; if (b == null) return;
             var c = b.DataContext as CardVm; var p = b.DataContext as ProfileVm; string t = b.Tag as string;
-            if (c != null)
-                switch (t)
-                {
-                    case "color": c.NextColor(); break;
-                    case "mute": c.Mute = !c.Mute; break;
-                    case "remind": Send("remind", c.Id, c.RemindOn ? 0 : (int)c.Remind); break;
-                    case "preview": case "open": case "flash": case "remove": Send(t, c.Id); break;
-                }
+            if (c != null) { if (t == "more") { if (c.Acc != null) Person(b, c.Acc, t); else Tile(b, c); } }
+            else if (b.DataContext is TeamVm) Squad(b, (TeamVm)b.DataContext, t);
+            else if (b.DataContext is PastVm) Back(b, (PastVm)b.DataContext);
             else if (b.DataContext is FoundVm) { var f = (FoundVm)b.DataContext; if (t == "fadd") Send("gameadd", f.Place); else if (t == "fjoin") Join(b, f.Place, ""); }
             else if (b.DataContext is ServerVm) Server(b, (ServerVm)b.DataContext, t);
             else if (b.DataContext is PalVm) Pal(b, (PalVm)b.DataContext, t);
@@ -496,7 +513,7 @@ namespace RobloxHub
             string[] q = l.Split('\t');
             switch (q[0])
             {
-                case "S": case "I": case "P": case "A": case "G": case "N": batch.Add(q); break;
+                case "S": case "I": case "P": case "A": case "G": case "N": case "T": batch.Add(q); break;
                 case "E": Apply(); batch.Clear(); break;
                 case "C": pending.Clear(); break;
                 case "H": pending.Add(q[1]); break;
@@ -510,6 +527,9 @@ namespace RobloxHub
                 case "AS": case "AL": ring.Add(q); break;
                 case "AE": Ring(ring.ToArray()); ring.Clear(); break;
                 case "PS": case "PL": rows.Add(q); break;
+                case "VS": case "VL": trail.Add(q); break;
+                case "VE": Trails(trail.ToArray()); trail.Clear(); break;
+                case "W": if (q.Length > 1 && q[1] != ahead) { ahead = q[1].Replace('\u001f', '\n'); Chronicle(); } break;
                 case "PE": Rows(rows.ToArray()); rows.Clear(); break;
                 case "X": win.Close(); break;
             }
@@ -544,6 +564,7 @@ namespace RobloxHub
                         foreach (int k in new[] { 126, 32, 39 }) F<RadioButton>("k" + k).IsChecked = q[14] == k.ToString();
                         F<TextBlock>("St1").Text = q[15]; long a = long.Parse(q[16]); F<TextBlock>("St0").Text = a >= 3600 ? a / 3600 + " h " + (a % 3600 / 60).ToString("00") : a / 60 + " min";
                         F<Button>("Pause").Content = paused ? "Reprendre" : "Pause"; F<Button>("Pause").Style = (Style)win.FindResource(paused ? "Hot" : "Pill");
+                        if (q.Length > 27) { generalMode = int.Parse(q[26]); generalCap = int.Parse(q[27]); } if (q.Length > 28) F<CheckBox>("palquiet").IsChecked = q[28] == "1"; if (q.Length > 29) Greet(q[29]); if (q.Length > 32) Tuned(int.Parse(q[30]), int.Parse(q[31]), int.Parse(q[32]));
                         if (q.Length > 27 && DateTime.UtcNow > capHeld) { F<RadioButton>("cap" + q[26]).IsChecked = true; Caps(int.Parse(q[27]), true); }
                         if (q.Length > 25) F<CheckBox>("palalert").IsChecked = q[25] == "1";
                         if (q.Length > 24) F<CheckBox>("fullclose").IsChecked = q[24] == "1";
@@ -553,7 +574,7 @@ namespace RobloxHub
                     {
                         int id = int.Parse(q[1]); seen.Add(id); CardVm c = null; foreach (var x in cards) if (x.Id == id) c = x;
                         bool fresh = c == null; if (fresh) c = new CardVm(id, a => Send(a));
-                        c.Update(q, paused); if (fresh) cards.Add(c);
+                        AccVm own = null; if (q.Length > 22 && q[22] != "") foreach (var x in people) if (x.Id == q[22]) own = x; c.Update(q, paused, own); if (fresh) { cards.Add(c); Follow(600); }
                         if (c.LastOk >= 0 && (last < 0 || c.LastOk < last)) last = c.LastOk;
                     }
                     else if (q[0] == "P")
@@ -563,8 +584,8 @@ namespace RobloxHub
                     }
                 }
                 for (int i = cards.Count - 1; i >= 0; i--) if (!seen.Contains(cards[i].Id)) { cards.RemoveAt(i); Follow(600); }
-                F<FrameworkElement>("Empty").Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-                F<TextBlock>("Sub").Text = cards.Count == 0 ? "En attente de Roblox" : paused ? "En pause" : cards.Count == 1 ? "1 instance suivie" : cards.Count + " instances suivies";
+                Count();
+                F<TextBlock>("Sub").Text = cards.Count == 0 ? "En attente de Roblox" : paused ? "En pause" : cards.Count == 1 ? "1 compte suivi" : cards.Count + " comptes suivis";
                 F<TextBlock>("St2").Text = last < 0 ? "jamais" : last < 60 ? "à l'instant" : "il y a " + (int)(last / 60) + " min";
                 if (sig != profSig) { profSig = sig; F<ItemsControl>("Profiles").ItemsSource = profs; }
                 F<FrameworkElement>("NoProfile").Visibility = profs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -593,9 +614,10 @@ namespace RobloxHub
         static readonly List<string> again = new List<string>();
 
         // Les comptes ouverts avec l'ancienne limite. Toujours une confirmation : leur partie est quittée.
-        static void Apply(Button b)
+        static void Apply(Button b) { var who = new List<AccVm>(); foreach (var a in people) if (a.Stale) who.Add(a); Apply(b, who); }
+        static void Apply(Button b, List<AccVm> who)
         {
-            var who = new List<AccVm>(); foreach (var a in people) if (a.Stale) who.Add(a); if (who.Count == 0) return;
+            if (who.Count == 0) return;
             Action<List<AccVm>> go = l => { again.Clear(); foreach (var a in l) again.Add(a.Id); read = message; Send("relaunch", string.Join(",", again)); };
             var m = Menu(b); m.Items.Add(new MenuItem { Header = "Quitter sa partie, puis revenir dans le même jeu", IsEnabled = false }); foreach (var a in who) { var x = a; Item(m, "Relancer " + x.Name, () => go(new List<AccVm> { x })); }
             if (who.Count > 1) { Rule(m); Item(m, "Relancer les " + who.Count + " comptes", () => go(who)); } Item(m, "Annuler", () => { }); m.IsOpen = true;
@@ -613,7 +635,7 @@ namespace RobloxHub
         {
             var s = F<Slider>("CapSlider"); var t = F<TextBox>("CapBox"); bool was = syncing; syncing = true; if ((int)Math.Round(s.Value) != v) s.Value = v; syncing = was; if (!t.IsKeyboardFocused) t.Text = v.ToString();
             bool mine = F<RadioButton>("cap1").IsChecked == true, free = F<RadioButton>("cap2").IsChecked == true; F<FrameworkElement>("CapRow").Opacity = mine ? 1 : 0.5;
-            F<TextBlock>("CapNote").Text = (free ? "Roblox s'arrête de lui-même vers 1000. Le PC chauffe plus." : !mine ? "Le réglage du menu de Roblox, entre 60 et 240. L'app n'y touche pas." : v < 15 ? "Presque une image fixe : à garder pour un compte AFK." : v < 60 ? "Moins fluide, mais le PC travaille moins." : v > 1000 ? "Roblox s'arrête de lui-même vers 1000." : v > 240 ? "Plus que le menu de Roblox, qui s'arrête à 240. Le PC chauffe plus." : "Dans les limites du menu de Roblox.") + " " + (Waiting() ?? "Pour tous les comptes, au prochain lancement.");
+            F<TextBlock>("CapNote").Text = (free ? "Roblox s'arrête de lui-même vers 1000. Le PC chauffe plus." : !mine ? "Le réglage du menu de Roblox, entre 60 et 240. L'app n'y touche pas." : v < 15 ? "Presque une image fixe : à garder pour un compte AFK." : v < 60 ? "Moins fluide, mais le PC travaille moins." : v > 1000 ? "Roblox s'arrête de lui-même vers 1000." : v > 240 ? "Plus que le menu de Roblox, qui s'arrête à 240. Le PC chauffe plus." : "Dans les limites du menu de Roblox.") + " " + (Waiting() ?? "Pour tous les comptes sans limite à eux, au prochain lancement.");
         }
 
         static void SleepText(int m) { F<TextBlock>("SleepText").Text = m == 0 ? "Veille automatique : jamais" : "Veille automatique : après " + m + " min"; }
@@ -628,7 +650,7 @@ namespace RobloxHub
         {
             peopleView = CollectionViewSource.GetDefaultView(people); peopleView.GroupDescriptions.Add(new PropertyGroupDescription("Group"));
             peopleView.SortDescriptions.Add(new SortDescription("Group", ListSortDirection.Ascending)); peopleView.SortDescriptions.Add(new SortDescription("Order", ListSortDirection.Ascending));
-            peopleView.Filter = o => { string s = F<TextBox>("Search").Text.Trim(); var a = (AccVm)o; return s == "" || Has(a.Name, s) || Has(a.Display, s) || Has(a.Note, s) || Has(a.Group, s); };
+            peopleView.Filter = o => { string s = F<TextBox>("Search").Text.Trim(); var a = (AccVm)o; return !a.Live && Matches(a, s); };
             F<ItemsControl>("People").ItemsSource = peopleView;
             F<TextBox>("Search").TextChanged += delegate { F<TextBlock>("SearchHint").Visibility = F<TextBox>("Search").Text == "" ? Visibility.Visible : Visibility.Collapsed; peopleView.Refresh(); Count(); };
             F<TextBox>("Place").TextChanged += delegate { F<TextBlock>("PlaceHint").Visibility = F<TextBox>("Place").Text == "" ? Visibility.Visible : Visibility.Collapsed; read = message; Note(); Count(); };
@@ -636,12 +658,12 @@ namespace RobloxHub
             F<Button>("ImportRam").Click += delegate { Send("accimport"); };
             F<Button>("Games").Click += delegate { GameMenu(); }; F<Button>("Pals").Click += delegate { Pals(); };
             F<Button>("All").Click += delegate { bool on = Shown().Exists(a => !a.Picked); foreach (var a in Shown()) a.Picked = on; };
-            F<Button>("Go").Click += delegate { read = ""; if (waiting > 0) Send("launchstop"); else if (Picked().Count == 0) Send("openroblox", ""); else Start(Picked()); };
-            // Cliquer n'importe où sur la ligne choisit le compte, sauf sur ses boutons.
-            F<ItemsControl>("People").AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) => { if (justDragged || Up<ButtonBase>(e.OriginalSource, null) != null) return; var r = Up<Border>(e.OriginalSource, "row"); if (r != null) { var a = (AccVm)r.DataContext; a.Picked = !a.Picked; } }));
+            F<Button>("Go").Click += delegate { Launch(); }; F<Button>("Add").Click += delegate { Adding(); }; F<Button>("NewTeam").Click += delegate { NewTeam(); }; DeckSetup();
+            // Cliquer sur un visage le choisit, sauf sur ses boutons.
+            F<ItemsControl>("People").AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) => { if (justDragged || Up<ButtonBase>(e.OriginalSource, null) != null) return; var r = Up<Border>(e.OriginalSource, "row"); if (r != null) { Pick((AccVm)r.DataContext, null); } }));
             Dragging();
             Capping();
-            foreach (string n in new[] { "palalert" }) { string k = n; var x = F<CheckBox>(k); RoutedEventHandler h = delegate { if (!syncing) Send("glob", k, x.IsChecked == true ? 1 : 0); }; x.Checked += h; x.Unchecked += h; }
+            foreach (string n in new[] { "palalert", "palquiet" }) { string k = n; var x = F<CheckBox>(k); RoutedEventHandler h = delegate { if (!syncing) Send("glob", k, x.IsChecked == true ? 1 : 0); }; x.Checked += h; x.Unchecked += h; }
             var full = F<CheckBox>("fullclose"); RoutedEventHandler hf = delegate { if (!syncing) Send("glob", "fullclose", full.IsChecked == true ? 1 : 0); }; full.Checked += hf; full.Unchecked += hf;
             F<CheckBox>("multi").Checked += Multi; F<CheckBox>("multi").Unchecked += Multi;
             F<Slider>("DelaySlider").ValueChanged += (s, e) => { DelayText((int)e.NewValue); if (syncing) return; delayHeld = DateTime.UtcNow.AddMilliseconds(1200); Send("glob", "launchdelay", (int)e.NewValue); };
@@ -658,9 +680,9 @@ namespace RobloxHub
             list.PreviewMouseMove += (s, e) =>
             {
                 if (e.LeftButton != MouseButtonState.Pressed) { grabbed = null; return; }
-                if (held != null) { DragTo(e.GetPosition(F<ScrollViewer>("PeopleScroll")).Y); return; }
+                if (held != null) { DragTo(e.GetPosition(F<ScrollViewer>("PeopleScroll"))); return; }
                 var p = e.GetPosition(list); if (grabbed == null || Math.Abs(p.Y - grabAt.Y) + Math.Abs(p.X - grabAt.X) < 8) return;
-                DragStart(grabbed); list.CaptureMouse(); list.Cursor = Cursors.SizeNS; tick.Start();
+                DragStart(grabbed); list.CaptureMouse(); list.Cursor = Cursors.SizeAll; tick.Start();
             };
             list.PreviewMouseLeftButtonUp += delegate { grabbed = null; if (held != null) { DragEnd(true); list.ReleaseMouseCapture(); } };
             list.LostMouseCapture += delegate { tick.Stop(); list.ClearValue(FrameworkElement.CursorProperty); if (held != null) DragEnd(false); };
@@ -669,21 +691,20 @@ namespace RobloxHub
             tick.Tick += delegate
             {
                 var v = F<ScrollViewer>("PeopleScroll"); if (held == null) { tick.Stop(); return; }
-                double y = Mouse.GetPosition(v).Y, step = y < 36 ? -10 : y > v.ViewportHeight - 36 ? 10 : 0; if (step == 0) return;
-                v.ScrollToVerticalOffset(v.VerticalOffset + step); v.UpdateLayout(); DragTo(y);
+                var at = Mouse.GetPosition(v); double y = at.Y, step = y < 36 ? -10 : y > v.ViewportHeight - 36 ? 10 : 0; if (step == 0) return;
+                v.ScrollToVerticalOffset(v.VerticalOffset + step); v.UpdateLayout(); DragTo(at);
             };
         }
 
         static void DragStart(AccVm a) { held = a; drop = null; a.Held = true; }
 
-        // y : hauteur du pointeur dans la zone visible de la liste.
-        static void DragTo(double y)
+        // p : le pointeur dans la zone visible. Le visage se pose avant ou après le plus proche de la même ligne.
+        static void DragTo(Point p)
         {
             if (held == null) return;
-            var v = F<ScrollViewer>("PeopleScroll"); var rows = new List<Tuple<AccVm, double, double>>(); Rows(F<ItemsControl>("People"), v, rows); rows.RemoveAll(r => r.Item1 == held); if (rows.Count == 0) return;
-            int k = rows.FindIndex(r => y < (r.Item2 + r.Item3) / 2); bool before = k >= 0; if (!before) k = rows.Count - 1;
-            // Au-dessus du titre d'un groupe, c'est encore la fin du groupe précédent.
-            if (before && k > 0 && rows[k - 1].Item1.Group != rows[k].Item1.Group && y < rows[k].Item2 - 22) { k--; before = false; }
+            var v = F<ScrollViewer>("PeopleScroll"); var rows = new List<Tuple<AccVm, Rect>>(); Rows(F<ItemsControl>("People"), v, rows); rows.RemoveAll(r => r.Item1 == held); if (rows.Count == 0) return;
+            int k = -1; double best = double.MaxValue; for (int i = 0; i < rows.Count; i++) { var r = rows[i].Item2; double dy = p.Y < r.Top ? r.Top - p.Y : p.Y > r.Bottom ? p.Y - r.Bottom : 0, dx = Math.Abs(p.X - (r.Left + r.Right) / 2), d = dy * 1000 + dx; if (d < best) { best = d; k = i; } }
+            bool before = p.X < (rows[k].Item2.Left + rows[k].Item2.Right) / 2;
             var near = rows[k].Item1; string group = near.Group;
             var order = new List<AccVm>(people); order.Sort((a, b) => a.Order.CompareTo(b.Order)); var was = new List<AccVm>(order); order.Remove(held); order.Insert(order.IndexOf(near) + (before ? 0 : 1), held);
             drop = new[] { near.Id, before ? "1" : "0", group };
@@ -699,10 +720,12 @@ namespace RobloxHub
             if (keep && drop != null) { orderHeld = DateTime.UtcNow.AddMilliseconds(800); Send("accmove", a.Id, drop[0], drop[1], drop[2] == "Sans groupe" ? "" : drop[2]); }
         }
 
-        // Les lignes affichées, de haut en bas : compte, haut, bas.
-        static void Rows(DependencyObject o, Visual to, List<Tuple<AccVm, double, double>> into)
+        static bool Matches(AccVm a, string s) { return s == "" || Has(a.Name, s) || Has(a.Display, s) || Has(a.Note, s) || Has(a.Group, s); }
+
+        // Les visages affichés, dans l'ordre.
+        static void Rows(DependencyObject o, Visual to, List<Tuple<AccVm, Rect>> into)
         {
-            var b = o as Border; if (b != null && (b.Tag as string) == "row" && b.DataContext is AccVm) { double y = b.TransformToAncestor(to).Transform(new Point()).Y; into.Add(Tuple.Create((AccVm)b.DataContext, y, y + b.ActualHeight)); return; }
+            var b = o as Border; if (b != null && (b.Tag as string) == "row" && b.DataContext is AccVm) { into.Add(Tuple.Create((AccVm)b.DataContext, b.TransformToAncestor(to).TransformBounds(new Rect(b.RenderSize)))); return; }
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) Rows(VisualTreeHelper.GetChild(o, i), to, into);
         }
 
@@ -710,22 +733,13 @@ namespace RobloxHub
         static void DelayText(int s) { F<TextBlock>("DelayText").Text = "Entre deux lancements : " + s + " s"; }
         // Sans tenir compte des majuscules ni des accents.
         static bool Has(string a, string b) { return CultureInfo.CurrentCulture.CompareInfo.IndexOf(a, b, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0; }
-        static List<AccVm> Shown() { var l = new List<AccVm>(); foreach (AccVm a in peopleView) l.Add(a); return l; }
+        static List<AccVm> Shown() { string s = F<TextBox>("Search").Text.Trim(); var l = new List<AccVm>(); foreach (var a in people) if (Matches(a, s)) l.Add(a); return l; }
         // Seuls les comptes visibles comptent : une recherche ne doit pas lancer un compte caché.
         static List<AccVm> Picked() { return Shown().FindAll(a => a.Picked); }
-        static void Start(List<AccVm> who) { Send("launch", string.Join(",", who.ConvertAll(a => a.Id)), F<TextBox>("Place").Text.Trim().Replace("\t", " ")); foreach (var a in who) a.Picked = false; }
+        static void Start(List<AccVm> who) { Send("launch", string.Join(",", who.ConvertAll(a => a.Id)), F<TextBox>("Place").Text.Trim().Replace("\t", " ")); }
 
         // Le dernier message, jusqu'à ce que la case change : il ne parle alors plus de ce qui est écrit.
         static void Note() { var m = F<TextBlock>("Message"); string s = message == read ? "" : message; m.Text = s; m.Visibility = s == "" ? Visibility.Collapsed : Visibility.Visible; }
-
-        public static void Count()
-        {
-            if (peopleView == null) return;
-            int n = Picked().Count, all = Shown().Count; var g = F<Button>("Go");
-            string verb = F<TextBox>("Place").Text.Trim() == "" ? "Ouvrir Roblox" : "Lancer";
-            g.Content = waiting > 0 ? "Arrêter la file" : n < 2 ? verb : verb + " (" + n + ")"; g.IsEnabled = waiting > 0 || n > 0 || F<TextBox>("Place").Text.Trim() == "";
-            F<Button>("All").Content = all > 0 && n == all ? "Ne rien choisir" : "Tout choisir"; F<Button>("All").IsEnabled = all > 0; F<Button>("Pals").IsEnabled = people.Count > 0;
-        }
 
         static void Roster()
         {
@@ -742,22 +756,22 @@ namespace RobloxHub
             }
             for (int i = people.Count - 1; i >= 0; i--) if (!seen.Contains(people[i].Id)) people.RemoveAt(i);
             if (regroup) peopleView.Refresh();
-            Shelf(faces);
+            var teams = new List<string[]>(); foreach (var q in batch) if (q[0] == "T") teams.Add(q); Squads(teams); Shelf(faces);
             if (message != read) read = ""; Note();
-            F<FrameworkElement>("NoAccount").Visibility = people.Count == 0 ? Visibility.Visible : Visibility.Collapsed; Count();
+            F<FrameworkElement>("NoAccount").Visibility = people.Count == 0 && cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed; Count();
         }
 
-        static void Person(Button b, AccVm a, string what)
+        static void Person(UIElement b, AccVm a, string what)
         {
             if (what == "acc") { if (!a.Free) Send("acccancel", a.Id); else if (a.Live) Send("accshow", a.Id); else if (a.Expired) Send("acclogin"); else Start(new List<AccVm> { a }); return; }
             if (what != "more") return;
-            var m = Menu(b);
+            var m = Menu(b); var tile = CardOf(a); if (tile != null) { Window(m, b, tile); Rule(m); }
             if (!a.Live && !a.Expired) Item(m, "Ouvrir juste Roblox", () => Send("openroblox", a.Id)); if (!a.Expired) Item(m, "Voir ses amis", () => Visit(a));
             Item(m, a.Group == "Sans groupe" ? "Mettre dans un groupe…" : "Changer de groupe…", () => Ask(b, "Groupe de " + a.Name + " (vide : aucun)", a.Group == "Sans groupe" ? "" : a.Group, 30, s => Send("accset", a.Id, "group", s)));
             Item(m, a.Note == "" ? "Ajouter une note…" : "Modifier la note…", () => Ask(b, "Note pour " + a.Name, a.Note, 200, s => Send("accset", a.Id, "note", s)));
             Item(m, "Renouveler la session…", () => Send("acclogin"));
             Item(m, "Retirer de la liste…", () => { var c = Menu(b); Item(c, "Oui, retirer " + a.Name, () => Send("accdel", a.Id)); Item(c, "Annuler", () => { }); c.IsOpen = true; });
-            m.IsOpen = true;
+            if (a.Live) { Rule(m); Leave(m, b, new List<AccVm> { a }); } m.IsOpen = true;
         }
 
         // Trait entre deux parties d'un menu. Un Separator ne marche pas ici : le style des lignes ne lui convient pas.
@@ -952,7 +966,16 @@ namespace RobloxHub
 
         static void Pal(Button b, PalVm p, string what)
         {
-            if (what == "pstar") Send("palstar", circleFor, p.Id); else if (what == "pbell") { read = ""; Send("palbell", circleFor, p.Id); } else if (what == "pjoin") { read = ""; Join(b, "", p.Id); } else if (what == "pal") Sheet("@" + p.Id, p.Name, "Ses serveurs privés, tous jeux confondus", p);
+            if (what == "pstar") Send("palstar", circleFor, p.Id); else if (what == "pbell") { read = ""; if (p.Bell) Bells(b, p); else Send("palbell", circleFor, p.Id); } else if (what == "pjoin") { read = ""; Join(b, "", p.Id); } else if (what == "pal") Sheet("@" + p.Id, p.Name, "Ses serveurs privés, tous jeux confondus", p);
+        }
+
+        // Pour quels jeux la cloche sonne : tous, ou ceux cochés ici. Proposés : ceux déjà choisis, celui où il est, puis ceux de l'onglet Jeux.
+        static void Bells(UIElement b, PalVm p)
+        {
+            var m = Menu(b); m.Items.Add(new MenuItem { Header = "Me prévenir quand " + p.Name + " joue à", IsEnabled = false }); Item(m, (p.Only.Count == 0 ? "✓  " : "") + "N'importe quel jeu", () => Send("bellall", circleFor, p.Id));
+            var had = new HashSet<string>(); Action<string, string> add = (u, n) => { if (u == "" || n == "" || !had.Add(u)) return; Item(m, (p.Only.ContainsKey(u) ? "✓  " : "") + n, () => Send("bellgame", circleFor, p.Id, u, n)); };
+            foreach (var g in p.Only) add(g.Key, g.Value); if (p.State == 2) add(p.Universe, p.Sub); foreach (GameVm g in titlesView) add(g.Universe, g.Title);
+            if (p.Only.Count > 0) m.Items.Add(new MenuItem { Header = "S'il cache son jeu, tu ne seras pas prévenu", IsEnabled = false }); Rule(m); Item(m, "Ne plus me prévenir", () => Send("palbell", circleFor, p.Id)); m.IsOpen = true;
         }
 
         // ------------------------------------------------------------ volet des serveurs privés
@@ -1075,13 +1098,13 @@ namespace RobloxHub
         {
             var m = Menu(at);
             foreach (var c in cards) { var x = c; var i = new MenuItem { Header = new TextBlock { Text = c.Name } }; i.Click += delegate { pick(x); }; m.Items.Add(i); }
-            if (cards.Count == 0) m.Items.Add(new MenuItem { Header = "Aucune instance ouverte", IsEnabled = false });
+            if (cards.Count == 0) m.Items.Add(new MenuItem { Header = "Aucun compte ouvert", IsEnabled = false });
             m.IsOpen = true;
         }
 
-        static void PickWindow()
+        static void PickWindow(UIElement at)
         {
-            var m = Menu(F<Button>("AddWin")); var me = new WindowInteropHelper(win).Handle; var shell = Native.GetShellWindow();
+            var m = Menu(at); var me = new WindowInteropHelper(win).Handle; var shell = Native.GetShellWindow();
             uint own = (uint)System.Diagnostics.Process.GetCurrentProcess().Id;
             Native.EnumWindows((h, l) =>
             {
@@ -1093,7 +1116,7 @@ namespace RobloxHub
                 var i = new MenuItem { Header = new TextBlock { Text = (t.Length > 60 ? t.Substring(0, 57) + "…" : t) + "   (" + exe + ")" } };
                 i.Click += delegate { Send("add", h.ToInt64()); }; m.Items.Add(i); return true;
             }, IntPtr.Zero);
-            m.Placement = PlacementMode.Top; m.IsOpen = true;
+            m.IsOpen = true;
         }
 
         // ------------------------------------------------------------ thème
@@ -1124,7 +1147,7 @@ namespace RobloxHub
         // La lune et les anneaux se dessinent eux-mêmes : il faut le leur redemander.
         static void Redraw(DependencyObject o)
         {
-            if (o is MoonView || o is Ring) ((UIElement)o).InvalidateVisual();
+            if (o is MoonView || o is Ring || o is Dial) ((UIElement)o).InvalidateVisual();
             for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++) Redraw(VisualTreeHelper.GetChild(o, i));
         }
 
@@ -1133,7 +1156,7 @@ namespace RobloxHub
         static void Go(int k)
         {
             Shut();
-            for (int i = 0; i < 7; i++) F<FrameworkElement>("Page" + i).Visibility = i == k ? Visibility.Visible : Visibility.Collapsed;
+            foreach (int i in pages) F<FrameworkElement>("Page" + i).Visibility = i == k ? Visibility.Visible : Visibility.Collapsed;
             Fade(F<FrameworkElement>("Page" + k)); Follow(700); if (k == 6) { read = message; if (circleFor != Me() || (DateTime.UtcNow - circleAt).TotalSeconds > 15) Call(); else RingNote(); }
         }
 

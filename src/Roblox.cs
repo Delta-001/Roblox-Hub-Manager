@@ -242,12 +242,33 @@ namespace RobloxHub
                 foreach (object o in List(Json(r.Body), "userPresences"))
                 {
                     Friend f; if (!by.TryGetValue(T(o, "userId"), out f)) continue;
-                    string t = T(o, "userPresenceType"); f.State = t == "2" ? 2 : t == "1" || t == "3" ? 1 : 0; if (f.State != 2) continue; // 3 : dans Roblox Studio
-                    string place = T(o, "rootPlaceId"); if (place == "") place = T(o, "placeId"); if (place == "" || place == "0") continue;
-                    f.Place = place; f.Universe = T(o, "universeId"); f.Game = Cfg.Clean(T(o, "lastLocation"), 60);
+                    Fill(f, o);
                 }
             }
             return Answer.Ok;
+        }
+
+        static void Fill(Friend f, object o)
+        {
+            string t = T(o, "userPresenceType"); f.State = t == "2" ? 2 : t == "1" || t == "3" ? 1 : 0; if (f.State != 2) return; // 3 : dans Roblox Studio
+            string place = T(o, "rootPlaceId"); if (place == "") place = T(o, "placeId"); if (place == "" || place == "0") return;
+            f.Place = place; f.Universe = T(o, "universeId"); f.Game = Cfg.Clean(T(o, "lastLocation"), 60);
+        }
+
+        // L'adresse où Roblox annonce en direct les changements de statut des amis. Le site s'en sert, mais elle n'est pas documentée.
+        public static Uri Line { get { return new Uri(Url("realtime-signalr", "/userhub")); } }
+
+        // Lit un message de cette connexion. miss : amis dont le statut a changé sans que le message dise lequel.
+        public static List<Friend> News(string message, List<Friend> miss)
+        {
+            var l = new List<Friend>(); var m = Json(message); if (T(m, "type") != "1" || T(m, "target") != "notification") return l;
+            var a = List(m, "arguments"); if (a.Length < 2 || a[0] as string != "PresenceBulkNotifications") return l;
+            foreach (object o in Json(a[1] as string ?? "") as object[] ?? new object[0])
+            {
+                var d = o as Dictionary<string, object>; string id = T(o, "UserId"); if (d == null || !Regex.IsMatch(id, "^[1-9][0-9]{0,17}$")) continue;
+                object r; var f = new Friend { Id = id }; if (d.TryGetValue("PresenceReport", out r) && T(r, "userPresenceType") != "") { Fill(f, r); l.Add(f); } else miss.Add(f);
+            }
+            return l;
         }
 
         // Retrouve un joueur et vérifie que ce compte peut le rejoindre. null si tout va bien, sinon la raison.

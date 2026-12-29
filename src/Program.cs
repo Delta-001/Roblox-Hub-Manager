@@ -9,8 +9,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Roblox Hub Manager")]
 [assembly: AssemblyProduct("Roblox Hub Manager")]
-[assembly: AssemblyVersion("0.12.2.0")]
-[assembly: AssemblyFileVersion("0.12.2.0")]
+[assembly: AssemblyVersion("0.13.0.0")]
+[assembly: AssemblyFileVersion("0.13.0.0")]
 
 namespace RobloxHub
 {
@@ -101,7 +101,7 @@ namespace RobloxHub
             eng = new Engine(Cfg.Load(), Post); Theme.Set(eng.Cfg.Theme);
             if (paused) eng.SetPaused(true);
             hub = new Hub(eng, Post, Push, PickFile, s => { if (ipc != null) ipc.Broadcast(s); });
-            updater = new Updater(exe, Post, Push, () => Restart(true));
+            updater = new Updater(exe, Post, () => { Notes(); Push(); }, () => Restart(true));
             Recovery.Keep = () => (ui != null && !ui.HasExited ? "" : "--tray") + (eng.Paused ? " --pause" : "");
             Recovery.Before = () => { eng.Cfg.Save(); hub.Close(); };
             popup = new Popup(eng, (i, r) => preview.Open(i, r), ShowUi);
@@ -181,9 +181,12 @@ namespace RobloxHub
                 return d.ShowDialog() == DialogResult.OK ? d.FileName : null;
         }
 
+        // Ce que change la version proposée, sur une seule ligne.
+        void Notes() { if (ipc != null && updater != null && updater.Notes != "") ipc.Broadcast("W\t" + updater.Notes.Replace('\t', ' ').Replace("\r", "").Replace('\n', '\u001f') + "\n"); }
+
         void Join()
         {
-            Push();
+            Push(); Notes();
             ipc.Broadcast("C\n");
             foreach (string l in eng.History) ipc.Broadcast("H\t" + l + "\n");
             ipc.Broadcast("R\n");
@@ -229,7 +232,9 @@ namespace RobloxHub
         // Un ami favori vient d'entrer en jeu.
         void PalIn(string acc, Friend f)
         {
-            bool can = f.Place != ""; if (eng.Cfg.RemindSound) Audio.Chime(); long n; long.TryParse(f.Id, out n); int key = -1000 - (int)(n % 1000000000);
+            // En pleine partie : le journal suffit, l'alerte y est déjà écrite.
+            if (eng.Cfg.PalQuiet && eng.Items.Exists(i => i.FgSince >= 0)) return;
+            bool can = f.Place != ""; if (eng.Cfg.RemindSound) Audio.Chime(eng.Cfg.PalSound, eng.Cfg.Volume); long n; long.TryParse(f.Id, out n); int key = -1000 - (int)(n % 1000000000);
             string who = eng.NameOf(acc) ?? "";
             Toast.Show(key, f.Name + " est en jeu", (f.Game != "" ? f.Game : can ? "" : "Sa partie est cachée.") + (can ? "\nRejoindre avec " + who : ""), Look.On, 20, can ? new[] { "join", "no" } : new string[0], can ? new[] { "Rejoindre", "Ignorer" } : new string[0], a =>
             {
@@ -344,6 +349,12 @@ namespace RobloxHub
                 case "multi": c.Multi = on; hub.Multi(); break;
                 case "fullclose": c.FullClose = on; break;
                 case "palalert": c.PalAlert = on; break;
+                case "volume": c.Volume = Math.Max(0, Math.Min(100, value)); break;
+                case "sound": c.Sound = Math.Max(0, Math.Min(Audio.Sounds.Length - 1, value)); break;
+                case "palsound": c.PalSound = Math.Max(0, Math.Min(Audio.Sounds.Length - 1, value)); break;
+                case "listen": Audio.Chime(value == 1 ? c.PalSound : c.Sound, c.Volume); return;
+                case "seen": c.Seen = Updater.Name(Updater.Mine); break;
+                case "palquiet": c.PalQuiet = on; break;
                 case "capmode": hub.SetCapMode(value); break;
                 case "cap": hub.SetCap(value); break;
                 case "launchdelay": c.LaunchDelay = Math.Max(3, Math.Min(60, value)); break;

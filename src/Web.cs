@@ -10,7 +10,7 @@ using System.Threading;
 
 namespace RobloxHub
 {
-    // Les deux seuls accès à Internet de l'app : la mise à jour, sur clic, et le nom d'un compte Roblox inconnu du PC.
+    // Accès à Internet hors comptes : la mise à jour, sur clic, et le nom d'un compte Roblox inconnu du PC.
     static class Web
     {
         static HttpWebResponse Open(string url)
@@ -83,6 +83,9 @@ namespace RobloxHub
 
         readonly string exe; readonly Action<Action> post; readonly Action changed; readonly Action restart;
         string url, sha; Version next; bool busy;
+        // Les nouveautés écrites par la version proposée. Vide tant qu'il n'y en a pas.
+        public string Notes = "";
+        const string Raw = "https://raw.githubusercontent.com/Delta-001/Roblox-Hub-Manager/";
         public string State { get; private set; }
         // Vide : une opération est en cours, le bouton est grisé.
         public string Button { get { return busy ? "" : next != null ? "Installer la " + Name(next) : "Mettre à jour"; } }
@@ -115,7 +118,8 @@ namespace RobloxHub
             int at = t.IndexOf("\"" + Asset + "\"", StringComparison.Ordinal); string rest = at < 0 ? "" : t.Substring(at);
             var d = Regex.Match(rest, "\"digest\"\\s*:\\s*\"sha256:([0-9a-f]{64})\""); var u = Regex.Match(rest, "\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"");
             if (!d.Success || !u.Success || !u.Groups[1].Value.StartsWith(Files, StringComparison.Ordinal)) { Say("La version " + Name(v) + " existe, mais son fichier est introuvable.", false); return; }
-            post(() => { url = u.Groups[1].Value; sha = d.Groups[1].Value; next = v; busy = false; State = "La version " + Name(v) + " est disponible (tu as la " + Name(Mine) + ")."; changed(); });
+            string notes = ""; try { notes = Web.Text(Raw + tag.Groups[1].Value + "/src/Nouveautes.txt"); } catch (WebException) { } catch (IOException) { }
+            post(() => { Notes = notes; url = u.Groups[1].Value; sha = d.Groups[1].Value; next = v; busy = false; State = "La version " + Name(v) + " est disponible (tu as la " + Name(Mine) + ")."; changed(); });
         }
 
         void Install()

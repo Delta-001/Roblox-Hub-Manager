@@ -8,7 +8,9 @@ using System.Threading;
 
 namespace RobloxHub
 {
-    // Suit le journal local de Roblox pour repérer une déconnexion et le compte connecté. Lecture seule, hors de la boucle principale.
+    class Stay { public string Universe, Place; public DateTime At; }
+
+    // Suit le journal local de Roblox pour repérer une déconnexion, le compte connecté et le jeu rejoint. Lecture seule, hors de la boucle principale.
     class LogWatch
     {
         const string Reason = "setting replicator disconnect reason to ";
@@ -21,10 +23,12 @@ namespace RobloxHub
         string path;
         long pos;
         int tries, busy;
-        string news; volatile string account;
+        string news; volatile string account; volatile Stay stay;
 
         // Numéro du compte Roblox, null tant qu'il est inconnu.
         public string Account { get { return account; } }
+        // Le jeu où est ce Roblox, et depuis quand. null tant qu'il est inconnu.
+        public Stay Where { get { return stay; } }
 
         LogWatch(uint p, IntPtr h) { pid = p; handle = "windowHandle=0x" + h.ToInt64().ToString("x"); }
 
@@ -84,7 +88,7 @@ namespace RobloxHub
                     if (!Mine(s)) continue;
                     // La taille donnée par le dossier est périmée tant que Roblox garde le fichier ouvert : seul le flux dit vrai.
                     path = c.Value; pos = Math.Max(0, s.Length - Tail);
-                    Scan(s, 0, pos, x => { account = Player(x) ?? account; return false; });
+                    Scan(s, 0, pos, x => { account = Player(x) ?? account; stay = Place(x) ?? stay; return false; });
                     return;
                 }
         }
@@ -108,7 +112,7 @@ namespace RobloxHub
                     if (s.Length == pos) return null;
                     if (s.Length - pos > 2 * Tail) pos = s.Length - 2 * Tail;
                     string last = null;
-                    pos += Scan(s, pos, long.MaxValue, x => { last = Judge(x) ?? last; account = Player(x) ?? account; return false; });
+                    pos += Scan(s, pos, long.MaxValue, x => { last = Judge(x) ?? last; account = Player(x) ?? account; stay = Place(x) ?? stay; return false; });
                     return last;
                 }
             }
@@ -120,17 +124,29 @@ namespace RobloxHub
         }
 
         // Seule la ligne écrite par Roblox lui-même compte : un jeu peut écrire ce qu'il veut dans ses propres messages.
-        public static string Player(string text)
+        public static string Player(string text) { string id = null; Joins(text, l => { var m = System.Text.RegularExpressions.Regex.Match(l, "\\buserid:([0-9]{1,15})\\b"); if (m.Success) id = m.Groups[1].Value; }); return id; }
+
+        // Le dernier jeu rejoint, avec l'heure écrite en tête de ligne.
+        public static Stay Place(string text)
         {
-            string id = null;
+            Stay s = null;
+            Joins(text, l =>
+            {
+                var u = System.Text.RegularExpressions.Regex.Match(l, "\\buniverseid:([1-9][0-9]{0,17})\\b"); var p = System.Text.RegularExpressions.Regex.Match(l, "\\bplaceid:([1-9][0-9]{0,17})\\b"); if (!u.Success || !p.Success) return;
+                DateTime t; if (l.Length < 19 || !DateTime.TryParseExact(l.Substring(0, 19), "yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out t)) t = DateTime.UtcNow;
+                s = new Stay { Universe = u.Groups[1].Value, Place = p.Groups[1].Value, At = t };
+            });
+            return s;
+        }
+
+        static void Joins(string text, Action<string> line)
+        {
             for (int at = text.IndexOf(Join, StringComparison.Ordinal); at >= 0; at = text.IndexOf(Join, at + 1, StringComparison.Ordinal))
             {
                 int start = text.LastIndexOf('\n', at) + 1, end = text.IndexOf('\n', at); if (end < 0) end = text.Length;
                 if (text.IndexOf('[', start) != at) continue;
-                var m = System.Text.RegularExpressions.Regex.Match(text.Substring(at, end - at), "\\buserid:([0-9]{1,15})\\b");
-                if (m.Success) id = m.Groups[1].Value;
+                line(text.Substring(start, end - start));
             }
-            return id;
         }
 
         public static string Judge(string text)

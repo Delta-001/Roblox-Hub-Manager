@@ -30,6 +30,12 @@ namespace RobloxHub
         public string Group = "", Access = "";
     }
 
+    // Des comptes à lancer ensemble dans un même jeu. Target vide : l'accueil de Roblox.
+    class Team { public string Name = "", Target = ""; public readonly List<string> Ids = new List<string>(); }
+
+    // Une partie jouée par un compte. Share, Link et Access : le serveur privé, s'il y en avait un. Owner : à qui il est.
+    class Past { public string Account = "", Universe = "", Place = "", Name = "", Share = "", Link = "", Access = "", Owner = ""; public DateTime At; public bool Private { get { return Share != "" || Link != "" || Access != ""; } } }
+
     // Les comptes, dans un fichier que seule cette session Windows peut déchiffrer. Aucun mot de passe n'y est gardé.
     class Vault
     {
@@ -40,6 +46,11 @@ namespace RobloxHub
         public readonly List<string> Pals = new List<string>();
         // Amis favoris dont on veut être prévenu, et le compte qui les a en ami.
         public readonly Dictionary<string, string> Bells = new Dictionary<string, string>();
+        // Pour une cloche : les seuls jeux qui comptent, numéro puis nom. Absent ou vide : tous.
+        public readonly Dictionary<string, Dictionary<string, string>> BellGames = new Dictionary<string, Dictionary<string, string>>();
+        public readonly List<Team> Teams = new List<Team>();
+        // Les dernières parties, la plus récente d'abord.
+        public readonly List<Past> Pasts = new List<Past>();
         // Le fichier existe mais n'a pas pu être lu : on n'enregistre rien, pour ne pas l'écraser.
         public bool Unread { get; private set; }
 
@@ -93,6 +104,10 @@ namespace RobloxHub
                 string k = l.Substring(0, i), v = l.Substring(i + 1); long n;
                 if (k == "ami") { if (!Pals.Contains(v)) Pals.Add(v); continue; }
                 if (k == "cloche") { int m = v.IndexOf(':'); if (m > 0) Bells[v.Substring(0, m)] = v.Substring(m + 1); continue; }
+                // Une ligne chacun : une ancienne version les saute sans rien casser.
+                if (k == "clochejeu") { var q = v.Split(new[] { '|' }, 3); if (q.Length == 3) { Dictionary<string, string> d; if (!BellGames.TryGetValue(q[0], out d)) BellGames[q[0]] = d = new Dictionary<string, string>(); d[q[1]] = q[2]; } continue; }
+                if (k == "equipe") { var q = v.Split(new[] { '|' }, 3); if (q.Length == 3) { var t = new Team { Target = q[1], Name = q[2] }; t.Ids.AddRange(q[0].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)); Teams.Add(t); } continue; }
+                if (k == "partie") { var q = v.Split(new[] { '|' }, 9); if (q.Length == 9 && long.TryParse(q[3], out n) && n > 0) Pasts.Add(new Past { Account = q[0], Universe = q[1], Place = q[2], At = DateTime.FromFileTimeUtc(n), Share = q[4], Link = q[5], Access = q[6], Owner = q[7], Name = q[8] }); continue; }
                 if (g != null) switch (k) { case "cible": g.Target = v; break; case "nom": g.Name = v; break; case "favori": g.Star = v == "1"; break; case "garde": g.Kept = v == "1"; break; case "prive": g.Private = v == "1"; break; case "place": g.Place = v; break; case "univers": g.Universe = v; break; case "titre": g.Label = v; break; case "proprio": g.Owner = v; break; case "rangement": g.Group = v; break; case "acces": g.Access = v; break; }
                 if (a != null) switch (k)
                 {
@@ -111,6 +126,9 @@ namespace RobloxHub
         {
             if (Unread) return;
             var b = new StringBuilder("[v2]\n"); foreach (string p in Pals) b.Append("ami=").Append(p).Append('\n'); foreach (var c in Bells) b.Append("cloche=").Append(c.Key).Append(':').Append(c.Value).Append('\n');
+            foreach (var g in BellGames) if (Bells.ContainsKey(g.Key)) foreach (var u in g.Value) b.Append("clochejeu=").Append(g.Key).Append('|').Append(u.Key).Append('|').Append(u.Value).Append('\n');
+            foreach (var t in Teams) b.Append("equipe=").Append(string.Join(",", t.Ids)).Append('|').Append(t.Target).Append('|').Append(t.Name).Append('\n');
+            foreach (var p in Pasts) b.Append("partie=").Append(p.Account).Append('|').Append(p.Universe).Append('|').Append(p.Place).Append('|').Append(p.At.ToFileTimeUtc()).Append('|').Append(p.Share).Append('|').Append(p.Link).Append('|').Append(p.Access).Append('|').Append(p.Owner).Append('|').Append(p.Name).Append('\n');
             foreach (var a in Accounts)
                 b.Append("[compte]\nid=").Append(a.Id).Append("\nnom=").Append(a.Name).Append("\naffiche=").Append(a.Display).Append("\ngroupe=").Append(a.Group).Append("\nnote=").Append(a.Note)
                  .Append("\nsuivi=").Append(a.Tracker).Append("\nexpire=").Append(a.Expired ? 1 : 0).Append("\nvu=").Append(a.LastUse == DateTime.MinValue ? 0 : a.LastUse.ToFileTimeUtc()).Append("\nsession=").Append(Open(a.Secret)).Append('\n');

@@ -1,7 +1,7 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:a="clr-namespace:RobloxHub;assembly=Roblox Hub Manager"
-        Title="Roblox Hub Manager" Width="1120" Height="790" MinWidth="940" MinHeight="560" WindowStartupLocation="CenterScreen"
+        Title="Roblox Hub Manager" Width="1140" Height="830" MinWidth="940" MinHeight="560" WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="CanResize" Background="{DynamicResource Canvas}" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
         Foreground="{DynamicResource Ink}" UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Ideal">
   <WindowChrome.WindowChrome>
@@ -127,6 +127,81 @@
         </ControlTemplate>
       </Setter.Value></Setter>
     </Style>
+    <!-- Une ligne de réglage : le titre (Content) et son explication (Tag) à gauche, l'interrupteur à droite. Toute la ligne se clique. -->
+    <Style x:Key="Line" TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="CheckBox">
+          <Border x:Name="Row" Background="Transparent" CornerRadius="10" Padding="18,14"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" Margin="0,0,24,0"><ContentPresenter/><TextBlock x:Name="D" Text="{TemplateBinding Tag}" Foreground="{DynamicResource Mute}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0"/></StackPanel>
+            <Grid Grid.Column="1" Width="44" Height="26" VerticalAlignment="Center">
+              <Border CornerRadius="13" Background="{DynamicResource Hover}" BorderBrush="{DynamicResource HairStrong}" BorderThickness="1"/>
+              <Border x:Name="On" CornerRadius="13" Background="{DynamicResource On}" Opacity="0"/>
+              <Ellipse x:Name="K" Width="18" Height="18" HorizontalAlignment="Left" Margin="4,0,0,0" Fill="{DynamicResource Knob}"><Ellipse.RenderTransform><TranslateTransform x:Name="T"/></Ellipse.RenderTransform></Ellipse>
+            </Grid>
+          </Grid></Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Raised}"/></Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="K" Property="Fill" Value="{DynamicResource OnKnob}"/>
+              <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="T" Storyboard.TargetProperty="X" To="18" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetName="On" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+              </Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="T" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.2"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetName="On" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+              </Storyboard></BeginStoryboard></Trigger.ExitActions>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Card" TargetType="Border"><Setter Property="CornerRadius" Value="12"/><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="BorderBrush" Value="{DynamicResource Hair}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="4"/><Setter Property="Margin" Value="0,0,0,12"/></Style>
+    <Style x:Key="Title" TargetType="TextBlock"><Setter Property="FontSize" Value="24"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI"/></Style>
+    <Style x:Key="Lead" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Mute}"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,4,0,18"/></Style>
+    <Style x:Key="Icon" TargetType="TextBlock"><Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/><Setter Property="FontSize" Value="16"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+
+    <!-- Une rubrique des Réglages : l'icône est dans Tag. -->
+    <Style x:Key="Rail" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{DynamicResource Body}"/><Setter Property="Margin" Value="0,0,0,4"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="GroupName" Value="rail"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <Grid Height="42"><Border x:Name="B" CornerRadius="10" Background="{DynamicResource Raised}" Opacity="0"/><Border x:Name="M" Width="3" Height="18" CornerRadius="1.5" Background="{DynamicResource On}" HorizontalAlignment="Left" Opacity="0"/>
+            <StackPanel Orientation="Horizontal" Margin="16,0"><TextBlock x:Name="I" Text="{TemplateBinding Tag}" Style="{StaticResource Icon}" Foreground="{DynamicResource Mute}" Width="30"/><ContentPresenter VerticalAlignment="Center"/></StackPanel></Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.6"/></Trigger>
+            <Trigger Property="IsChecked" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FontWeight" Value="Medium"/><Setter TargetName="B" Property="Opacity" Value="1"/><Setter TargetName="M" Property="Opacity" Value="1"/><Setter TargetName="I" Property="Foreground" Value="{DynamicResource On}"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+
+    <!-- Un thème, montré avec ses propres couleurs. -->
+    <Style x:Key="Look" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/><Setter Property="GroupName" Value="theme"/><Setter Property="Margin" Value="6"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="RadioButton">
+          <StackPanel Background="Transparent">
+            <Border x:Name="B" CornerRadius="12" BorderThickness="2" BorderBrush="{DynamicResource Hair}" Padding="3">
+              <Border CornerRadius="8" Background="{Binding Canvas}" Height="96" ClipToBounds="True"><Grid Margin="10">
+                <Border CornerRadius="4" Height="10" VerticalAlignment="Top" Background="{Binding Surface}"><Border CornerRadius="3" Width="26" Height="6" HorizontalAlignment="Center" Background="{Binding Hover}"/></Border>
+                <Border CornerRadius="5" Width="52" Height="36" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="{Binding Surface}" BorderBrush="{Binding Hair}" BorderThickness="1"><Ellipse Width="16" Height="16" Stroke="{Binding On}" StrokeThickness="3"/></Border>
+                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="46"><Border CornerRadius="2" Height="5" Background="{Binding Ink}"/><Border CornerRadius="2" Height="5" Margin="0,5,12,0" Background="{Binding Mute}"/><Border CornerRadius="4" Height="13" Margin="0,8,0,0" Background="{Binding Primary}"/></StackPanel>
+              </Grid></Border>
+            </Border>
+            <ContentPresenter HorizontalAlignment="Center" Margin="0,8,0,0"/>
+          </StackPanel>
+          <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Mute}"/></Trigger><Trigger Property="IsChecked" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource On}"/><Setter Property="FontWeight" Value="Medium"/></Trigger></ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+
+    <!-- Bouton rond et discret posé sur un visage ou une tuile. -->
+    <Style x:Key="Dot" TargetType="Button" BasedOn="{StaticResource Pill}"><Setter Property="Width" Value="26"/><Setter Property="Height" Value="26"/><Setter Property="Padding" Value="0"/></Style>
+    <Style x:Key="Little" TargetType="Button" BasedOn="{StaticResource Pill}"><Setter Property="Height" Value="28"/><Setter Property="Padding" Value="10,0"/><Setter Property="FontSize" Value="12"/></Style>
+
     <Style x:Key="SegBox" TargetType="Border"><Setter Property="CornerRadius" Value="8"/><Setter Property="Background" Value="{DynamicResource Canvas}"/><Setter Property="BorderBrush" Value="{DynamicResource Hair}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="Padding" Value="2"/></Style>
 
     <Style x:Key="Bare" TargetType="RepeatButton"><Setter Property="Focusable" Value="False"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Rectangle Fill="Transparent"/></ControlTemplate></Setter.Value></Setter></Style>
@@ -159,6 +234,8 @@
       </Setter.Value></Setter>
     </Style>
 
+    <!-- Valeur au centre d'un cadran. -->
+    <Style x:Key="Core" TargetType="TextBox" BasedOn="{StaticResource Field}"><Setter Property="Tag" Value="own"/><Setter Property="TextAlignment" Value="Center"/><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Padding" Value="0"/><Setter Property="Width" Value="74"/><Setter Property="Height" Value="32"/><Setter Property="MaxLength" Value="10"/><Setter Property="HorizontalAlignment" Value="Center"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
     <Style x:Key="Time" TargetType="TextBox" BasedOn="{StaticResource Field}">
       <Setter Property="Tag" Value="time"/><Setter Property="Background" Value="{DynamicResource Raised}"/><Setter Property="BorderBrush" Value="{DynamicResource Hair}"/><Setter Property="MaxLength" Value="16"/><Setter Property="FontWeight" Value="Medium"/><Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
@@ -179,84 +256,70 @@
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Label"><Border CornerRadius="4" MinWidth="22" Height="22" Padding="6,0" Background="{DynamicResource Raised}" BorderThickness="1" BorderBrush="{DynamicResource HairStrong}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></ControlTemplate></Setter.Value></Setter>
     </Style>
 
-    <DataTemplate x:Key="InstanceCard">
-      <Border x:Name="Root" CornerRadius="10" Background="{DynamicResource Surface}" BorderThickness="1" BorderBrush="{DynamicResource Hair}" Margin="8" Width="500">
+    <!-- Une fenêtre ouverte. Rien ne peut se dessiner par-dessus la miniature : tout le reste est autour. -->
+    <DataTemplate x:Key="LiveTile">
+      <Border x:Name="Tile" Tag="tile" CornerRadius="12" Background="{DynamicResource Surface}" BorderThickness="2" BorderBrush="{DynamicResource Hair}" Margin="0,0,12,12" Cursor="Hand">
         <Border.RenderTransform><TranslateTransform x:Name="CT" Y="12"/></Border.RenderTransform>
         <StackPanel>
-          <Grid Margin="16,14,16,14"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <Button Tag="color" ToolTip="Changer la couleur" AutomationProperties.Name="Changer la couleur" Width="36" Height="36" Padding="0" Style="{StaticResource Pill}" VerticalAlignment="Center"><Ellipse Width="12" Height="12" Fill="{Binding Tint}"/></Button>
-            <StackPanel Grid.Column="1" Margin="6,0" VerticalAlignment="Center">
-              <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" MaxLength="24" Style="{StaticResource Field}" Padding="6,1" FontSize="18" FontWeight="Medium" ToolTip="Clique pour renommer. Laisse vide pour reprendre le nom du compte Roblox." Tag="name" HorizontalAlignment="Left" MinWidth="140"/>
-              <StackPanel Orientation="Horizontal" Margin="9,3,0,0"><Ellipse Width="7" Height="7" Fill="{Binding Light}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding Status}" Style="{StaticResource Dim}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="300"/></StackPanel>
+          <a:Wide><Border CornerRadius="10,10,0,0" Background="{DynamicResource Canvas}"><Grid>
+            <Border CornerRadius="10,10,0,0" Background="{Binding Picture}" Opacity="0.45"/>
+            <TextBlock Text="{Binding ThumbNote}" Style="{StaticResource Dim}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Ink}"/>
+            <a:ThumbView Source="{Binding Handle}" Margin="4,4,4,0"/></Grid></Border></a:Wide>
+          <Grid Margin="10,9,8,10"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid Width="50" Height="50" ToolTip="{Binding ClockTip}"><Ellipse Width="36" Height="36" Fill="{DynamicResource Raised}"/><TextBlock Text="{Binding Letter}" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Medium" Foreground="{DynamicResource Mute}"/><Ellipse Width="36" Height="36" Fill="{Binding Face}"/><a:Ring Value="{Binding Progress}" Stroke="{Binding Tint}"/></Grid>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,6,0">
+              <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Medium" TextTrimming="CharacterEllipsis"/>
+              <DockPanel Margin="0,2,0,0"><Ellipse Width="7" Height="7" Fill="{Binding Light}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding Line}" Style="{StaticResource Dim}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}"/></DockPanel>
             </StackPanel>
-            <Grid Grid.Column="2" Width="68" Height="68" Tag="clock" Background="Transparent" Cursor="Hand" ToolTip="Clique pour régler le minuteur"><a:Ring Value="{Binding Progress}" Stroke="{Binding Tint}"/><TextBlock Text="{Binding Clock}" FontSize="15" FontWeight="Medium" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+            <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"><TextBlock Text="{Binding Clock}" FontWeight="Medium" TextAlignment="Right" Margin="0,0,5,3" ToolTip="{Binding ClockTip}"/>
+              <Button Tag="more" Style="{StaticResource Chrome}" Content="⋯" FontSize="18" Width="28" Height="24" HorizontalAlignment="Right" ToolTip="Plus d'options" AutomationProperties.Name="Plus d'options"/></StackPanel>
           </Grid>
-          <Border Background="{DynamicResource Canvas}" BorderThickness="0,1" BorderBrush="{DynamicResource Hair}" Padding="6">
-            <Grid Height="256"><TextBlock Text="{Binding ThumbNote}" Style="{StaticResource Dim}" HorizontalAlignment="Center" VerticalAlignment="Center"/><a:ThumbView Source="{Binding Handle}" Cursor="Hand" Tag="preview"/></Grid>
-          </Border>
-          <StackPanel Margin="16,12,16,16">
-            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition/><ColumnDefinition Width="96"/></Grid.ColumnDefinitions>
-              <CheckBox Style="{StaticResource Switch}" IsChecked="{Binding Enabled}" Content="Anti-AFK"/>
-              <Slider Grid.Column="1" Minimum="1" Maximum="30" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding Slide}"/>
-              <TextBox Grid.Column="2" Style="{StaticResource Time}" Text="{Binding IntervalText, UpdateSourceTrigger=Explicit}" HorizontalAlignment="Right" TextAlignment="Right" MinWidth="64" AutomationProperties.Name="Minuteur" ToolTip="Clique pour taper une durée : 15, 12:30, 1h30 (de 1 min à 4 h)"/>
-            </Grid>
-            <Border CornerRadius="8" Background="{DynamicResource WarnSoft}" Padding="12,8" Margin="0,8,0,0" Visibility="{Binding Warn, Converter={StaticResource Vis}}">
-              <TextBlock TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Warn}" Text="Attention : Roblox déconnecte après 20 min sans activité. Reste à 19 min ou moins."/>
-            </Border>
-            <Grid Margin="0,8,0,0"><Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="{Binding RemindLabel}" VerticalAlignment="Center"/>
-                <TextBox Style="{StaticResource Time}" Padding="5,4" Margin="6,0,0,0" TextAlignment="Center" Text="{Binding RemindText, UpdateSourceTrigger=Explicit}" MinWidth="44" Visibility="{Binding RemindOff, Converter={StaticResource Vis}}" AutomationProperties.Name="Durée du rappel" ToolTip="Clique pour taper une durée : 45, 1h30, 8h (jusqu'à 24 h)"/>
-              </StackPanel>
-              <Slider Grid.Column="1" Minimum="5" Maximum="240" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding RemindSlide}" Margin="0,0,12,0"/>
-              <Button Grid.Column="2" Tag="remind" Style="{StaticResource Pill}" Content="{Binding RemindButton}" MinWidth="96"/>
-            </Grid>
-            <Border Style="{StaticResource SegBox}" Margin="0,12,0,0">
-              <UniformGrid Rows="1">
-                <RadioButton Style="{StaticResource Seg}" Content="Normal" IsChecked="{Binding M0}" GroupName="{Binding Group}" ToolTip="Aucune limite"/>
-                <RadioButton Style="{StaticResource Seg}" Content="Éco" IsChecked="{Binding M1}" GroupName="{Binding Group}" ToolTip="2 threads quand tu n'es pas dessus : GPU et CPU réduits"/>
-                <RadioButton Style="{StaticResource Seg}" Content="Veille" IsChecked="{Binding M2}" GroupName="{Binding Group}" ToolTip="Réduite quand tu n'es pas dessus : 0 % de GPU"/>
-              </UniformGrid>
-            </Border>
-            <UniformGrid Rows="1" Margin="-4,12,-4,0">
-              <Button Tag="preview" Style="{StaticResource Pill}" Content="Aperçu" Margin="4,0"/>
-              <Button Tag="open" Style="{StaticResource Pill}" Content="Ouvrir" Margin="4,0"/>
-              <Button Tag="mute" Style="{StaticResource Pill}" Content="{Binding MuteText}" Margin="4,0"/>
-              <Button Tag="flash" Style="{StaticResource Pill}" Content="Tester" ToolTip="Envoie l'anti-AFK tout de suite" Margin="4,0"/>
-              <Button Tag="remove" Style="{StaticResource Pill}" Content="Retirer" Margin="4,0" Visibility="{Binding Manual, Converter={StaticResource Vis}}"/>
-            </UniformGrid>
-          </StackPanel>
         </StackPanel>
         <Border.Triggers>
           <EventTrigger RoutedEvent="Loaded"><BeginStoryboard><Storyboard>
-            <DoubleAnimation Storyboard.TargetName="Root" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.25"/>
+            <DoubleAnimation Storyboard.TargetName="Tile" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.25"/>
             <DoubleAnimation Storyboard.TargetName="CT" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.3"><DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction></DoubleAnimation>
           </Storyboard></BeginStoryboard></EventTrigger>
         </Border.Triggers>
       </Border>
+      <DataTemplate.Triggers>
+        <Trigger SourceName="Tile" Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource Mute}"/></Trigger>
+        <DataTrigger Binding="{Binding Picked}" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource On}"/></DataTrigger>
+      </DataTemplate.Triggers>
     </DataTemplate>
 
-    <DataTemplate x:Key="AccountRow">
-      <Border x:Name="Row" Tag="row" CornerRadius="8" Padding="12,9" Margin="0,0,0,4" BorderThickness="1" BorderBrush="Transparent" Background="{DynamicResource Surface}" Cursor="Hand">
-        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-          <CheckBox Style="{StaticResource Tick}" IsChecked="{Binding Picked}" AutomationProperties.Name="{Binding Name}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-          <Grid Grid.Column="1" Width="40" Height="40" Margin="0,0,12,0"><Ellipse Fill="{DynamicResource Raised}" Stroke="{DynamicResource Hair}"/><TextBlock Text="{Binding Letter}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="16" FontWeight="Medium" Foreground="{DynamicResource Mute}"/><Ellipse Fill="{Binding Face}"/></Grid>
-          <StackPanel Grid.Column="2" VerticalAlignment="Center">
-            <StackPanel Orientation="Horizontal"><TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Medium"/><TextBlock Text="{Binding Display}" Style="{StaticResource Dim}" Margin="8,2,0,0" TextWrapping="NoWrap"/></StackPanel>
-            <TextBlock Text="{Binding Note}" Style="{StaticResource Dim}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Visibility="{Binding HasNote, Converter={StaticResource Vis}}"/>
-          </StackPanel>
-          <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,16,0"><Ellipse Width="7" Height="7" Fill="{Binding Light}" VerticalAlignment="Center" Margin="0,1,8,0"/><TextBlock Text="{Binding Status}" Style="{StaticResource Dim}" MaxWidth="270"/></StackPanel>
-          <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button Tag="acc" Style="{StaticResource Pill}" Content="{Binding Action}" MinWidth="104"/>
-            <Button Tag="more" Style="{StaticResource Chrome}" Content="⋯" FontSize="18" Margin="4,0,0,0" ToolTip="Groupe, note, retirer" AutomationProperties.Name="Plus d'options"/>
-          </StackPanel>
-        </Grid>
+    <!-- Un compte fermé. -->
+    <DataTemplate x:Key="RestFace">
+      <Border x:Name="Row" Tag="row" CornerRadius="12" Width="112" Padding="6,10,6,10" Margin="0,0,6,6" BorderThickness="2" BorderBrush="Transparent" Background="Transparent" Cursor="Hand" ToolTip="{Binding Tip}">
+        <Grid><StackPanel>
+          <Grid Width="64" Height="64" HorizontalAlignment="Center"><Ellipse Fill="{DynamicResource Raised}" Stroke="{DynamicResource Hair}"/><TextBlock Text="{Binding Letter}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="22" FontWeight="Medium" Foreground="{DynamicResource Mute}"/><Ellipse Fill="{Binding Face}"/>
+            <Button x:Name="Play" Tag="acc" Style="{StaticResource Hot}" Width="40" Height="40" Padding="0" Opacity="0" ToolTip="{Binding Action}" AutomationProperties.Name="{Binding Action}"><TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}"/></Button></Grid>
+          <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,8,0,0"/>
+          <TextBlock Text="{Binding Short}" Style="{StaticResource Dim}" Foreground="{Binding Light}" FontSize="12" TextAlignment="Center" TextTrimming="CharacterEllipsis" MaxHeight="32" Visibility="{Binding HasShort, Converter={StaticResource Vis}}"/>
+        </StackPanel>
+        <Button x:Name="More" Tag="more" Style="{StaticResource Chrome}" Content="⋯" FontSize="17" Width="26" Height="24" Margin="0,-7,-3,0" HorizontalAlignment="Right" VerticalAlignment="Top" Opacity="0" ToolTip="Plus d'options" AutomationProperties.Name="Plus d'options"/>
+        <CheckBox x:Name="Tick" Style="{StaticResource Tick}" IsChecked="{Binding Picked}" AutomationProperties.Name="{Binding Name}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-1,-5,0,0" Opacity="0" ToolTip="Ajouter à la sélection"/></Grid>
       </Border>
       <DataTemplate.Triggers>
-        <Trigger SourceName="Row" Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Hair}"/></Trigger>
-        <DataTrigger Binding="{Binding Picked}" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Raised}"/><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource HairStrong}"/></DataTrigger>
+        <DataTrigger Binding="{Binding Free}" Value="False"><Setter TargetName="Play" Property="Opacity" Value="1"/></DataTrigger>
+        <DataTrigger Binding="{Binding Picked}" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Surface}"/><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource On}"/><Setter TargetName="Tick" Property="Opacity" Value="1"/></DataTrigger>
+        <Trigger SourceName="Row" Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Surface}"/><Setter TargetName="Play" Property="Opacity" Value="1"/><Setter TargetName="More" Property="Opacity" Value="1"/><Setter TargetName="Tick" Property="Opacity" Value="1"/></Trigger>
+        <Trigger SourceName="Row" Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Play" Property="Opacity" Value="1"/><Setter TargetName="More" Property="Opacity" Value="1"/><Setter TargetName="Tick" Property="Opacity" Value="1"/></Trigger>
         <DataTrigger Binding="{Binding Held}" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Hover}"/><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource On}"/></DataTrigger>
       </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="TeamChip">
+      <Border CornerRadius="18" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" BorderThickness="1" Margin="0,0,8,6"><StackPanel Orientation="Horizontal">
+        <Button Tag="team" Style="{StaticResource Pill}" Height="34" Background="Transparent" BorderThickness="0" Padding="12,0,8,0" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Name}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="12" Foreground="{DynamicResource On}" Margin="0,0,9,0"/><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Count}" Foreground="{DynamicResource Mute}" Margin="7,0,0,0"/></StackPanel></Button>
+        <Button Tag="tmore" Style="{StaticResource Chrome}" Content="⋯" FontSize="17" Height="34" Width="30" ToolTip="Modifier cette équipe" AutomationProperties.Name="Modifier cette équipe"/>
+      </StackPanel></Border>
+    </DataTemplate>
+
+    <DataTemplate x:Key="PastRow">
+      <Button Tag="past" Style="{StaticResource Tile}" Padding="10,6" Margin="0,0,0,5" ToolTip="Y retourner avec ce compte" AutomationProperties.Name="{Binding Name}"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel><TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" TextTrimming="CharacterEllipsis"/><TextBlock Text="{Binding Sub}" Style="{StaticResource Dim}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></StackPanel>
+        <TextBlock Grid.Column="1" Text="&#xE768;" Style="{StaticResource Icon}" FontSize="12" Foreground="{DynamicResource Mute}" Margin="8,0,2,0"/></Grid></Button>
     </DataTemplate>
 
     <DataTemplate x:Key="FoundRow">
@@ -331,10 +394,9 @@
             <RadioButton x:Name="Nav4" Style="{StaticResource Seg}" Content="Comptes" IsChecked="True" GroupName="nav"/>
             <RadioButton x:Name="Nav5" Style="{StaticResource Seg}" Content="Jeux" GroupName="nav"/>
             <RadioButton x:Name="Nav6" Style="{StaticResource Seg}" Content="Amis" GroupName="nav"/>
-            <RadioButton x:Name="Nav0" Style="{StaticResource Seg}" Content="Instances" GroupName="nav"/>
-            <RadioButton x:Name="Nav1" Style="{StaticResource Seg}" Content="Réglages" GroupName="nav"/>
             <RadioButton x:Name="Nav2" Style="{StaticResource Seg}" Content="Profils" GroupName="nav"/>
             <RadioButton x:Name="Nav3" Style="{StaticResource Seg}" Content="Journal" GroupName="nav"/>
+            <RadioButton x:Name="Nav1" Style="{StaticResource Seg}" Content="Réglages" GroupName="nav"/>
           </StackPanel>
         </Border>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
@@ -345,27 +407,51 @@
         </StackPanel>
       </Grid>
 
-      <Grid x:Name="Page4" Grid.Row="1" Margin="26,14,18,14"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-        <Border Style="{StaticResource Panel}" Padding="16" Margin="0,0,8,0"><StackPanel>
-          <TextBlock Text="Jeu ou joueur à rejoindre" Style="{StaticResource Dim}" Margin="0,0,0,6"/>
+      <Grid x:Name="Page4" Grid.Row="1" Margin="26,14,18,14"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel Margin="0,0,8,0">
           <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <Grid><TextBox x:Name="Place" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" Height="36" Padding="10,4" MaxLength="400" AutomationProperties.Name="Jeu ou joueur à rejoindre"/><TextBlock x:Name="PlaceHint" Text="Numéro ou lien d'un jeu, serveur privé, ou pseudo d'un joueur" Style="{StaticResource Dim}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="NoWrap"/></Grid>
-            <Button x:Name="Games" Grid.Column="1" Style="{StaticResource Pill}" Content="Mes jeux" Margin="8,0,0,0"/>
-            <Button x:Name="Pals" Grid.Column="2" Style="{StaticResource Pill}" Content="Amis" Margin="8,0,0,0" ToolTip="Ouvre l'onglet Amis avec le compte coché"/>
-            <Button x:Name="Go" Grid.Column="3" Style="{StaticResource Hot}" Content="Lancer" MinWidth="124" Margin="8,0,0,0"/>
+            <Grid><TextBox x:Name="Place" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" Height="40" Padding="12,4" MaxLength="400" AutomationProperties.Name="Jeu ou joueur à rejoindre"/><TextBlock x:Name="PlaceHint" Text="Où aller ? Un jeu, un lien de serveur privé, ou le pseudo d'un joueur" Style="{StaticResource Dim}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="16,0,0,0" TextWrapping="NoWrap"/></Grid>
+            <Button x:Name="Games" Grid.Column="1" Style="{StaticResource Pill}" Content="Mes jeux" Height="40" Margin="8,0,0,0"/>
+            <Button x:Name="Pals" Grid.Column="2" Style="{StaticResource Pill}" Content="Amis" Height="40" Margin="8,0,0,0" ToolTip="Ouvre l'onglet Amis avec le compte choisi"/>
+            <Button x:Name="Go" Grid.Column="3" Style="{StaticResource Hot}" Content="Lancer" Height="40" MinWidth="134" Margin="8,0,0,0"/>
           </Grid>
-          <TextBlock x:Name="Message" Style="{StaticResource Dim}" Margin="0,10,0,0" Visibility="Collapsed"/>
-        </StackPanel></Border>
-        <Grid Grid.Row="1" Margin="0,14,8,10"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-          <Grid Width="230"><TextBox x:Name="Search" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" Height="36" Padding="10,4" MaxLength="40" AutomationProperties.Name="Chercher un compte"/><TextBlock x:Name="SearchHint" Text="Chercher un compte" Style="{StaticResource Dim}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="14,0,0,0"/></Grid>
-          <Button x:Name="All" Grid.Column="1" Style="{StaticResource Pill}" Content="Tout choisir" Margin="8,0,0,0"/>
-          <Button x:Name="ImportRam" Grid.Column="3" Style="{StaticResource Pill}" Content="Importer depuis RAM" ToolTip="Reprend les comptes de Roblox Account Manager, sans rien y changer" Margin="0,0,8,0"/>
-          <Button x:Name="AddAcc" Grid.Column="4" Style="{StaticResource Pill}" Content="Ajouter un compte"/>
+          <TextBlock x:Name="Message" Style="{StaticResource Dim}" Margin="2,8,0,0" Visibility="Collapsed"/>
+        </StackPanel>
+        <Grid Grid.Row="1" Margin="0,12,8,8"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+          <WrapPanel Margin="0,0,12,0" VerticalAlignment="Center"><TextBlock Text="Équipes" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="2,0,10,6"/><ItemsControl x:Name="Teams" ItemTemplate="{StaticResource TeamChip}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
+            <Button x:Name="NewTeam" Style="{StaticResource Pill}" Content="+ Nouvelle" Height="34" Margin="0,0,0,6" ToolTip="Enregistre les comptes choisis et le jeu écrit au-dessus, pour tout relancer d'un clic"/></WrapPanel>
+          <Grid Grid.Column="1" Width="190" VerticalAlignment="Top"><TextBox x:Name="Search" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" Height="34" Padding="10,4" MaxLength="40" AutomationProperties.Name="Chercher un compte"/><TextBlock x:Name="SearchHint" Text="Chercher un compte" Style="{StaticResource Dim}" IsHitTestVisible="False" VerticalAlignment="Center" Margin="14,0,0,0"/></Grid>
+          <Button x:Name="All" Grid.Column="2" Style="{StaticResource Pill}" Content="Tout choisir" Height="34" Margin="8,0,0,0" VerticalAlignment="Top"/>
+          <Button x:Name="Add" Grid.Column="3" Style="{StaticResource Pill}" Content="Ajouter…" Height="34" Margin="8,0,0,0" VerticalAlignment="Top" ToolTip="Un compte Roblox, ceux de Roblox Account Manager, ou une autre fenêtre"/>
         </Grid>
-        <ScrollViewer x:Name="PeopleScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,8,0">
-          <ItemsControl x:Name="People" Background="Transparent" ItemTemplate="{StaticResource AccountRow}"><ItemsControl.GroupStyle><GroupStyle><GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem"><StackPanel><ContentPresenter/><ItemsPresenter/></StackPanel></ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle><GroupStyle.HeaderTemplate><DataTemplate><TextBlock Text="{Binding Name}" Style="{StaticResource Dim}" Margin="2,10,0,8"/></DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ItemsControl.GroupStyle></ItemsControl>
-          <StackPanel x:Name="NoAccount" Margin="0,70,0,0" HorizontalAlignment="Center"><a:MoonView Width="72" Height="72" HorizontalAlignment="Center"/><TextBlock Text="Aucun compte pour l'instant" FontSize="22" FontWeight="Medium" Margin="0,22,0,6" HorizontalAlignment="Center"/><TextBlock Text="Ajoute un compte en te connectant sur la page de Roblox, ou importe ceux de Roblox Account Manager." Style="{StaticResource Dim}" HorizontalAlignment="Center"/></StackPanel>
+        <ScrollViewer x:Name="PeopleScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,4,8,0" Background="Transparent" x:Name="Floor">
+          <ItemsControl x:Name="Cards" ItemTemplate="{StaticResource LiveTile}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><a:Stage/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
+          <ItemsControl x:Name="People" Background="Transparent" ItemTemplate="{StaticResource RestFace}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel><ItemsControl.GroupStyle><GroupStyle><GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem"><StackPanel><ContentPresenter/><ItemsPresenter/></StackPanel></ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle><GroupStyle.HeaderTemplate><DataTemplate><TextBlock Text="{Binding Name}" Style="{StaticResource Dim}" Margin="4,4,0,6"/></DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ItemsControl.GroupStyle></ItemsControl>
+          <StackPanel x:Name="NoAccount" Margin="0,60,0,0" HorizontalAlignment="Center"><a:MoonView Width="72" Height="72" HorizontalAlignment="Center"/><TextBlock Text="Tout est calme ici" FontSize="22" FontWeight="Medium" Margin="0,22,0,6" HorizontalAlignment="Center"/><TextBlock Text="Ajoute un compte en te connectant sur la page de Roblox, ou importe ceux de Roblox Account Manager." Style="{StaticResource Dim}" HorizontalAlignment="Center"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0"><Button x:Name="AddAcc" Style="{StaticResource Hot}" Content="Ajouter un compte"/><Button x:Name="ImportRam" Style="{StaticResource Pill}" Content="Importer depuis RAM" ToolTip="Reprend les comptes de Roblox Account Manager, sans rien y changer" Margin="8,0,0,0"/></StackPanel></StackPanel>
         </StackPanel></ScrollViewer>
+        <Border x:Name="Deck" Grid.Row="3" Style="{StaticResource Panel}" CornerRadius="14" Padding="18,14,12,12" Margin="0,8,8,0" Visibility="Collapsed"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="232"/><ColumnDefinition/><ColumnDefinition Width="248"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <StackPanel VerticalAlignment="Center">
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+              <Grid Width="46" Height="46"><Ellipse Fill="{DynamicResource Raised}" Stroke="{DynamicResource Hair}"/><TextBlock x:Name="DeckLetter" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="17" FontWeight="Medium" Foreground="{DynamicResource Mute}"/><Ellipse x:Name="DeckFace"/></Grid>
+              <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"><TextBlock x:Name="DeckName" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="DeckSub" Style="{StaticResource Dim}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></StackPanel></Grid>
+            <Border Style="{StaticResource SegBox}" Margin="0,12,0,8"><UniformGrid Rows="1">
+              <RadioButton x:Name="Mode0" Style="{StaticResource Seg}" Content="Normal" GroupName="deckmode" ToolTip="Aucune limite"/>
+              <RadioButton x:Name="Mode1" Style="{StaticResource Seg}" Content="Éco" GroupName="deckmode" ToolTip="2 threads quand tu n'es pas dessus : GPU et CPU réduits"/>
+              <RadioButton x:Name="Mode2" Style="{StaticResource Seg}" Content="Veille" GroupName="deckmode" ToolTip="Réduite quand tu n'es pas dessus : 0 % de GPU"/>
+            </UniformGrid></Border>
+            <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Button x:Name="DeckGo" Style="{StaticResource Hot}" Content="Lancer"/><Button x:Name="DeckMute" Grid.Column="1" Style="{StaticResource Pill}" Width="40" Padding="0" Margin="6,0,0,0"><TextBlock x:Name="DeckSound" Style="{StaticResource Icon}" Text="&#xE767;"/></Button><Button x:Name="DeckMore" Grid.Column="2" Style="{StaticResource Pill}" Width="40" Padding="0" Content="⋯" FontSize="18" Margin="6,0,0,0" ToolTip="Plus d'options" AutomationProperties.Name="Plus d'options"/></Grid>
+          </StackPanel>
+          <UniformGrid Grid.Column="1" Rows="1" Margin="14,0">
+            <StackPanel HorizontalAlignment="Center"><TextBlock Text="Anti-AFK" FontWeight="Medium" TextAlignment="Center"/><Grid Width="116" Height="108"><a:Dial x:Name="DialAfk" Minimum="1" Maximum="30" TickFrequency="1" AutomationProperties.Name="Anti-AFK, en minutes"/><TextBox x:Name="BoxAfk" Style="{StaticResource Core}" ToolTip="Tape une durée : 15, 12:30, 1h30 (de 1 min à 4 h)" AutomationProperties.Name="Durée exacte de l'anti-AFK"/></Grid><Button x:Name="BtnAfk" Style="{StaticResource Little}" HorizontalAlignment="Center" MinWidth="104"/></StackPanel>
+            <StackPanel HorizontalAlignment="Center"><TextBlock x:Name="RemindTitle" Text="Rappel" FontWeight="Medium" TextAlignment="Center"/><Grid Width="116" Height="108"><a:Dial x:Name="DialRemind" Minimum="5" Maximum="240" TickFrequency="5" AutomationProperties.Name="Rappel, en minutes"/><TextBox x:Name="BoxRemind" Style="{StaticResource Core}" ToolTip="Tape une durée : 45, 1h30, 8h (jusqu'à 24 h)" AutomationProperties.Name="Durée exacte du rappel"/></Grid><Button x:Name="BtnRemind" Style="{StaticResource Little}" HorizontalAlignment="Center" MinWidth="104"/></StackPanel>
+            <StackPanel x:Name="FpsPart" HorizontalAlignment="Center"><TextBlock Text="FPS" FontWeight="Medium" TextAlignment="Center"/><Grid Width="116" Height="108"><a:Dial x:Name="DialFps" Minimum="1" Maximum="2030" AutomationProperties.Name="Limite de FPS de ce compte"/><TextBox x:Name="BoxFps" Style="{StaticResource Core}" ToolTip="Tape un nombre de 1 à 2000. Tourne à fond pour enlever la limite." AutomationProperties.Name="Limite de FPS exacte de ce compte"/></Grid><Button x:Name="BtnFps" Style="{StaticResource Little}" HorizontalAlignment="Center" MinWidth="104"/></StackPanel>
+          </UniformGrid>
+          <DockPanel Grid.Column="2"><TextBlock DockPanel.Dock="Top" Text="Rejouer" FontWeight="Medium" Margin="2,0,0,8"/><ScrollViewer MaxHeight="138" VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,6,0"><ItemsControl x:Name="Pasts" ItemTemplate="{StaticResource PastRow}"/><TextBlock x:Name="NoPast" Style="{StaticResource Dim}" FontSize="12" Margin="2,0,0,0"/></StackPanel></ScrollViewer></DockPanel>
+          <Grid x:Name="DeckFoot" Grid.Row="1" Grid.ColumnSpan="3" Margin="0,10,6,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="DeckNote" Style="{StaticResource Dim}" VerticalAlignment="Center"/><Button x:Name="DeckApply" Grid.Column="1" Style="{StaticResource Little}" Content="Appliquer maintenant" Margin="10,0,0,0" ToolTip="Ferme Roblox et le relance dans le même jeu"/></Grid>
+        </Grid></Border>
+        <TextBlock x:Name="DeckHint" Grid.Row="3" Style="{StaticResource Dim}" HorizontalAlignment="Center" Margin="0,10,8,2" Text="Clique sur un compte pour le régler. Ctrl + clic pour en choisir plusieurs."/>
       </Grid>
 
       <ScrollViewer x:Name="Page5" Grid.Row="1" Margin="26,14,18,14" Visibility="Collapsed" VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,8,0">
@@ -410,117 +496,130 @@
         </StackPanel></ScrollViewer>
       </Grid>
 
-      <Grid x:Name="Page0" Grid.Row="1" Margin="16,8,8,8" Visibility="Collapsed">
-        <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto">
+      <Grid x:Name="Page1" Grid.Row="1" Margin="26,18,18,14" Visibility="Collapsed"><Grid.ColumnDefinitions><ColumnDefinition Width="214"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Bottom" Margin="16,0,0,4"><TextBlock x:Name="RailVersion" Style="{StaticResource Dim}" FontSize="12" Margin="0,0,0,10"/><Button x:Name="Quit" Style="{StaticResource Little}" Height="32" Content="Quitter complètement" HorizontalAlignment="Left"/></StackPanel>
           <StackPanel>
-            <ItemsControl x:Name="Cards" ItemTemplate="{StaticResource InstanceCard}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel HorizontalAlignment="Center"/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
-            <StackPanel x:Name="Empty" Margin="0,120,0,30" HorizontalAlignment="Center"><a:MoonView Width="72" Height="72" HorizontalAlignment="Center"/><TextBlock Text="Tout est calme ici" FontSize="22" FontWeight="Medium" Margin="0,22,0,6" HorizontalAlignment="Center"/><TextBlock Text="Lance un compte depuis l'onglet Comptes, sa fenêtre apparaîtra ici." Style="{StaticResource Dim}" HorizontalAlignment="Center"/></StackPanel>
-            <Button x:Name="AddWin" Style="{StaticResource Pill}" Content="Ajouter une autre fenêtre (émulateur…)" HorizontalAlignment="Center" Margin="0,8,0,18"/>
+            <RadioButton x:Name="Rail0" Style="{StaticResource Rail}" Tag="&#xE790;" Content="Apparence" IsChecked="True"/>
+            <RadioButton x:Name="Rail1" Style="{StaticResource Rail}" Tag="&#xE916;" Content="Anti-AFK"/>
+            <RadioButton x:Name="Rail2" Style="{StaticResource Rail}" Tag="&#xEC4A;" Content="Performances"/>
+            <RadioButton x:Name="Rail3" Style="{StaticResource Rail}" Tag="&#xE768;" Content="Lancement"/>
+            <RadioButton x:Name="Rail4" Style="{StaticResource Rail}" Tag="&#xEA8F;" Content="Alertes"/>
+            <RadioButton x:Name="Rail5" Style="{StaticResource Rail}" Tag="&#xE765;" Content="Raccourcis"/>
+            <RadioButton x:Name="Rail6" Style="{StaticResource Rail}" Tag="&#xE789;" Content="Nouveautés"/>
           </StackPanel>
-        </ScrollViewer>
-      </Grid>
-
-      <ScrollViewer x:Name="Page1" Grid.Row="1" Margin="26,14,16,14" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-        <WrapPanel HorizontalAlignment="Center">
-          <Border Style="{StaticResource Panel}" Width="500" Margin="8"><StackPanel>
-            <TextBlock Text="Minuteur" Style="{StaticResource H}"/>
-            <CheckBox x:Name="reset" Style="{StaticResource Switch}" Content="Remettre à zéro quand je reviens sur l'instance"/>
-            <TextBlock Style="{StaticResource Under}" Text="Dès que tu cliques ou tapes dans Roblox, le minuteur de cette instance repart de zéro."/>
-            <CheckBox x:Name="smart" Style="{StaticResource Switch}" Content="Déclenchement intelligent"/>
-            <TextBlock Style="{StaticResource Under}" Text="Dans les 2 dernières minutes, attend un moment où tu ne tapes pas."/>
-            <CheckBox x:Name="awake" Style="{StaticResource Switch}" Content="Empêcher la mise en veille du PC"/>
-            <TextBlock Style="{StaticResource Under}" Text="Seulement quand au moins une instance est protégée. L'écran peut s'éteindre, mais ne verrouille pas le PC (Win+L) : Windows bloquerait l'anti-AFK."/>
-            <TextBlock Text="Touche envoyée à Roblox" Margin="0,4,0,8"/>
-            <Border Style="{StaticResource SegBox}"><UniformGrid Rows="1">
-              <RadioButton x:Name="k126" Style="{StaticResource Seg}" Content="F15" GroupName="key" ToolTip="Neutre : n'a pas d'effet dans les jeux"/>
-              <RadioButton x:Name="k32" Style="{StaticResource Seg}" Content="Espace" GroupName="key" ToolTip="Fait sauter le personnage"/>
-              <RadioButton x:Name="k39" Style="{StaticResource Seg}" Content="Flèche →" GroupName="key" ToolTip="Tourne un peu la caméra"/>
-            </UniformGrid></Border>
-          </StackPanel></Border>
-          <StackPanel Width="516"><Border Style="{StaticResource Panel}" Margin="8"><StackPanel>
-            <TextBlock Text="Son et performances" Style="{StaticResource H}"/>
-            <CheckBox x:Name="solo" Style="{StaticResource Switch}" Content="Son automatique"/>
-            <TextBlock Style="{StaticResource Under}" Text="Seule l'instance que tu regardes est audible."/>
-            <CheckBox x:Name="trim" Style="{StaticResource Switch}" Content="Libérer la RAM en Éco et en Veille"/>
-            <TextBlock Style="{StaticResource Under}" Text="La mémoire remonte peu à peu. Petit à-coup possible au retour."/>
-            <TextBlock x:Name="SleepText" Text="Veille automatique" Margin="0,4,0,4"/>
-            <Slider x:Name="SleepSlider" Minimum="0" Maximum="60" TickFrequency="5" IsSnapToTickEnabled="True"/>
-            <TextBlock Style="{StaticResource Dim}" Margin="0,4,0,0" Text="Réduit une instance après ce temps sans y toucher, quel que soit son mode. Jamais en pause."/>
-          </StackPanel></Border>
-          <Border Style="{StaticResource Panel}" Margin="8" Padding="24,18"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0"><TextBlock Text="Mise à jour" FontSize="16" FontWeight="Medium" Margin="0,0,0,4"/><TextBlock x:Name="UpText" Style="{StaticResource Dim}"/></StackPanel>
-            <Button x:Name="Update" Grid.Column="1" Style="{StaticResource Pill}" Content="Mettre à jour" MinWidth="124" VerticalAlignment="Center" ToolTip="Cherche une nouvelle version sur GitHub"/>
-          </Grid></Border></StackPanel>
-          <StackPanel Width="516"><Border Style="{StaticResource Panel}" Margin="8"><StackPanel>
-            <TextBlock Text="Lancement des comptes" Style="{StaticResource H}"/>
-            <CheckBox x:Name="multi" Style="{StaticResource Switch}" Content="Plusieurs Roblox à la fois"/>
-            <TextBlock Style="{StaticResource Under}" Text="À tes risques : l'anti-triche de Roblox peut trouver ça suspect. À activer quand tous les Roblox sont fermés."/>
-            <CheckBox x:Name="fullclose" Style="{StaticResource Switch}" Content="Fermer Roblox complètement"/>
-            <TextBlock Style="{StaticResource Under}" Text="Quand tu fermes la fenêtre d'un compte lancé d'ici. Sinon Roblox garde une copie cachée près de l'horloge."/>
-            <TextBlock Text="Limite de FPS" Margin="0,4,0,8"/>
-            <Border Style="{StaticResource SegBox}"><UniformGrid Rows="1">
-              <RadioButton x:Name="cap0" Style="{StaticResource Seg}" Content="Celle de Roblox" GroupName="cap"/>
-              <RadioButton x:Name="cap1" Style="{StaticResource Seg}" Content="Choisie" GroupName="cap"/>
-              <RadioButton x:Name="cap2" Style="{StaticResource Seg}" Content="Sans limite" GroupName="cap"/>
-            </UniformGrid></Border>
-            <Grid x:Name="CapRow" Margin="0,10,0,4"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-              <Slider x:Name="CapSlider" Minimum="1" Maximum="2000" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="Limite de FPS"/>
-              <TextBox x:Name="CapBox" Grid.Column="1" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" Width="64" Height="32" Padding="6,2" Margin="12,0,0,0" MaxLength="4" TextAlignment="Center" ToolTip="Tape un nombre exact, de 1 à 2000" AutomationProperties.Name="Limite de FPS exacte"/>
-              <TextBlock Grid.Column="2" Text="FPS" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="8,0,0,0"/>
-            </Grid>
-            <TextBlock x:Name="CapNote" Style="{StaticResource Under}"/>
-            <Button x:Name="CapApply" Style="{StaticResource Pill}" Content="Appliquer maintenant" HorizontalAlignment="Left" Margin="0,2,0,14" Visibility="Collapsed" ToolTip="Ferme Roblox et le relance dans le même jeu"/>
-            <TextBlock x:Name="DelayText" Text="Entre deux lancements" Margin="0,4,0,4"/>
-            <Slider x:Name="DelaySlider" Minimum="3" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True"/>
-          </StackPanel></Border>
-          <Border Style="{StaticResource Panel}" Margin="8"><StackPanel>
-            <TextBlock Text="Rappels et alertes" Style="{StaticResource H}"/>
-            <CheckBox x:Name="remindopen" Style="{StaticResource Switch}" Content="Ouvrir Roblox au rappel"/>
-            <TextBlock Style="{StaticResource Under}" Text="12 secondes après la bulle, si tu n'as pas répondu. L'anti-AFK continue."/>
-            <CheckBox x:Name="remindsound" Style="{StaticResource Switch}" Content="Jouer un petit carillon"/>
-            <TextBlock Style="{StaticResource Under}" Text="Pour les rappels, les déconnexions et les amis."/>
-            <CheckBox x:Name="alertlost" Style="{StaticResource Switch}" Content="Prévenir si une instance est perdue"/>
-            <TextBlock Style="{StaticResource Under}" Text="Fenêtre fermée ou déconnexion par Roblox."/>
-            <CheckBox x:Name="palalert" Style="{StaticResource Switch}" Content="Prévenir quand un ami favori entre en jeu"/>
-            <TextBlock Style="{StaticResource Under}" Text="Seulement ceux dont la cloche est allumée dans l'onglet Amis."/>
-          </StackPanel></Border></StackPanel>
-          <Border Style="{StaticResource Panel}" Width="500" Margin="8"><StackPanel>
-            <TextBlock Text="Apparence et accès rapide" Style="{StaticResource H}"/>
-            <TextBlock Text="Thème" Margin="0,0,0,8"/>
-            <Border Style="{StaticResource SegBox}" Margin="0,0,0,18"><UniformGrid Rows="1">
-              <RadioButton x:Name="th0" Style="{StaticResource Seg}" Content="Nuit" GroupName="theme"/>
-              <RadioButton x:Name="th1" Style="{StaticResource Seg}" Content="Indigo" GroupName="theme"/>
-              <RadioButton x:Name="th2" Style="{StaticResource Seg}" Content="Prune" GroupName="theme"/>
-              <RadioButton x:Name="th3" Style="{StaticResource Seg}" Content="Clair" GroupName="theme"/>
-            </UniformGrid></Border>
-            <CheckBox x:Name="overlay" Style="{StaticResource Switch}" Content="Bulle flottante"/>
-            <TextBlock Style="{StaticResource Under}" Text="Clique pour l'aperçu, fais-la glisser où tu veux."/>
-            <CheckBox x:Name="hotkeys" Style="{StaticResource Switch}" Content="Raccourcis clavier"/>
-            <StackPanel Margin="50,6,0,9">
-              <StackPanel Orientation="Horizontal" Margin="0,0,0,5"><Label Style="{StaticResource Key}" Content="Ctrl"/><Label Style="{StaticResource Key}" Content="Alt"/><Label Style="{StaticResource Key}" Content="P"/><TextBlock Text="pause" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="4,0,0,0"/></StackPanel>
-              <StackPanel Orientation="Horizontal" Margin="0,0,0,5"><Label Style="{StaticResource Key}" Content="Ctrl"/><Label Style="{StaticResource Key}" Content="Alt"/><Label Style="{StaticResource Key}" Content="R"/><TextBlock Text="aperçu des instances" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="4,0,0,0"/></StackPanel>
-              <StackPanel Orientation="Horizontal" Margin="0,0,0,5"><Label Style="{StaticResource Key}" Content="Ctrl"/><Label Style="{StaticResource Key}" Content="Alt"/><Label Style="{StaticResource Key}" Content="M"/><TextBlock Text="muet" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="4,0,0,0"/></StackPanel>
+        </DockPanel>
+        <ScrollViewer x:Name="SetScroll" Grid.Column="1" Margin="26,0,0,0" VerticalScrollBarVisibility="Auto"><Grid MaxWidth="780" HorizontalAlignment="Stretch" Margin="0,0,14,0">
+            <StackPanel x:Name="Set0">
+              <TextBlock Text="Apparence" Style="{StaticResource Title}"/><TextBlock Text="À quoi ressemble l'app." Style="{StaticResource Lead}"/>
+              <Border Style="{StaticResource Card}"><StackPanel>
+                <TextBlock Text="Thème" Margin="18,14,18,4"/><UniformGrid Rows="1" Margin="10,0,10,12"><RadioButton x:Name="th0" Style="{StaticResource Look}" Content="Nuit"/><RadioButton x:Name="th1" Style="{StaticResource Look}" Content="Indigo"/><RadioButton x:Name="th2" Style="{StaticResource Look}" Content="Prune"/><RadioButton x:Name="th3" Style="{StaticResource Look}" Content="Clair"/></UniformGrid>
+              </StackPanel></Border>
+              <Border Style="{StaticResource Card}"><StackPanel>
+              <CheckBox x:Name="overlay" Style="{StaticResource Line}" Content="Bulle flottante" Tag="Un petit rond posé sur l'écran. Clique pour l'aperçu, fais-le glisser où tu veux."/>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+              <CheckBox x:Name="effects" Style="{StaticResource Line}" Content="Fond animé" Tag="Des rayons discrets en haut, seulement quand cette fenêtre est active."/>
+              </StackPanel></Border>
             </StackPanel>
-            <CheckBox x:Name="effects" Style="{StaticResource Switch}" Content="Fond animé"/>
-            <TextBlock Style="{StaticResource Under}" Text="Des rayons discrets en haut, seulement quand cette fenêtre est active."/>
-            <CheckBox x:Name="autostart" Style="{StaticResource Switch}" Content="Lancer au démarrage de Windows"/>
-            <TextBlock Style="{StaticResource Under}" Text="Sans ouvrir cette fenêtre, seulement l'icône près de l'horloge."/>
-            <Button x:Name="Quit" Style="{StaticResource Pill}" Content="Quitter complètement" HorizontalAlignment="Left"/>
-          </StackPanel></Border>
-        </WrapPanel>
-      </ScrollViewer>
+            <StackPanel x:Name="Set1" Visibility="Collapsed">
+              <TextBlock Text="Anti-AFK" Style="{StaticResource Title}"/><TextBlock Text="Comment l'app évite la déconnexion. La durée se règle compte par compte, dans l'onglet Comptes." Style="{StaticResource Lead}"/>
+              <Border Style="{StaticResource Card}"><StackPanel>
+              <CheckBox x:Name="reset" Style="{StaticResource Line}" Content="Repartir de zéro quand je joue" Tag="Dès que tu cliques ou tapes dans Roblox, le minuteur de ce compte recommence."/>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+              <CheckBox x:Name="smart" Style="{StaticResource Line}" Content="Choisir le bon moment" Tag="Dans les 2 dernières minutes, attend un instant où tu ne tapes pas."/>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+              <CheckBox x:Name="awake" Style="{StaticResource Line}" Content="Empêcher le PC de se mettre en veille" Tag="Seulement quand un compte est protégé. Ne verrouille pas le PC (Win+L) : Windows bloquerait l'anti-AFK."/>
+              </StackPanel></Border>
+              <Border Style="{StaticResource Card}"><StackPanel>
+                <StackPanel Margin="18,14"><TextBlock Text="Touche envoyée à Roblox"/><TextBlock Style="{StaticResource Dim}" Margin="0,3,0,10" Text="F15 ne fait rien dans les jeux. Les deux autres se voient."/><Border Style="{StaticResource SegBox}" HorizontalAlignment="Left" Width="360"><UniformGrid Rows="1"><RadioButton x:Name="k126" Style="{StaticResource Seg}" Content="F15" GroupName="key" ToolTip="Neutre : n'a pas d'effet dans les jeux"/><RadioButton x:Name="k32" Style="{StaticResource Seg}" Content="Espace" GroupName="key" ToolTip="Fait sauter le personnage"/><RadioButton x:Name="k39" Style="{StaticResource Seg}" Content="Flèche →" GroupName="key" ToolTip="Tourne un peu la caméra"/></UniformGrid></Border></StackPanel>
+              </StackPanel></Border>
+            </StackPanel>
+            <StackPanel x:Name="Set2" Visibility="Collapsed">
+              <TextBlock Text="Performances" Style="{StaticResource Title}"/><TextBlock Text="Plus fluide quand tu joues, plus léger quand tu es AFK." Style="{StaticResource Lead}"/>
+              <Border Style="{StaticResource Card}"><StackPanel>
+                <Grid Margin="18,16"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                  <Grid x:Name="CapRow" Width="156" Height="148" Margin="0,0,24,0"><a:Dial x:Name="CapSlider" Minimum="1" Maximum="2000" AutomationProperties.Name="Limite de FPS"/><StackPanel VerticalAlignment="Center"><TextBox x:Name="CapBox" Style="{StaticResource Core}" FontSize="24" Height="38" MaxLength="4" ToolTip="Tape un nombre exact, de 1 à 2000" AutomationProperties.Name="Limite de FPS exacte"/><TextBlock Text="FPS" Style="{StaticResource Dim}" TextAlignment="Center"/></StackPanel></Grid>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center"><TextBlock Text="Limite de FPS" FontSize="16" FontWeight="Medium" Margin="0,0,0,10"/>
+                    <Border Style="{StaticResource SegBox}"><UniformGrid Rows="1"><RadioButton x:Name="cap0" Style="{StaticResource Seg}" Content="Celle de Roblox" GroupName="cap"/><RadioButton x:Name="cap1" Style="{StaticResource Seg}" Content="Choisie" GroupName="cap"/><RadioButton x:Name="cap2" Style="{StaticResource Seg}" Content="Sans limite" GroupName="cap"/></UniformGrid></Border>
+                    <TextBlock x:Name="CapNote" Style="{StaticResource Dim}" Margin="0,10,0,0"/><Button x:Name="CapApply" Style="{StaticResource Pill}" Content="Appliquer maintenant" HorizontalAlignment="Left" Margin="0,10,0,0" Visibility="Collapsed" ToolTip="Ferme Roblox et le relance dans le même jeu"/></StackPanel>
+                </Grid>
+              </StackPanel></Border>
+              <Border Style="{StaticResource Card}"><StackPanel>
+              <CheckBox x:Name="solo" Style="{StaticResource Line}" Content="Son automatique" Tag="Seul le compte que tu regardes s'entend."/>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+              <CheckBox x:Name="trim" Style="{StaticResource Line}" Content="Libérer la RAM en Éco et en Veille" Tag="La mémoire remonte peu à peu. Petit à-coup possible au retour."/>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+                <StackPanel Margin="18,14"><TextBlock x:Name="SleepText" Text="Veille automatique"/><TextBlock Style="{StaticResource Dim}" Margin="0,3,0,6" Text="Réduit un compte après ce temps sans y toucher, quel que soit son mode. Jamais en pause."/><Slider x:Name="SleepSlider" Minimum="0" Maximum="60" TickFrequency="5" IsSnapToTickEnabled="True"/></StackPanel>
+              </StackPanel></Border>
+            </StackPanel>
+            <StackPanel x:Name="Set3" Visibility="Collapsed">
+              <TextBlock Text="Lancement" Style="{StaticResource Title}"/><TextBlock Text="Ce qui se passe quand tu ouvres et fermes des comptes." Style="{StaticResource Lead}"/>
+              <Border Style="{StaticResource Card}"><StackPanel>
+              <CheckBox x:Name="multi" Style="{StaticResource Line}" Content="Plusieurs Roblox à la fois" Tag="À tes risques : l'anti-triche de Roblox peut trouver ça suspect. À activer quand tous les Roblox sont fermés."/>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+                <StackPanel Margin="18,14"><TextBlock x:Name="DelayText" Text="Entre deux lancements"/><TextBlock Style="{StaticResource Dim}" Margin="0,3,0,6" Text="Laisse à Roblox le temps de s'ouvrir avant le compte suivant."/><Slider x:Name="DelaySlider" Minimum="3" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True"/></StackPanel>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+              <CheckBox x:Name="fullclose" Style="{StaticResource Line}" Content="Fermer Roblox complètement" Tag="Quand tu fermes la fenêtre d'un compte lancé d'ici. Sinon Roblox garde une copie cachée près de l'horloge."/>
+              </StackPanel></Border>
+              <Border Style="{StaticResource Card}"><StackPanel>
+              <CheckBox x:Name="autostart" Style="{StaticResource Line}" Content="Lancer l'app avec Windows" Tag="Sans ouvrir cette fenêtre : seulement l'icône près de l'horloge."/>
+              </StackPanel></Border>
+            </StackPanel>
+            <StackPanel x:Name="Set4" Visibility="Collapsed">
+              <TextBlock Text="Alertes" Style="{StaticResource Title}"/><TextBlock Text="Les petites bulles en bas de l'écran. Elles ne prennent jamais la main sur ton jeu." Style="{StaticResource Lead}"/>
+              <Border Style="{StaticResource Card}"><StackPanel>
+              <CheckBox x:Name="palalert" Style="{StaticResource Line}" Content="Un ami favori entre en jeu" Tag="Seulement ceux dont la cloche est allumée dans l'onglet Amis. Tu peux y choisir les jeux qui comptent."/>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+              <CheckBox x:Name="palquiet" Style="{StaticResource Line}" Content="Ne pas me déranger quand je joue" Tag="Pas de bulle d'ami ni de son tant qu'un Roblox est au premier plan. C'est noté dans le Journal."/>
+              </StackPanel></Border>
+              <Border Style="{StaticResource Card}"><StackPanel>
+              <CheckBox x:Name="alertlost" Style="{StaticResource Line}" Content="Un compte est perdu" Tag="Fenêtre fermée ou déconnexion par Roblox."/>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+              <CheckBox x:Name="remindopen" Style="{StaticResource Line}" Content="Ouvrir Roblox au rappel" Tag="12 secondes après la bulle, si tu n'as pas répondu. L'anti-AFK continue."/>
+              </StackPanel></Border>
+              <Border Style="{StaticResource Card}"><StackPanel>
+              <CheckBox x:Name="remindsound" Style="{StaticResource Line}" Content="Jouer un son" Tag="Avec les alertes d'amis, les rappels et les déconnexions."/>
+              <StackPanel x:Name="SoundPart">
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+                <Grid Margin="18,10"><Grid.ColumnDefinitions><ColumnDefinition Width="150"/><ColumnDefinition/><ColumnDefinition Width="56"/></Grid.ColumnDefinitions><TextBlock Text="Volume" VerticalAlignment="Center"/><Slider x:Name="Volume" Grid.Column="1" Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" AutomationProperties.Name="Volume des alertes"/><TextBlock x:Name="VolumeText" Grid.Column="2" Style="{StaticResource Dim}" TextAlignment="Right" VerticalAlignment="Center"/></Grid>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+                <Grid Margin="18,12"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Un ami entre en jeu" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/><Border Grid.Column="1" Style="{StaticResource SegBox}"><StackPanel Orientation="Horizontal"><RadioButton x:Name="palsound0" Style="{StaticResource Seg}" Content="Carillon" GroupName="palsound"/><RadioButton x:Name="palsound1" Style="{StaticResource Seg}" Content="Goutte" GroupName="palsound"/><RadioButton x:Name="palsound2" Style="{StaticResource Seg}" Content="Cloche" GroupName="palsound"/><RadioButton x:Name="palsound3" Style="{StaticResource Seg}" Content="Arcade" GroupName="palsound"/></StackPanel></Border><Button x:Name="palsoundPlay" Grid.Column="2" Style="{StaticResource Pill}" Width="40" Padding="0" Margin="8,0,0,0" ToolTip="Écouter" AutomationProperties.Name="Écouter"><TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="13"/></Button></Grid>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+                <Grid Margin="18,12"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock Text="Rappel ou déconnexion" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/><Border Grid.Column="1" Style="{StaticResource SegBox}"><StackPanel Orientation="Horizontal"><RadioButton x:Name="sound0" Style="{StaticResource Seg}" Content="Carillon" GroupName="sound"/><RadioButton x:Name="sound1" Style="{StaticResource Seg}" Content="Goutte" GroupName="sound"/><RadioButton x:Name="sound2" Style="{StaticResource Seg}" Content="Cloche" GroupName="sound"/><RadioButton x:Name="sound3" Style="{StaticResource Seg}" Content="Arcade" GroupName="sound"/></StackPanel></Border><Button x:Name="soundPlay" Grid.Column="2" Style="{StaticResource Pill}" Width="40" Padding="0" Margin="8,0,0,0" ToolTip="Écouter" AutomationProperties.Name="Écouter"><TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="13"/></Button></Grid>
+              </StackPanel>
+              </StackPanel></Border>
+            </StackPanel>
+            <StackPanel x:Name="Set5" Visibility="Collapsed">
+              <TextBlock Text="Raccourcis" Style="{StaticResource Title}"/><TextBlock Text="Au clavier, depuis n'importe où, même en jeu." Style="{StaticResource Lead}"/>
+              <Border Style="{StaticResource Card}"><StackPanel>
+              <CheckBox x:Name="hotkeys" Style="{StaticResource Line}" Content="Raccourcis clavier" Tag="Coupe-les si une autre app utilise les mêmes."/>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+                <DockPanel Margin="18,12"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Label Style="{StaticResource Key}" Content="Ctrl"/><Label Style="{StaticResource Key}" Content="Alt"/><Label Style="{StaticResource Key}" Content="P"/></StackPanel><TextBlock Text="Pause de tout" VerticalAlignment="Center"/></DockPanel>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+                <DockPanel Margin="18,12"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Label Style="{StaticResource Key}" Content="Ctrl"/><Label Style="{StaticResource Key}" Content="Alt"/><Label Style="{StaticResource Key}" Content="R"/></StackPanel><TextBlock Text="Aperçu de tes comptes ouverts" VerticalAlignment="Center"/></DockPanel>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+                <DockPanel Margin="18,12"><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Label Style="{StaticResource Key}" Content="Ctrl"/><Label Style="{StaticResource Key}" Content="Alt"/><Label Style="{StaticResource Key}" Content="M"/></StackPanel><TextBlock Text="Couper ou rendre le son" VerticalAlignment="Center"/></DockPanel>
+              </StackPanel></Border>
+            </StackPanel>
+            <StackPanel x:Name="Set6" Visibility="Collapsed">
+              <TextBlock Text="Nouveautés" Style="{StaticResource Title}"/><TextBlock Text="Ce qui a changé à chaque version, de la plus récente à la première." Style="{StaticResource Lead}"/>
+              <Border Style="{StaticResource Card}" Padding="18,16"><Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel VerticalAlignment="Center" Margin="0,0,16,0"><TextBlock Text="Mise à jour" FontWeight="Medium"/><TextBlock x:Name="UpText" Style="{StaticResource Dim}" Margin="0,3,0,0"/></StackPanel><Button x:Name="Update" Grid.Column="1" Style="{StaticResource Pill}" Content="Mettre à jour" MinWidth="124" VerticalAlignment="Center" ToolTip="Cherche une nouvelle version sur GitHub"/></Grid></Border>
+              <StackPanel x:Name="News" Margin="0,8,0,20"/>
+            </StackPanel>
+          </Grid></ScrollViewer>
+      </Grid>
 
       <ScrollViewer x:Name="Page2" Grid.Row="1" Margin="26,14,16,14" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
         <Border Style="{StaticResource Panel}" MaxWidth="760" Margin="8" VerticalAlignment="Top"><StackPanel>
           <TextBlock Text="Profils" Style="{StaticResource H}"/>
-          <TextBlock Style="{StaticResource Dim}" Margin="0,0,0,16" Text="Un profil retient le minuteur, le mode, le son et la durée de rappel d'une instance."/>
+          <TextBlock Style="{StaticResource Dim}" Margin="0,0,0,16" Text="Un profil retient le minuteur, le mode, le son et la durée de rappel d'un compte ouvert."/>
           <TextBlock Text="Nom du nouveau profil" Margin="0,0,0,6"/>
           <Grid Margin="0,0,0,18"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <TextBox x:Name="ProfName" Style="{StaticResource Field}" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" MaxLength="24" Height="36" Margin="0,0,10,0" ToolTip="Nom du nouveau profil"/>
             <Button x:Name="ProfSave" Grid.Column="1" Style="{StaticResource Hot}" Content="Enregistrer depuis…"/>
           </Grid>
           <ItemsControl x:Name="Profiles" ItemTemplate="{StaticResource ProfileRow}"/>
-          <TextBlock x:Name="NoProfile" Style="{StaticResource Dim}" Text="Aucun profil. Donne-lui un nom, puis choisis l'instance à copier."/>
+          <TextBlock x:Name="NoProfile" Style="{StaticResource Dim}" Text="Aucun profil. Donne-lui un nom, puis choisis le compte à copier."/>
         </StackPanel></Border>
       </ScrollViewer>
 
@@ -548,6 +647,15 @@
           <Border Style="{StaticResource Panel}" Margin="8,0,0,0" Padding="22,16"><StackPanel><TextBlock x:Name="St2" FontSize="24" FontWeight="Medium" Text="jamais"/><TextBlock Style="{StaticResource Dim}" Text="dernière action réussie"/></StackPanel></Border>
         </UniformGrid>
         <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="10"><ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto"><TextBlock x:Name="LogText" Margin="12" FontFamily="Cascadia Mono, Consolas" FontSize="13" LineHeight="22" Foreground="{DynamicResource Body}" TextWrapping="Wrap"/></ScrollViewer></Border>
+      </Grid>
+
+      <!-- Après une mise à jour : ce qu'elle apporte. -->
+      <Grid x:Name="Whats" Grid.RowSpan="2" Panel.ZIndex="9" Background="{DynamicResource Shade}" Visibility="Collapsed">
+        <Border x:Name="WhatsBox" Style="{StaticResource Panel}" BorderBrush="{DynamicResource HairStrong}" CornerRadius="16" Width="600" MaxHeight="640" Margin="20" Padding="28,24,18,22" VerticalAlignment="Center"><DockPanel>
+          <StackPanel DockPanel.Dock="Top" Margin="0,0,10,16"><StackPanel Orientation="Horizontal"><a:MoonView Width="30" Height="30"/><TextBlock Text="Quoi de neuf ?" Style="{StaticResource Title}" Margin="12,0,0,0"/></StackPanel><TextBlock x:Name="WhatsSub" Style="{StaticResource Dim}" Margin="0,8,0,0"/></StackPanel>
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,18,0,0"><Button x:Name="WhatsOk" Style="{StaticResource Hot}" Content="C'est parti" MinWidth="130"/><Button x:Name="WhatsAll" Style="{StaticResource Pill}" Content="Voir toutes les versions" Margin="8,0,0,0"/></StackPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="WhatsList" Margin="0,0,10,0"/></ScrollViewer>
+        </DockPanel></Border>
       </Grid>
     </Grid>
   </Grid>
