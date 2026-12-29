@@ -271,13 +271,28 @@ namespace RobloxHub
         static readonly Dictionary<string, string[]> called = new Dictionary<string, string[]>();
         public static void Names(List<Friend> all)
         {
-            var list = new List<Friend>(); lock (called) foreach (var f in all) { string[] n; if (called.TryGetValue(f.Id, out n)) { f.Name = n[0]; f.Display = n[1]; } else list.Add(f); }
-            for (int k = 0; k < list.Count; k += 100)
+            var miss = new Dictionary<string, Friend>(); lock (called) foreach (var f in all) { string[] n; if (called.TryGetValue(f.Id, out n)) { f.Name = n[0]; f.Display = n[1]; } else miss[f.Id] = f; }
+            // La première source accepte des centaines de noms d'un coup. La seconde refuse vite (constaté : après 400), elle ne sert que de secours.
+            Ask(miss, part => Call("POST", Url("apis", "/user-profile-api/v1/user/profiles/get-profiles"), null, null, "{\"userIds\":[" + part + "],\"fields\":[\"names.username\",\"names.displayName\"]}"), "profileDetails", "userId", "username", "displayName", "names");
+            Ask(miss, part => Call("POST", Url("users", "/v1/users"), null, null, "{\"userIds\":[" + part + "],\"excludeBannedUsers\":false}"), "data", "id", "name", "displayName", null);
+            // Pas retenu : le vrai nom sera redemandé la prochaine fois.
+            foreach (var f in miss.Values) f.Name = "Joueur " + f.Id;
+        }
+
+        // Demande les noms manquants par paquets de 100, et retire de la liste ceux qui sont trouvés. inside : objet qui contient les noms, null s'ils sont à plat.
+        static void Ask(Dictionary<string, Friend> miss, Func<string, Reply> call, string rows, string id, string name, string display, string inside)
+        {
+            var ids = new List<string>(miss.Keys);
+            for (int k = 0; k < ids.Count; k += 100)
             {
-                var r = Call("POST", Url("users", "/v1/users"), null, null, "{\"userIds\":[" + string.Join(",", list.GetRange(k, Math.Min(100, list.Count - k)).ConvertAll(f => f.Id)) + "],\"excludeBannedUsers\":false}");
-                foreach (object o in List(Json(r.Body), "data")) { var f = list.Find(x => x.Id == T(o, "id")); if (f != null) { f.Name = Cfg.Clean(T(o, "name"), 24); f.Display = Cfg.Clean(T(o, "displayName"), 40); if (f.Name != "") lock (called) called[f.Id] = new[] { f.Name, f.Display }; } }
+                string part = string.Join(",", ids.GetRange(k, Math.Min(100, ids.Count - k))); var r = Steady(() => call(part)); if (Judge(r) != Answer.Ok) return;
+                foreach (object o in List(Json(r.Body), rows))
+                {
+                    Friend f; object at = o; if (inside != null) { var d = o as Dictionary<string, object>; if (d == null || !d.TryGetValue(inside, out at)) continue; }
+                    string n = Cfg.Clean(T(at, name), 24); if (n == "" || !miss.TryGetValue(T(o, id), out f)) continue;
+                    f.Name = n; f.Display = Cfg.Clean(T(at, display), 40); miss.Remove(f.Id); lock (called) called[f.Id] = new[] { f.Name, f.Display };
+                }
             }
-            foreach (var f in list) if (f.Name == "") f.Name = "Joueur " + f.Id;
         }
 
         // Pseudo du propriétaire d'un serveur privé déjà résolu. Vide si Roblox ne le dit pas.
