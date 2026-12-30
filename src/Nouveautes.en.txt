@@ -1,3 +1,8 @@
+# 1.1.0 | 2026-12-31 | Your recent games
++ Games tab: a “Recent games” section shows where the selected account played, private servers included. One click takes you back.
++ The app now remembers 30 sessions per account instead of 6. The three small dots add a game to your list or remove it from the recent ones.
+~ Going back to a public game uses its entrance, because Roblox often refuses to open another world of the same game directly.
+
 # 1.0.0 | 2026-12-30 | The full version
 + The app is available in English. The choice is in Settings, Appearance.
 + Statistics: play time per account and per game, disconnections and a summary of the night. The small button is at the top, next to Pause.

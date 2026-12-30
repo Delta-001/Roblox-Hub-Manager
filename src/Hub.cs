@@ -184,6 +184,8 @@ namespace RobloxHub
                 case "teamdel": if (vault.Teams.RemoveAll(x => x.Name == T(1)) > 0) Touch(); break;
                 case "teamgo": var tm = vault.Teams.Find(x => x.Name == T(1)); if (tm != null) Go(tm); break;
                 case "past": Pasts(T(1)); break;
+                case "recent": Recents(T(1)); break;
+                case "pastdrop": if (vault.Pasts.RemoveAll(x => x.Account == T(1) && Mark(x) == T(2)) > 0) { Touch(); Relate(T(1)); } break;
                 case "pastjoin": Rejoin(T(1), T(2), T(3) == "1"); break;
                 case "bellgame": if (vault.Bells.ContainsKey(T(2)) && Regex.IsMatch(T(3), "^[0-9]{1,18}$")) { BellGame(T(2), T(3), Cfg.Clean(T(4), 60)); Touch(); Tell(T(1), ""); } break;
                 case "bellall": if (vault.BellGames.Remove(T(2))) { Touch(); Tell(T(1), ""); } break;
@@ -198,7 +200,7 @@ namespace RobloxHub
                 case "gamesearch": Search(Cfg.Clean(T(1), 50)); break;
                 case "servers": Servers(T(1), T(2)); break;
                 case "serverstar": var ss = Entry(T(1), T(2), T(3)); if (ss != null) { ss.Star = !ss.Star; Touch(); Again(T(1), T(2), T(4)); } break;
-                case "servername": var sn = Entry(T(1), T(2), T(3)); if (sn != null) { sn.Label = Cfg.Clean(T(4), 40); Touch(); Again(T(1), T(2), T(5)); } break;
+                case "servername": var sn = Entry(T(1), T(2), T(3)); if (sn != null) { sn.Label = Cfg.Clean(T(4), 40); Touch(); if (recalling != "") Recents(recalling); Again(T(1), T(2), T(5)); } break;
                 case "serverdrop": if (vault.Games.RemoveAll(x => x.Private && x.Target == T(3)) > 0) { Touch(); Again(T(1), T(2), T(4)); } break;
                 case "serverjoin": JoinServer(T(1), T(2), T(3), T(4) == "1"); break;
                 case "gamename": var n = vault.Games.Find(x => x.Target == T(1)); if (n != null) { n.Label = Cfg.Clean(T(2), 40); Touch(); } break;
@@ -624,7 +626,7 @@ namespace RobloxHub
             var g = vault.Games.Find(x => x.Private && x.Target == key); if (g != null) return g;
             List<Server> live; var card = Info(universe); if (card == null || !key.StartsWith("vps:", StringComparison.Ordinal) || !lists.TryGetValue(id + "/" + universe, out live)) return null;
             var s = live.Find(x => "vps:" + x.Id == key); if (s == null) return null;
-            g = new Game { Target = key, Private = true, Kept = true, Place = card.Place, Universe = universe, Name = card.Name, Owner = s.Owner }; vault.Games.Add(g); return g;
+            g = new Game { Target = key, Private = true, Kept = true, Place = card.Place, Universe = universe, Name = card.Name, Owner = s.Owner, Access = s.Access }; vault.Games.Add(g); return g;
         }
 
         void JoinServer(string id, string universe, string key, bool swap)
@@ -632,6 +634,7 @@ namespace RobloxHub
             if (!key.StartsWith("vps:", StringComparison.Ordinal)) { if (vault.Games.Exists(x => x.Private && x.Target == key)) Launch(new[] { id }, key, "", swap); return; }
             List<Server> live; var card = Info(universe); var s = card != null && lists.TryGetValue(id + "/" + universe, out live) ? live.Find(x => "vps:" + x.Id == key) : null;
             if (s == null) { Say(L.T("Ce serveur n'est plus dans la liste de ce compte.")); changed(); return; }
+            var own = vault.Games.Find(x => x.Target == key); if (own != null && own.Access == "") { own.Access = s.Access; Touch(); } // pour retrouver son nom parmi les jeux récents
             string place = card.Place, access = s.Access; Launch(new[] { id }, "", () => new Target { Place = place, Access = access }, swap);
         }
 
@@ -682,6 +685,7 @@ namespace RobloxHub
         void Pictures()
         {
             var todo = new List<Game>(); foreach (var g in vault.Games) if (g.Kept && !g.Private && g.Universe != "") todo.Add(new Game { Universe = g.Universe, Place = g.Place });
+            foreach (var p in vault.Pasts) if (!todo.Exists(x => x.Universe == p.Universe)) todo.Add(new Game { Universe = p.Universe, Place = p.Place });
             ThreadPool.QueueUserWorkItem(delegate
             {
                 foreach (var g in todo)
@@ -698,7 +702,7 @@ namespace RobloxHub
         // Visages d'amis et images de jeux retirés : effacés après un mois.
         void Tidy()
         {
-            var keep = new HashSet<string>(); foreach (var a in vault.Accounts) keep.Add(Roblox.FacePath(a.Id)); foreach (string p in vault.Pals) keep.Add(Roblox.FacePath(p)); foreach (var g in vault.Games) if (g.Universe != "") { keep.Add(Roblox.PicturePath(g.Universe)); }
+            var keep = new HashSet<string>(); foreach (var a in vault.Accounts) keep.Add(Roblox.FacePath(a.Id)); foreach (string p in vault.Pals) keep.Add(Roblox.FacePath(p)); foreach (var g in vault.Games) if (g.Universe != "") { keep.Add(Roblox.PicturePath(g.Universe)); } foreach (var p in vault.Pasts) keep.Add(Roblox.PicturePath(p.Universe));
             foreach (string d in new[] { "visages", "jeux" })
                 try { string p = Path.Combine(Cfg.Dir, d); if (Directory.Exists(p)) foreach (string f in Directory.GetFiles(p, "*.png")) if (!keep.Contains(f) && (DateTime.UtcNow - File.GetLastWriteTimeUtc(f)).TotalDays > 30) File.Delete(f); }
                 catch (IOException) { }
@@ -971,7 +975,8 @@ namespace RobloxHub
 
         // ------------------------------------------------------------ dernières parties
 
-        const int Keepsakes = 6;
+        // Retenues par compte, et montrées dans le tableau de bord du compte.
+        const int Keepsakes = 30, Short = 6;
         readonly Dictionary<uint, DateTime> noted = new Dictionary<uint, DateTime>();
 
         // Le journal de chaque Roblox dit dans quel jeu il est : une partie nouvelle est retenue.
@@ -985,10 +990,10 @@ namespace RobloxHub
                 Target t; uint to; lock (sent) { sent.TryGetValue(i.Account, out t); if (!sentTo.TryGetValue(i.Account, out to) || to != i.Pid) t = null; } var p = new Past { Account = i.Account, Universe = w.Universe, Place = w.Place, At = w.At };
                 // Changer de monde dans le même jeu laisse dans le même serveur privé ; changer de jeu, non.
                 var before = vault.Pasts.Find(x => x.Account == i.Account); bool stay = t != null && t.Access != "" && (first || before != null && before.Universe == w.Universe && before.Private);
-                if (stay) { p.Share = t.Share; p.Link = t.Link; p.Access = t.Access; p.Place = t.Place; var g = vault.Games.Find(x => Same(x.Access, t.Access)); p.Owner = g == null ? "" : g.Label != "" ? g.Label : g.Owner; if (p.Owner == "") p.Owner = Host(t.Access); }
+                if (stay) { p.Share = t.Share; p.Link = t.Link; p.Access = t.Access; p.Place = t.Place; var g = vault.Games.Find(x => Same(x.Access, t.Access)); p.Owner = g == null ? "" : g.Owner; if (p.Owner == "") p.Owner = Host(t.Access); if (p.Owner == "" && g != null) p.Owner = g.Label; }
                 vault.Pasts.RemoveAll(x => x.Account == p.Account && x.Universe == p.Universe && x.Access == p.Access); vault.Pasts.Insert(0, p);
                 var mine = vault.Pasts.FindAll(x => x.Account == p.Account); for (int k = Keepsakes; k < mine.Count; k++) vault.Pasts.Remove(mine[k]);
-                Naming(p); Touch(); if (asking == p.Account) Pasts(p.Account);
+                Naming(p); Touch(); Relate(p.Account);
             }
             if (noted.Count > 200) noted.Clear();
         }
@@ -1037,11 +1042,11 @@ namespace RobloxHub
 
         void Naming(Past p)
         {
-            var g = Info(p.Universe); if (g != null && g.Name != "") p.Name = g.Name;
+            var g = Info(p.Universe); if (g != null && g.Name != "") { p.Name = g.Name; if (!p.Private && g.Place != "") p.Place = g.Place; }
             ThreadPool.QueueUserWorkItem(delegate
             {
                 string u, n = p.Name, root = p.Place;
-                if (n == "") { if (Roblox.Game(p.Place, out u, out n, out root) != Answer.Ok || n == "") return; main(() => { p.Name = n.Replace("|", " "); Spot(p.Universe, root, n); Touch(); if (asking == p.Account) Pasts(p.Account); }); }
+                if (n == "") { if (Roblox.Game(p.Place, out u, out n, out root) != Answer.Ok || n == "") return; main(() => { p.Name = n.Replace("|", " "); if (!p.Private) p.Place = root; Spot(p.Universe, root, n); Touch(); Relate(p.Account); }); }
                 try { if (Roblox.Picture(p.Universe, root)) main(() => { faces++; changed(); }); } catch (WebException) { } catch (IOException) { } catch (UnauthorizedAccessException) { }
             });
         }
@@ -1050,10 +1055,27 @@ namespace RobloxHub
         string asking = "";
         void Pasts(string id)
         {
-            asking = id; var b = new StringBuilder("VS\t" + id + "\n");
-            foreach (var p in vault.Pasts) if (p.Account == id) b.Append("VL\t").Append(Mark(p)).Append('\t').Append(p.Name == "" ? L.T("Jeu ") + p.Place : p.Name).Append('\t').Append(p.Private ? L.T("serveur privé") + (p.Owner == "" ? "" : L.T(" de ") + p.Owner) + " · " : "").Append(When(p.At)).Append('\n');
+            asking = id; var b = new StringBuilder("VS\t" + id + "\n"); int n = 0;
+            foreach (var p in vault.Pasts) if (p.Account == id && n++ < Short) b.Append("VL\t").Append(Mark(p)).Append('\t').Append(p.Name == "" ? L.T("Jeu ") + p.Place : p.Name).Append('\t').Append(p.Private ? L.T("serveur privé") + (p.Owner == "" ? "" : L.T(" de ") + p.Owner) + " · " : "").Append(When(p.At)).Append('\n');
             emit(b.Append("VE\n").ToString());
         }
+
+        // Le compte dont l'onglet Jeux montre les jeux récents. Répond : « RS » (compte), puis une ligne « RL » par jeu (clé, jeu, univers, lieu, privé, à qui, quand), puis « RE ».
+        string recalling = "";
+        void Recents(string id)
+        {
+            recalling = id; var b = new StringBuilder("RS\t" + id + "\n");
+            foreach (var p in vault.Pasts) if (p.Account == id)
+            {
+                // Le nom donné depuis à ce serveur, sinon son propriétaire.
+                var g = vault.Games.Find(x => x.Label != "" && Same(x.Access, p.Access)); string of = g != null ? L.T("Privé : ") + g.Label : p.Owner != "" ? L.T("Privé de ") + p.Owner : L.T("Serveur privé");
+                b.Append("RL\t").Append(Mark(p)).Append('\t').Append(p.Name == "" ? L.T("Jeu ") + p.Place : p.Name).Append('\t').Append(p.Universe).Append('\t').Append(p.Place).Append('\t').Append(p.Private ? 1 : 0).Append('\t').Append(p.Private ? of : L.T("Serveur public")).Append('\t').Append(Cap(When(p.At))).Append('\n');
+            }
+            emit(b.Append("RE\n").ToString());
+        }
+
+        // Une partie de ce compte a changé : l'interface le sait, si elle la montre.
+        void Relate(string id) { if (asking == id) Pasts(id); if (recalling == id) Recents(id); }
 
         static string Mark(Past p) { return p.Universe + "." + p.At.ToFileTimeUtc(); }
 
@@ -1065,8 +1087,10 @@ namespace RobloxHub
         void Rejoin(string id, string mark, bool swap)
         {
             var p = vault.Pasts.Find(x => x.Account == id && Mark(x) == mark); if (p == null) return;
+            // Un jeu public se rejoint par son entrée : Roblox refuse souvent d'aller droit dans un de ses autres mondes.
+            var g = p.Private ? null : Info(p.Universe); string place = g != null && g.Place != "" ? g.Place : p.Place;
             // La clé suffit ; le lien ne sert que si elle manque.
-            Launch(new[] { id }, "", () => new Target { Place = p.Place, Link = p.Access != "" ? "" : p.Link, Share = p.Access != "" ? "" : p.Share, Access = p.Access }, swap);
+            Launch(new[] { id }, "", () => new Target { Place = place, Link = p.Access != "" ? "" : p.Link, Share = p.Access != "" ? "" : p.Share, Access = p.Access }, swap);
         }
 
         // ------------------------------------------------------------ état envoyé à l'interface (jamais de session)

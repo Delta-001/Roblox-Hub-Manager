@@ -1,3 +1,8 @@
+# 1.1.0 | 31/12/2026 | Tes jeux récents
++ Onglet Jeux : une section « Jeux récents » montre où le compte choisi a joué, serveurs privés compris. Un clic suffit pour y retourner.
++ L'app retient maintenant 30 parties par compte au lieu de 6. Les trois petits points ajoutent un jeu à ta liste ou le retirent des récents.
+~ Retourner dans un jeu public passe par son entrée, car Roblox refuse souvent d'ouvrir directement un autre monde du même jeu.
+
 # 1.0.0 | 30/12/2026 | La version complète
 + L'app existe en anglais. Le choix est dans Réglages, Apparence.
 + Statistiques : temps de jeu par compte et par jeu, déconnexions et résumé de la nuit. Le petit bouton est en haut, à côté de Pause.

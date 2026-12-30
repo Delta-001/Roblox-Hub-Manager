@@ -422,6 +422,25 @@
       <DataTemplate.Triggers><Trigger SourceName="Tile" Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="{DynamicResource HairStrong}"/></Trigger></DataTemplate.Triggers>
     </DataTemplate>
 
+    <DataTemplate x:Key="RecentCard">
+      <Button x:Name="R" Tag="rjoin" Style="{StaticResource Tile}" Width="252" Padding="8" Margin="0,0,12,12" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Tip}"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <Grid Width="92" Height="56"><Border CornerRadius="7" Background="{DynamicResource Raised}"/><TextBlock Text="{Binding Letter}" FontSize="20" FontWeight="Medium" Foreground="{DynamicResource Mute}" HorizontalAlignment="Center" VerticalAlignment="Center"/><Border CornerRadius="7" Background="{Binding Picture}"/>
+          <Border x:Name="Veil" CornerRadius="7" Background="#8C000000" Opacity="0"><TextBlock Text="&#xF5B0;" Style="{StaticResource Icon}" FontSize="20" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></Grid>
+        <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="Medium" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0,0,20,0"/>
+          <DockPanel Margin="0,1,0,0"><TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" FontSize="11" Foreground="{DynamicResource Warn}" VerticalAlignment="Center" Margin="0,1,5,0" Visibility="{Binding Private, Converter={StaticResource Vis}}"/><TextBlock Text="{Binding Kind}" Style="{StaticResource Dim}" FontSize="12" FontWeight="Normal" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></DockPanel>
+          <TextBlock Text="{Binding When}" Style="{StaticResource Dim}" FontSize="12" FontWeight="Normal" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/></StackPanel>
+        <Button x:Name="More" Grid.Column="1" Tag="rmore" Style="{StaticResource Dots}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-4,0" Opacity="0"/>
+      </Grid></Button>
+      <DataTemplate.Triggers>
+        <Trigger SourceName="R" Property="IsMouseOver" Value="True">
+          <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Veil" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.14"/><DoubleAnimation Storyboard.TargetName="More" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.14"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+          <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Veil" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/><DoubleAnimation Storyboard.TargetName="More" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+        </Trigger>
+        <Trigger SourceName="R" Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Veil" Property="Opacity" Value="1"/><Setter TargetName="More" Property="Opacity" Value="1"/></Trigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
     <DataTemplate x:Key="ProfileRow">
       <Border CornerRadius="8" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" BorderThickness="1" Padding="16,11" Margin="0,0,0,8">
         <Grid><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -525,8 +544,16 @@
         <ItemsControl x:Name="Titles" ItemTemplate="{StaticResource GameCard}" Margin="0,8,0,0">
           <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
           <ItemsControl.GroupStyle><GroupStyle><GroupStyle.ContainerStyle><Style TargetType="GroupItem"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="GroupItem"><StackPanel><ContentPresenter/><ItemsPresenter/></StackPanel></ControlTemplate></Setter.Value></Setter></Style></GroupStyle.ContainerStyle>
-            <GroupStyle.HeaderTemplate><DataTemplate><TextBlock x:Name="T" Text="{Binding Name}" FontSize="16" FontWeight="Medium" Margin="0,12,0,10"/><DataTemplate.Triggers><DataTrigger Binding="{Binding Name}" Value=""><Setter TargetName="T" Property="Visibility" Value="Hidden"/><Setter TargetName="T" Property="Height" Value="0"/></DataTrigger></DataTemplate.Triggers></DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ItemsControl.GroupStyle>
+            <GroupStyle.HeaderTemplate><DataTemplate><TextBlock Text="{Binding Name}" FontSize="16" FontWeight="Medium" Margin="0,12,0,10"/></DataTemplate></GroupStyle.HeaderTemplate></GroupStyle></ItemsControl.GroupStyle>
         </ItemsControl>
+        <StackPanel x:Name="RecentPart" Visibility="Collapsed">
+          <Grid Margin="0,12,12,10"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="Jeux récents" FontSize="16" FontWeight="Medium"/><TextBlock x:Name="RecentWho" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="8,2,0,0"/></StackPanel>
+            <Button x:Name="RecentAll" Grid.Column="1" Style="{StaticResource Little}" Margin="0,-4"/></Grid>
+          <ItemsControl x:Name="Recents" ItemTemplate="{StaticResource RecentCard}"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
+        </StackPanel>
+        <TextBlock x:Name="OthersTitle" Text="Autres jeux" FontSize="16" FontWeight="Medium" Margin="0,12,0,0" Visibility="Collapsed"/>
+        <ItemsControl x:Name="Others" ItemTemplate="{StaticResource GameCard}" Margin="0,10,0,0"><ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel></ItemsControl>
         <TextBlock x:Name="NoTitle" Style="{StaticResource Dim}" Margin="0,18,0,0" Text="Aucun jeu pour l'instant. Clique dans la case pour voir les plus joués."/>
       </StackPanel></ScrollViewer>
 

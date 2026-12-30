@@ -44,6 +44,8 @@ The small chart button at the top opens the play time per account and per game, 
 
 The "Games" tab holds your games. Type a name to search Roblox, or paste a game ID, a game link or a private server link. Clicking the empty field lists the most played games. Games can be marked as favorites, which stay at the top, and sorted into groups. "Join with" selects the account to use.
 
+"Recent games" shows where the selected account played last, private servers included, with the 30 latest sessions per account. One click on a card takes the account back there. If it is already in a game, the app asks before leaving it. The three dots add the game to your list or remove it from the recent ones. The history comes from what the app sees while it runs: a private server is recognized when it was joined from the app, otherwise the session is listed as a public server.
+
 The app checks favorite games every 10 minutes and sends an alert when one of them is updated by its creators. This can be turned off in the settings.
 
 Join puts the account in a public server. The arrow next to it opens two more options:

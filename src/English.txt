@@ -709,3 +709,12 @@ Par jeu	By game
  déconnexion	 disconnection
 Hors d'un jeu	Outside a game
 Tout effacer (définitif)	Clear everything (permanent)
+Privé : 	Private: 
+Privé de 	Private · 
+Serveur public	Public server
+\nClique pour y retourner avec 	\nClick to go back with 
+Voir moins	Show less
+Tout voir (	Show all (
+Ajouter à mes jeux	Add to my games
+Retirer des jeux récents	Remove from recent games
+Jeux récents	Recent games

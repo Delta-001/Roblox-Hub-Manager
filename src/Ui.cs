@@ -361,12 +361,12 @@ namespace RobloxHub
         public bool HasNew { get { return New != ""; } }
 
         // Vrai si la carte change de place.
-        public bool Update(string[] q, int faces, int order, bool plain)
+        public bool Update(string[] q, int faces, int order)
         {
             int m = q.Length > 11 ? int.Parse(q[11]) : -1; if (Put("New", m < 0 ? "" : L.T("Mis à jour ") + L.Ago(m < 60 ? Math.Max(1, m) + " min" : m / 60 + " h"))) Put("HasNew", New != "");
             Universe = q[6]; Group = q[10]; if (Put("Title", q[7])) Put("Letter", Letter); if (Put("Star", q[3] == "1")) Put("StarText", StarText);
             if (faces != version) { version = faces; if (!Has("Picture")) { var b = Ui.Picture(Roblox.PicturePath(Universe), 500); if (b != null) Put("Picture", b); } }
-            bool moved = Put("Order", order) | Put("Rank", Star ? 0 : Group != "" ? 1 : 2); return Put("Section", Star ? L.T("Favoris") : Group != "" ? Group : plain ? "" : L.T("Autres jeux")) || moved;
+            bool moved = Put("Order", order) | Put("Rank", Star ? 0 : Group != "" ? 1 : 2); return Put("Section", Star ? L.T("Favoris") : Group != "" ? Group : L.T("Autres jeux")) || moved;
         }
     }
 
@@ -508,6 +508,7 @@ namespace RobloxHub
             if (c != null) { if (t == "adopt") { read = ""; Send("accadopt", c.Owner); } else if (t == "more") { if (c.Acc != null) Person(b, c.Acc, t); else Tile(b, c); } }
             else if (b.DataContext is TeamVm) Squad(b, (TeamVm)b.DataContext, t);
             else if (b.DataContext is PastVm) Back(b, (PastVm)b.DataContext);
+            else if (b.DataContext is RecentVm) Recent(b, (RecentVm)b.DataContext, t);
             else if (b.DataContext is FoundVm) { var f = (FoundVm)b.DataContext; if (t == "fadd") Send("gameadd", f.Place); else if (t == "fjoin") Join(b, f.Place, ""); }
             else if (b.DataContext is ServerVm) Server(b, (ServerVm)b.DataContext, t);
             else if (b.DataContext is PalVm) Pal(b, (PalVm)b.DataContext, t);
@@ -540,6 +541,8 @@ namespace RobloxHub
                 case "PS": case "PL": rows.Add(q); break;
                 case "VS": case "VL": trail.Add(q); break;
                 case "VE": Trails(trail.ToArray()); trail.Clear(); break;
+                case "RS": case "RL": memory.Add(q); break;
+                case "RE": Remember(memory.ToArray()); memory.Clear(); break;
                 case "W": if (q.Length > 1 && q[1] != ahead) { ahead = q[1].Replace('\u001f', '\n'); Chronicle(); } break;
                 case "QS": case "QD": case "QA": case "QG": case "QL": case "QE": StatsLine(q); break;
                 case "PE": Rows(rows.ToArray()); rows.Clear(); break;
@@ -815,7 +818,7 @@ namespace RobloxHub
 
         // ------------------------------------------------------------ jeux
 
-        static readonly ObservableCollection<GameVm> titles = new ObservableCollection<GameVm>(); static ICollectionView titlesView;
+        static readonly ObservableCollection<GameVm> titles = new ObservableCollection<GameVm>(); static ICollectionView titlesView, othersView;
         static readonly List<string[]> found = new List<string[]>(); static Action<string[][]> gotFriends; static string with = "";
 
         // Image prête à servir de fond. null si elle n'est pas encore là.
@@ -834,6 +837,8 @@ namespace RobloxHub
         static void Library()
         {
             titlesView = CollectionViewSource.GetDefaultView(titles); titlesView.GroupDescriptions.Add(new PropertyGroupDescription("Section"));
+            // Favoris et groupes d'un côté, le reste de l'autre : les jeux récents se glissent entre les deux.
+            titlesView.Filter = o => ((GameVm)o).Rank < 2; othersView = new ListCollectionView(titles) { Filter = o => ((GameVm)o).Rank == 2 }; othersView.SortDescriptions.Add(new SortDescription("Order", ListSortDirection.Ascending)); F<ItemsControl>("Others").ItemsSource = othersView; Recalls();
             foreach (string k in new[] { "Rank", "Section", "Order" }) titlesView.SortDescriptions.Add(new SortDescription(k, ListSortDirection.Ascending));
             F<ItemsControl>("Titles").ItemsSource = titlesView; F<ItemsControl>("Results").ItemsSource = results; F<ItemsControl>("Servers").ItemsSource = servers;
             Hint("NewGame"); Hint("NewServer"); Hint("FindServer"); Sieve(); Circle();
@@ -860,17 +865,17 @@ namespace RobloxHub
 
         static void Shelf(int faces)
         {
-            var seen = new HashSet<string>(); bool plain = !games.Exists(q => q[4] == "1" && q[5] != "1" && (q[3] == "1" || q[10] != "")), move = false; int n = 0;
+            var seen = new HashSet<string>(); bool move = false; int n = 0;
             foreach (var q in games)
             {
                 if (q[4] != "1" || q[5] == "1") continue;
                 seen.Add(q[1]); GameVm g = null; foreach (var x in titles) if (x.Target == q[1]) g = x;
-                bool fresh = g == null; if (fresh) g = new GameVm(q[1]); bool m = g.Update(q, faces, n++, plain); if (fresh) titles.Add(g); else move |= m;
+                bool fresh = g == null; if (fresh) g = new GameVm(q[1]); bool m = g.Update(q, faces, n++); if (fresh) titles.Add(g); else move |= m;
             }
             for (int i = titles.Count - 1; i >= 0; i--) if (!seen.Contains(titles[i].Target)) titles.RemoveAt(i);
-            if (move) titlesView.Refresh(); foreach (var f in results) f.Look(InShelf(f.Universe)); SheetNote();
-            F<FrameworkElement>("NoTitle").Visibility = titles.Count == 0 && F<FrameworkElement>("Found").Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
-            var me = Mine(); F<Button>("With").Content = me == null ? L.T("Aucun compte") : me.Name; F<TextBlock>("Message2").Text = me != null && !me.Free ? me.Name + L.T(" : ") + me.Status : message;
+            if (move) { titlesView.Refresh(); othersView.Refresh(); } foreach (var f in results) f.Look(InShelf(f.Universe)); SheetNote();
+            Head(); F<FrameworkElement>("NoTitle").Visibility = titles.Count == 0 && recents.Count == 0 && F<FrameworkElement>("Found").Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+            Recall(faces); var me = Mine(); F<Button>("With").Content = me == null ? L.T("Aucun compte") : me.Name; F<TextBlock>("Message2").Text = me != null && !me.Free ? me.Name + L.T(" : ") + me.Status : message;
             F<Button>("PalWith").Content = F<Button>("With").Content; if (F<FrameworkElement>("Page6").IsVisible) { if ((me == null ? "" : me.Id) != circleFor) Call(); else RingNote(); }
         }
 
@@ -988,7 +993,7 @@ namespace RobloxHub
         {
             var m = Menu(b); m.Items.Add(new MenuItem { Header = L.T("Me prévenir quand ") + p.Name + L.T(" joue à"), IsEnabled = false }); Item(m, (p.Only.Count == 0 ? "✓  " : "") + L.T("N'importe quel jeu"), () => Send("bellall", circleFor, p.Id));
             var had = new HashSet<string>(); Action<string, string> add = (u, n) => { if (u == "" || n == "" || !had.Add(u)) return; Item(m, (p.Only.ContainsKey(u) ? "✓  " : "") + n, () => Send("bellgame", circleFor, p.Id, u, n)); };
-            foreach (var g in p.Only) add(g.Key, g.Value); if (p.State == 2) add(p.Universe, p.Sub); foreach (GameVm g in titlesView) add(g.Universe, g.Title);
+            foreach (var g in p.Only) add(g.Key, g.Value); if (p.State == 2) add(p.Universe, p.Sub); foreach (GameVm g in titlesView) add(g.Universe, g.Title); foreach (GameVm g in othersView) add(g.Universe, g.Title);
             if (p.Only.Count > 0) m.Items.Add(new MenuItem { Header = L.T("S'il cache son jeu, tu ne seras pas prévenu"), IsEnabled = false }); Rule(m); Item(m, L.T("Ne plus me prévenir"), () => Send("palbell", circleFor, p.Id)); m.IsOpen = true;
         }
 
