@@ -10,7 +10,7 @@ using System.Threading;
 
 namespace RobloxHub
 {
-    // Accès à Internet hors comptes : la recherche de mise à jour (sur clic, ou toutes les 20 min si l'option est active), et le nom d'un compte Roblox inconnu du PC.
+    // Accès à Internet hors comptes : la recherche de mise à jour (sur clic, et si l'option est active, toutes les 20 min et au lancement d'un compte), et le nom d'un compte Roblox inconnu du PC.
     static class Web
     {
         static HttpWebResponse Open(string url)
@@ -82,7 +82,7 @@ namespace RobloxHub
         public static bool Older(string v) { Version x; return !Version.TryParse(v ?? "", out x) || x < Mine; }
 
         readonly string exe; readonly Action<Action> post; readonly Action changed; readonly Action restart;
-        string url, sha; Version next; bool busy; volatile bool looking;
+        string url, sha; Version next; bool busy, looking;
         // Les nouveautés écrites par la version proposée. Vide tant qu'il n'y en a pas.
         public string Notes = "";
         const string Raw = "https://raw.githubusercontent.com/Delta-001/Roblox-Hub-Manager/";
@@ -97,11 +97,16 @@ namespace RobloxHub
         // Le numéro de la version proposée. Vide : rien de neuf.
         public string Offer { get { return next == null || busy ? "" : Name(next); } }
 
-        // Recherche discrète : ni message d'erreur ni changement d'état tant qu'il n'y a rien de nouveau.
-        public void Look()
+        // Recherche discrète : ni message d'erreur ni changement d'état tant qu'il n'y a rien de nouveau. done est appelé à la fin, trouvé ou non.
+        Action after;
+        public void Look(Action done)
         {
-            if (busy || looking) return; looking = true;
-            ThreadPool.QueueUserWorkItem(delegate { try { Check(true); } catch (WebException) { } catch (IOException) { } finally { looking = false; } });
+            if (busy) return; if (done != null) after = done; if (looking) return; looking = true;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try { Check(true); } catch (WebException) { } catch (IOException) { }
+                finally { post(() => { looking = false; var a = after; after = null; if (a != null) a(); }); }
+            });
         }
 
         public void Click()

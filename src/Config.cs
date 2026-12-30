@@ -49,7 +49,7 @@ namespace RobloxHub
         public int Volume = 70, Sound, PalSound;
         // Ranger les fenêtres : sur quel écran (« * » tous, vide celui de l'app), et tout seul quand un compte s'ouvre ou se ferme.
         public string TileOn = ""; public bool AutoTile;
-        // Chercher les mises à jour toutes les 20 minutes et les proposer au lancement d'un compte.
+        // Chercher les mises à jour toutes les 20 minutes et à chaque lancement d'un compte, et les proposer à ce moment-là.
         public bool AutoCheck = true;
         // Comptes repérés que l'utilisateur ne veut pas ajouter : l'app ne le propose plus.
         public readonly List<string> NoAdd = new List<string>();

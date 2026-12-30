@@ -1,3 +1,6 @@
+# 0.13.4 | 30/12/2026 | Mises à jour plus rapides
+~ L'app cherche une mise à jour à chaque lancement d'un compte, en plus de toutes les 20 minutes. Une version qui vient de sortir t'est donc proposée tout de suite.
+
 # 0.13.3 | 30/12/2026 | Un survol plus propre
 ~ Quand tu passes la souris sur un compte, sa photo devient le bouton pour jouer : elle s'assombrit et le symbole apparaît dessus. Le carré blanc a disparu.
 ~ La case pour choisir un compte et les trois petits points sont plus discrets et bien alignés dans les coins.

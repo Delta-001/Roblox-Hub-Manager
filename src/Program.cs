@@ -10,8 +10,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Roblox Hub Manager")]
 [assembly: AssemblyProduct("Roblox Hub Manager")]
-[assembly: AssemblyVersion("0.13.3.0")]
-[assembly: AssemblyFileVersion("0.13.3.0")]
+[assembly: AssemblyVersion("0.13.4.0")]
+[assembly: AssemblyFileVersion("0.13.4.0")]
 
 namespace RobloxHub
 {
@@ -159,7 +159,7 @@ namespace RobloxHub
         {
             if (timer.Interval != 500) timer.Interval = 500;
             eng.Tick(); hub.Tick(); orb.Draw(false); Push();
-            if (eng.Cfg.AutoCheck && DateTime.UtcNow > nextLook) { nextLook = DateTime.UtcNow.AddSeconds(Between); updater.Look(); }
+            if (eng.Cfg.AutoCheck && DateTime.UtcNow > nextLook) Search(null);
             if (eng.Cfg.AutoTile && eng.TileDue(!hub.Working)) Tile(eng.Cfg.TileOn);
             if (hub.Working) busy = DateTime.UtcNow; else if (install && (DateTime.UtcNow - busy).TotalSeconds > 8) { install = false; updater.Click(); }
         }
@@ -241,13 +241,24 @@ namespace RobloxHub
         }
 
         // Secondes entre deux recherches de mise à jour. La première attend un peu, que l'app finisse de démarrer.
-        const int Between = 1200, Early = 20;
-        DateTime nextLook = DateTime.UtcNow.AddSeconds(Early), busy = DateTime.MinValue; bool install;
+        // Again : le minimum entre deux recherches dues à des lancements, car GitHub n'accepte que 60 demandes par heure.
+        const int Between = 1200, Early = 20, Again = 60;
+        DateTime nextLook = DateTime.UtcNow.AddSeconds(Early), looked = DateTime.MinValue, busy = DateTime.MinValue; bool install;
 
-        // Un compte part en jeu : c'est le moment où une version plus récente est proposée. L'installation attend que Roblox soit ouvert et reconnu.
+        void Search(Action done) { looked = DateTime.UtcNow; nextLook = looked.AddSeconds(Between); updater.Look(done); }
+
+        // Un compte part en jeu : l'app cherche une version plus récente et la propose. Si elle en connaît déjà une, elle n'attend pas la réponse.
         void Newer()
         {
-            busy = DateTime.UtcNow; if (!eng.Cfg.AutoCheck || updater.Offer == "" || install) return;
+            busy = DateTime.UtcNow; if (!eng.Cfg.AutoCheck || install) return;
+            bool known = updater.Offer != ""; if (known) Propose();
+            if ((DateTime.UtcNow - looked).TotalSeconds > Again) Search(known ? (Action)null : Propose);
+        }
+
+        // L'installation attend que Roblox soit ouvert et reconnu.
+        void Propose()
+        {
+            if (!eng.Cfg.AutoCheck || updater.Offer == "" || install) return;
             Toast.Show(-1400000000, "Version " + updater.Offer + " disponible", "Tu as la " + Updater.Name(Updater.Mine) + ". L'app redémarre, tes Roblox restent ouverts.", Look.On, 20, new[] { "go", "no" }, new[] { "Installer", "Plus tard" }, a => { if (a == "go") install = true; });
         }
 
