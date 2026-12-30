@@ -1,3 +1,7 @@
+# 0.14.0 | 30/12/2026 | Ajouter un compte sans chercher
++ L'app repère un compte en jeu qui n'est pas dans ta liste et te propose de l'ajouter, par une bulle et sur sa tuile. Son pseudo est écrit d'avance dans la page de connexion.
+! La fenêtre de connexion restait bloquée quand Roblox était en panne. Elle se recharge maintenant toute seule jusqu'à ce que la page revienne.
+
 # 0.13.0 | 30/12/2026 | Tout au même endroit
 + L'onglet Comptes est refait : tes comptes en jeu sont de grandes tuiles en direct, les autres sont de simples visages en dessous. L'onglet Instances n'existe plus.
 + Un tableau de bord en bas règle le compte choisi avec trois cadrans : anti-AFK, rappel et FPS. Choisis plusieurs comptes pour les régler ensemble.

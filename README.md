@@ -18,7 +18,9 @@ The panel at the bottom controls the selected accounts, whether they are open or
 
 A team ("Équipe") saves a set of accounts and a game, and launches them in one click.
 
-"Ajouter un compte" opens the Roblox login page in a separate Edge or Chrome window. The app never sees your username or password. It picks up the session once you are logged in, then deletes that browser profile.
+"Ajouter un compte" opens the Roblox login page in a separate Edge or Chrome window. The app never sees your username or password. It picks up the session once you are logged in, then deletes that browser profile. If the Roblox page returns an error, the window reloads it until it comes back.
+
+When a Roblox window belongs to an account that is not in the list, the app offers to add it. You still log in once: the app does not copy the session of the Roblox client.
 
 "Importer depuis RAM" copies your accounts from Roblox Account Manager without changing its file. Saved passwords are ignored. Files locked with a master password are not supported.
 

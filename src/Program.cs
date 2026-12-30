@@ -9,8 +9,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Roblox Hub Manager")]
 [assembly: AssemblyProduct("Roblox Hub Manager")]
-[assembly: AssemblyVersion("0.13.0.0")]
-[assembly: AssemblyFileVersion("0.13.0.0")]
+[assembly: AssemblyVersion("0.14.0.0")]
+[assembly: AssemblyFileVersion("0.14.0.0")]
 
 namespace RobloxHub
 {
@@ -124,7 +124,7 @@ namespace RobloxHub
             eng.Changed += delegate { orb.Draw(true); Push(); };
             eng.Logged += l => { if (ipc != null && ipc.Any) ipc.Broadcast("L\t" + l + "\n"); };
             eng.Alert += (key, t, x) => Toast.Show(key, t, x, Look.Alert, 20, new string[0], new string[0], delegate { });
-            eng.Reminder += Remind; hub.PalIn += PalIn;
+            eng.Reminder += Remind; hub.PalIn += PalIn; hub.Stranger += Stranger;
 
             ipc = new IpcServer(l => Post(() => Command(l)), () => Post(Join));
             timer.Tick += delegate { Tick(); };
@@ -227,6 +227,16 @@ namespace RobloxHub
                     if (a == "later") eng.Remind(x, 10, false);
                     else { eng.Dismiss(x); if (a == "open") eng.Open(x); }
                 });
+        }
+
+        // Un Roblox tourne avec un compte inconnu de la liste.
+        void Stranger(string id, string name)
+        {
+            long n; long.TryParse(id, out n);
+            Toast.Show(-1500000000 - (int)(n % 100000000), "Ajouter " + name + " ?", "Ce compte est en jeu, mais pas encore dans ta liste.", Look.On, 30, new[] { "add", "no" }, new[] { "Ajouter", "Ne plus demander" }, a =>
+            {
+                if (a == "no") { hub.Refuse(id); return; } ShowUi(); hub.Adopt(id);
+            });
         }
 
         // Un ami favori vient d'entrer en jeu.

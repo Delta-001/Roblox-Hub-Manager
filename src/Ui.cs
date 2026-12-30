@@ -166,6 +166,8 @@ namespace RobloxHub
         public AccVm Acc { get; private set; } bool mine;
         public bool Picked { get { return Acc != null ? Acc.Picked : mine; } set { if (Acc != null) Acc.Picked = value; else if (mine != value) { mine = value; Mirror(); Ui.Count(); } } }
         bool told; public void Mirror() { bool p = Picked; if (p == told) return; told = p; if (PropertyChanged != null) PropertyChanged(this, new PropertyChangedEventArgs("Picked")); }
+        // Compte repéré dans cette fenêtre mais absent de la liste : on propose de l'ajouter.
+        public string Owner = ""; public bool CanAdopt { get { return Get("CanAdopt", false); } }
         public string Letter { get { return Get("Letter", ""); } }
         public Brush Face { get { return Get<Brush>("Face", Brushes.Transparent); } }
         public Brush Picture { get { return Get<Brush>("Picture", Brushes.Transparent); } }
@@ -209,9 +211,10 @@ namespace RobloxHub
             Put("RemindButton", left >= 0 ? "Annuler" : "Lancer");
         }
 
+        static bool B0(string[] q) { return q[20] == "1"; }
         public void Update(string[] q, bool paused, AccVm acc)
         {
-            Acc = acc;
+            Acc = acc; Owner = q.Length > 22 ? q[22] : ""; Put("CanAdopt", acc == null && Owner != "" && !B0(q));
             Func<int, double> D = i => double.Parse(q[i], CultureInfo.InvariantCulture);
             Func<int, bool> B = i => q[i] == "1";
             Put("Handle", long.Parse(q[2])); Sync("Name", q[3]); Sync("Shade", (int)D(4)); Put("Tint", Tints[Shade]);
@@ -494,7 +497,7 @@ namespace RobloxHub
         {
             var b = e.OriginalSource as Button; if (b == null) return;
             var c = b.DataContext as CardVm; var p = b.DataContext as ProfileVm; string t = b.Tag as string;
-            if (c != null) { if (t == "more") { if (c.Acc != null) Person(b, c.Acc, t); else Tile(b, c); } }
+            if (c != null) { if (t == "adopt") { read = ""; Send("accadopt", c.Owner); } else if (t == "more") { if (c.Acc != null) Person(b, c.Acc, t); else Tile(b, c); } }
             else if (b.DataContext is TeamVm) Squad(b, (TeamVm)b.DataContext, t);
             else if (b.DataContext is PastVm) Back(b, (PastVm)b.DataContext);
             else if (b.DataContext is FoundVm) { var f = (FoundVm)b.DataContext; if (t == "fadd") Send("gameadd", f.Place); else if (t == "fjoin") Join(b, f.Place, ""); }

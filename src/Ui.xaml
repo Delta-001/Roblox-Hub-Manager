@@ -274,6 +274,7 @@
             <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"><TextBlock Text="{Binding Clock}" FontWeight="Medium" TextAlignment="Right" Margin="0,0,5,3" ToolTip="{Binding ClockTip}"/>
               <Button Tag="more" Style="{StaticResource Chrome}" Content="⋯" FontSize="18" Width="28" Height="24" HorizontalAlignment="Right" ToolTip="Plus d'options" AutomationProperties.Name="Plus d'options"/></StackPanel>
           </Grid>
+          <Button Tag="adopt" Style="{StaticResource Hot}" Content="Ajouter ce compte" Height="34" Margin="10,0,10,12" Visibility="{Binding CanAdopt, Converter={StaticResource Vis}}" ToolTip="Tu te connectes une fois sur la page de Roblox, et l'app pourra ensuite le lancer"/>
         </StackPanel>
         <Border.Triggers>
           <EventTrigger RoutedEvent="Loaded"><BeginStoryboard><Storyboard>

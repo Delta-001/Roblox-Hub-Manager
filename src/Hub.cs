@@ -34,7 +34,7 @@ namespace RobloxHub
         void Say(string s) { note = s; eng.Log(s); }
         void Touch() { dirty = true; changed(); }
 
-        public void Tick() { if (dirty) { dirty = false; vault.Save(); } Watch(); Limits(); Follow(); if (DateTime.UtcNow > nextCap) { nextCap = DateTime.UtcNow.AddSeconds(10); Cap(false); } }
+        public void Tick() { if (dirty) { dirty = false; vault.Save(); } Watch(); Limits(); Follow(); Strangers(); if (DateTime.UtcNow > nextCap) { nextCap = DateTime.UtcNow.AddSeconds(10); Cap(false); } }
         public void Close() { stop = true; live.Set(new Dictionary<string, byte[]>()); if (dirty) vault.Save(); }
 
         // ------------------------------------------------------------ limite de FPS
@@ -165,7 +165,8 @@ namespace RobloxHub
             Func<int, string> T = k => q.Length > k ? q[k] : "";
             switch (q[0])
             {
-                case "acclogin": AddByLogin(); break;
+                case "acclogin": AddByLogin("", ""); break;
+                case "accadopt": var un = eng.Items.Find(x => x.Account == T(1)); if (un != null) Adopt(un.Account); break;
                 case "accimport": ImportFrom(Import.Guess() ?? pickFile()); break;
                 case "accdel": Remove(T(1)); break;
                 case "accset":
@@ -216,13 +217,29 @@ namespace RobloxHub
 
         // ------------------------------------------------------------ ajout de comptes
 
-        void AddByLogin()
+        // Une fenêtre Roblox tourne avec un compte qui n'est pas dans la liste. Numéro, pseudo.
+        public event Action<string, string> Stranger = delegate { };
+        readonly HashSet<string> offered = new HashSet<string>();
+
+        // Le propose une seule fois, et plus jamais s'il a été refusé.
+        void Strangers()
+        {
+            if (logging) return;
+            foreach (var i in eng.Items) if (i.Account != null && i.AccountName != null && !i.Manual && vault.Find(i.Account) == null && !eng.Cfg.NoAdd.Contains(i.Account) && offered.Add(i.Account)) { Stranger(i.Account, i.AccountName); return; }
+        }
+
+        public void Adopt(string id) { var i = eng.Items.Find(x => x.Account == id); AddByLogin(id, i == null ? "" : i.AccountName ?? ""); }
+        public void Refuse(string id) { if (eng.Cfg.NoAdd.Count < 200 && !eng.Cfg.NoAdd.Contains(id)) eng.Cfg.NoAdd.Add(id); eng.Cfg.Dirty = true; }
+
+        // want : le compte attendu, vide si peu importe.
+        void AddByLogin(string want, string who)
         {
             if (logging) { Say("Une fenêtre de connexion est déjà ouverte."); changed(); return; }
-            logging = true; Say("Connecte-toi dans la fenêtre Roblox qui s'ouvre. Elle se ferme toute seule ensuite."); changed();
+            string open = (who == "" ? "Connecte-toi" : "Connecte-toi avec « " + who + " »") + " dans la fenêtre Roblox qui s'ouvre. Elle se ferme toute seule ensuite."; logging = true; Say(open); changed();
+            Action<bool> trouble = down => main(() => { if (!logging) return; Say(down ? "La page de connexion de Roblox est en panne. L'app la recharge toute seule, laisse la fenêtre ouverte." : "Roblox répond de nouveau. " + (who == "" ? "Connecte-toi" : "Connecte-toi avec « " + who + " »") + "."); changed(); });
             ThreadPool.QueueUserWorkItem(delegate
             {
-                string error, id = null, name = null, display = null, fresh = null; string c = Login.Run(out error); Answer r = Answer.Ok;
+                string error, id = null, name = null, display = null, fresh = null; string c = Login.Run(System.Text.RegularExpressions.Regex.IsMatch(who, "^[A-Za-z0-9_]{3,20}$") ? who : "", trouble, out error); Answer r = Answer.Ok;
                 if (c != null) r = Import.Sane(c) ? Roblox.Who(c, out id, out name, out display, out fresh) : Answer.Refused;
                 main(() =>
                 {
@@ -232,7 +249,7 @@ namespace RobloxHub
                     else
                     {
                         bool known = vault.Find(id) != null; vault.Put(id, name, display, Import.Sane(fresh) ? fresh : c);
-                        Say(known ? "Session de « " + name + " » renouvelée." : "Compte « " + name + " » ajouté."); dirty = true; Faces();
+                        eng.Cfg.NoAdd.Remove(id); Say((known ? "Session de « " + name + " » renouvelée." : "Compte « " + name + " » ajouté.") + (want != "" && want != id && who != "" ? " Tu t'es connecté avec un autre compte que « " + who + " »." : "")); dirty = true; Faces();
                     }
                     changed();
                 });

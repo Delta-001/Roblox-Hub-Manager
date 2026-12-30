@@ -286,7 +286,7 @@ namespace RobloxHub
             if (c.Manual) Item(m, "Retirer cette fenêtre", () => Send("remove", c.Id));
         }
 
-        static void Tile(UIElement b, CardVm c) { var m = Menu(b); Item(m, "Ouvrir", () => Send("open", c.Id)); Window(m, b, c); m.IsOpen = true; }
+        static void Tile(UIElement b, CardVm c) { var m = Menu(b); if (c.CanAdopt) Item(m, "Ajouter ce compte à ma liste", () => { read = ""; Send("accadopt", c.Owner); }); Item(m, "Ouvrir", () => Send("open", c.Id)); Window(m, b, c); m.IsOpen = true; }
 
         static void Leave(ContextMenu m, UIElement b, List<AccVm> who)
         {
