@@ -1,0 +1,711 @@
+Éco	Eco
+En pause	Paused
+Mes Roblox	My Roblox
+Ouvrir l'app	Open the app
+Aucun Roblox ouvert pour l'instant	No Roblox open yet
+déconnectée	disconnected
+désactivée	turned off
+muet · 	muted · 
+anti-AFK désactivé	anti-AFK off
+en pause	paused
+prochaine action dans 	next action in 
+Fermer	Close
+Ouvrir	Open
+Remettre le son	Unmute
+Couper le son	Mute
+ choisis	 selected
+Pas lancé	Not open
+Rendre le son	Unmute
+Activé	On
+Coupé	Off
+Rappel	Reminder
+C'est l'heure !	Time's up!
+Dans 	In 
+Arrêter	Stop
+Démarrer	Start
+Lance d'abord le compte	Launch the account first
+Sans limite	No limit
+Pour ce compte	This account
+Comme Réglages	Use Settings
+Clique pour reprendre la limite de l'onglet Réglages	Click to go back to the limit from the Settings tab
+Clique pour donner sa propre limite à ce compte	Click to give this account its own limit
+Annuler	Cancel
+Reconnecter	Reconnect
+Lancer	Launch
+Lancer (	Launch (
+Déjà en jeu	In a game
+Attention : Roblox déconnecte après 20 min sans activité. Reste à 19 min ou moins.	Heads up: Roblox disconnects after 20 min of inactivity. Stay at 19 min or less.
+ est ouvert	 is open
+ comptes sont ouverts	 accounts are open
+ avec l'ancienne limite de FPS.	 with the old FPS limit.
+Choisis un seul compte pour voir ses dernières parties.	Pick just one account to see its recent games.
+Pas d'historique pour une fenêtre sans compte.	No history for a window without an account.
+Les prochaines parties de ce compte apparaîtront ici.	This account's next games will show up here.
+Lance 	Launch 
+Choisis d'abord les comptes de l'équipe, avec Ctrl + clic	First pick the team's accounts with Ctrl + click
+Nom de l'équipe : 	Team name: 
+ comptes	 accounts
+ compte	 account
+, accueil de Roblox	, Roblox home
+, jeu écrit au-dessus	, game shown above
+Choisir ses comptes	Pick its accounts
+Remplacer par 	Replace with 
+Remplacer par les 	Replace with the 
+ comptes choisis	 selected accounts
+Changer de jeu…	Change game…
+Celui écrit au-dessus	The one shown above
+Accueil de Roblox	Roblox home
+Renommer…	Rename…
+Nouveau nom	New name
+Supprimer l'équipe…	Delete team…
+Oui, supprimer 	Yes, delete 
+Aperçu	Preview
+Tester l'anti-AFK	Test anti-AFK
+Renommer la tuile…	Rename tile…
+Nom affiché (vide : celui du compte)	Display name (empty: account name)
+Changer la couleur	Change color
+Retirer cette fenêtre	Remove this window
+Ajouter ce compte à ma liste	Add this account to my list
+Fermer Roblox…	Close Roblox…
+Fermer les 	Close 
+ Roblox…	 Roblox…
+Oui, quitter la partie de 	Yes, leave the game for 
+Oui, quitter les 	Yes, leave 
+ parties	 games
+Enregistrer comme équipe…	Save as team…
+Mettre dans un groupe…	Put in a group…
+Groupe de ces 	Group for these 
+ comptes (vide : aucun)	 accounts (empty: none)
+Ne rien choisir	Clear selection
+Voir tous les Roblox ensemble	See all Roblox together
+Ranger à l'écran	Tidy up on screen
+Écran 	Screen 
+ en partant de la gauche (	 from the left (
+, principal)	, main)
+Répartir sur tous les écrans	Spread across all screens
+Remettre comme avant	Put back as before
+Ranger tout seul quand un compte s'ouvre ou se ferme	Tidy up on its own when an account opens or closes
+Un compte Roblox…	A Roblox account…
+Les comptes de Roblox Account Manager	Roblox Account Manager accounts
+Une autre fenêtre (émulateur…)	Another window (emulator…)
+ est déjà en jeu	 is already in a game
+Ces comptes sont déjà en jeu	These accounts are already in a game
+Quitter la partie et y aller	Leave the game and go
+Changer de jeu	Change game
+Ouvrir Roblox	Open Roblox
+Arrêter la file	Stop the queue
+Tout choisir	Select all
+Réglages illisibles : valeurs par défaut utilisées, rien ne sera enregistré. Relance l'app pour réessayer.	Settings can't be read: using defaults, nothing will be saved. Restart the app to try again.
+« 	“
+ » a été fermée.	” was closed.
+ s'est fermée	 closed
+La fenêtre Roblox n'existe plus.	The Roblox window no longer exists.
+Fenêtre restée invisible après un arrêt brutal : réparée.	Window left invisible after a crash: fixed.
+ » détectée (PID 	” detected (PID 
+ » retirée de la liste.	” removed from the list.
+Le PC s'est mis en veille : pas d'anti-AFK pendant 	The PC went to sleep: no anti-AFK for 
+retour sur l'instance	back on the window
+ » : 	”: 
+, touche envoyée (	, key sent (
+ ms).	 ms).
+ » : échec n°	”: failed attempt #
+, nouvel essai dans 	, trying again in 
+ ne répond pas	 is not responding
+Roblox refuse le focus. S'il est lancé en administrateur, lance aussi cette app en administrateur.	Roblox is refusing focus. If it runs as administrator, run this app as administrator too.
+ » mise en veille.	” put to sleep.
+Mode Éco resté actif après un arrêt brutal : annulé (PID 	Eco mode was still on after a crash: undone (PID 
+Aucun Roblox ouvert à ranger.	No open Roblox to tidy up.
+1 fenêtre rangée.	1 window tidied up.
+ fenêtres rangées.	 windows tidied up.
+Roblox refuse d'être plus petit que 	Roblox won't go smaller than 
+ : les fenêtres se chevauchent un peu.	: the windows overlap a bit.
+ » : rappel annulé.	”: reminder canceled.
+ » : rappel à 	”: reminder at 
+rappel passé pendant que l'app était fermée.	reminder time passed while the app was closed.
+c'est l'heure du rappel (instance fermée).	it's reminder time (window closed).
+Rappel : 	Reminder: 
+Le temps prévu est écoulé. Cette instance n'est pas ouverte.	The planned time is up. This window isn't open.
+ » : c'est l'heure du rappel.	”: it's reminder time.
+ » est reconnectée.	” is reconnected.
+ » a été déconnectée	” was disconnected
+Pourquoi : 	Why: 
+Détail : minuteur 	Details: timer 
+, dernière touche envoyée 	, last key sent 
+, dernière vraie entrée 	, last real input 
+au premier plan	in the foreground
+en arrière-plan	in the background
+, suivie depuis 	, tracked for 
+ est déconnectée	 is disconnected
+Roblox a coupé la connexion	Roblox closed the connection
+Inactivité (code 278). 	Inactivity (code 278). 
+moins d'une minute	less than a minute
+L'app était en pause.	The app was paused.
+L'anti-AFK était désactivé pour cette instance.	Anti-AFK was off for this window.
+Le PC était verrouillé, Windows bloquait la touche.	The PC was locked, Windows was blocking the key.
+Le PC s'était mis en veille.	The PC had gone to sleep.
+Roblox refusait la touche (	Roblox was refusing the key (
+ échecs).	 failures).
+ échec).	 failure).
+Le minuteur est réglé sur 	The timer is set to 
+, il faut 19 min ou moins.	, it needs to be 19 min or less.
+Une touche est partie 	A key was sent 
+, mais Roblox ne l'a pas comptée.	, but Roblox didn't count it.
+L'app ne suivait cette instance que depuis 	The app had only been tracking this window for 
+Une vraie touche ou un clic a remis le minuteur à zéro 	A real key press or click reset the timer 
+Aucune touche n'est partie depuis longtemps.	No key has been sent for a long time.
+PC verrouillé : Windows bloque l'anti-AFK jusqu'au déverrouillage.	PC locked: Windows blocks anti-AFK until you unlock it.
+PC déverrouillé après 	PC unlocked after 
+PC verrouillé pendant 	PC locked for 
+L'anti-AFK ne pouvait pas agir. Éteins plutôt l'écran, sans verrouiller (Win+L).	Anti-AFK couldn't act. Turn off the screen instead, without locking (Win+L).
+ » va être déconnectée si le PC reste verrouillé.	” will be disconnected if the PC stays locked.
+Tout est en pause : ni anti-AFK, ni Éco, ni Veille.	Everything is paused: no anti-AFK, Eco or Sleep.
+Reprise de l'anti-AFK.	Anti-AFK resumed.
+Profil « 	Profile “
+ » appliqué à « 	” applied to “
+ ».	”.
+Le fichier des comptes est illisible sur cette session Windows. Il n'a pas été touché.	The accounts file can't be read in this Windows session. It was left untouched.
+Le fichier de réglages de Roblox est introuvable ou protégé : la limite de FPS n'a pas pu être changée.	Roblox's settings file is missing or protected: the FPS limit couldn't be changed.
+Limite de FPS enlevée	FPS limit removed
+Limite de FPS réglée à 	FPS limit set to 
+Limite de FPS d'origine remise	Original FPS limit restored
+, prise en compte au prochain lancement	, applies at the next launch
+ depuis l'app. Les Roblox déjà ouverts ne changent pas.	 from the app. Roblox windows already open don't change.
+Impossible de savoir à quel jeu joue ce compte. Relance-le depuis l'onglet Jeux.	Can't tell which game this account is playing. Relaunch it from the Games tab.
+Une fenêtre de connexion est déjà ouverte.	A sign-in window is already open.
+Connecte-toi avec « 	Sign in with “
+ »	”
+ dans la fenêtre Roblox qui s'ouvre. Elle se ferme toute seule ensuite.	 in the Roblox window that opens. It then closes by itself.
+La page de connexion de Roblox est en panne. L'app la recharge toute seule, laisse la fenêtre ouverte.	Roblox's sign-in page is down. The app reloads it by itself, leave the window open.
+Roblox répond de nouveau. 	Roblox is responding again. 
+Connexion annulée.	Sign-in canceled.
+Roblox n'a pas confirmé le compte : 	Roblox didn't confirm the account: 
+Session de « 	Session for “
+ » renouvelée.	” renewed.
+Compte « 	Account “
+ » ajouté.	” added.
+ Tu t'es connecté avec un autre compte que « 	 You signed in with a different account than “
+Aucun compte dans ce fichier.	No accounts in this file.
+ comptes importés	 accounts imported
+ compte importé	 account imported
+ renouvelé(s)	 renewed
+ déjà là	 already there
+ » retiré de la liste. Le compte Roblox, lui, n'est pas touché.	” removed from the list. The Roblox account itself is untouched.
+session expirée, reconnecte ce compte.	session expired, reconnect this account.
+Roblox demande de patienter, réessaie dans une minute.	Roblox is asking to wait, try again in a minute.
+Roblox ne répond pas, vérifie ta connexion.	Roblox isn't responding, check your connection.
+demande refusée par Roblox.	request refused by Roblox.
+Roblox n'est pas installé sur ce PC.	Roblox isn't installed on this PC.
+Roblox est déjà ouvert.	Roblox is already open.
+Ouverture de Roblox…	Opening Roblox…
+Impossible d'ouvrir Roblox.	Couldn't open Roblox.
+Non reconnu. Mets le numéro ou le lien d'un jeu, un lien de serveur privé, ou le pseudo d'un joueur.	Not recognized. Enter a game's number or link, a private server link, or a player's username.
+Choisis au moins un compte.	Pick at least one account.
+ » est déjà en cours d'ouverture.	” is already opening.
+ » est déjà ouvert.	” is already open.
+Un seul Roblox à la fois pour l'instant. Pour en ouvrir plusieurs, active « Plusieurs Roblox à la fois » dans Réglages.	Only one Roblox at a time for now. To open several, turn on “Several Roblox at once” in Settings.
+Ferme d'abord tous les Roblox ouverts : ils empêchent d'en ouvrir d'autres.	First close all open Roblox: they stop others from opening.
+En attente	Waiting
+Connexion à Roblox…	Connecting to Roblox…
+Session illisible, reconnecte ce compte.	Session can't be read, reconnect this account.
+Roblox n'est pas installé, ou son lanceur est cassé.	Roblox isn't installed, or its launcher is broken.
+Serveur privé introuvable, ou ce compte n'y a pas accès.	Private server not found, or this account has no access to it.
+Lien de serveur privé expiré ou refusé.	Private server link expired or refused.
+Fermeture de l'ancienne partie…	Closing the old game…
+Roblox s'est refermé avant d'avoir ouvert sa fenêtre.	Roblox closed before opening its window.
+Roblox ne s'est pas ouvert. Il se met peut-être à jour : réessaie.	Roblox didn't open. It may be updating: try again.
+Aucun jeu ne correspond à « 	No game matches “
+À toi	Yours
+Serveur privé	Private server
+ · Ajouté par lien	 · Added by link
+Ajouté par lien	Added by link
+Ce serveur n'est plus dans la liste de ce compte.	This server is no longer in this account's list.
+Jeu non reconnu. Mets le numéro du jeu, son lien, ou un lien de serveur privé.	Game not recognized. Enter the game's number, its link, or a private server link.
+Ce serveur privé est déjà là.	This private server is already there.
+Ce jeu est déjà là.	This game is already there.
+Ajoute d'abord un compte : Roblox ne montre un serveur privé qu'à un compte connecté.	Add an account first: Roblox only shows a private server to a signed-in account.
+Recherche sur Roblox…	Searching on Roblox…
+Ce lien de serveur privé est expiré ou refusé.	This private server link is expired or refused.
+Aucun jeu ne porte ce numéro.	No game has this number.
+Tu as déjà ce serveur privé	You already have this private server
+ : « 	: “
+ : celui de 	: the one from 
+. Pas de doublon ajouté.	. No duplicate added.
+Tu avais déjà ce serveur	You already had this server
+, c'est le tien	, it's yours
+ grâce à 	 thanks to 
+ : il n'est pas ajouté en double, et tu peux maintenant copier son lien.	: it isn't added twice, and you can now copy its link.
+ Son jeu est ajouté aussi.	 Its game was added too.
+Serveur privé de 	Private server from 
+ ajouté dans « 	 added to “
+, que j'ai ajouté aussi.	, which I added too.
+ » est déjà là.	” is already there.
+cet ami	this friend
+Tu ne seras plus prévenu pour 	No more alerts for 
+Tu seras prévenu quand 	You'll be notified when 
+ entrera en jeu.	 joins a game.
+Cloche allumée pour 	Bell turned on for 
+, mais les alertes d'amis sont coupées dans Réglages.	, but friend alerts are off in Settings.
+ est entré en jeu	 joined a game
+Session expirée pour « 	Session expired for “
+ » : les alertes de ses amis sont en attente.	”: alerts for its friends are on hold.
+Jeu non reconnu : l'équipe n'a pas été enregistrée.	Game not recognized: the team wasn't saved.
+Équipe « 	Team “
+ » enregistrée.	” saved.
+Jeu 	Game 
+privé	private
+ (privé)	 (private)
+serveur privé	private server
+ de 	 from 
+le 	on 
+ à 	 at 
+Déconnecté du jeu	Disconnected from game
+En jeu, anti-AFK désactivé	In game, anti-AFK off
+En jeu, anti-AFK en pause	In game, anti-AFK paused
+En jeu, prochaine touche dans 	In game, next key in 
+Session expirée	Session expired
+Hors ligne	Offline
+ (serveur privé)	 (private server)
+Ce fichier est trop gros pour être un fichier de comptes.	This file is too big to be an accounts file.
+Impossible de lire le fichier.	Couldn't read the file.
+Windows interdit de lire ce fichier.	Windows won't allow reading this file.
+Ce fichier est protégé par un mot de passe. Retire-le d'abord dans Roblox Account Manager, puis recommence.	This file is password protected. Remove the password in Roblox Account Manager first, then try again.
+Ce fichier vient d'un autre PC, ou n'est pas un fichier de comptes.	This file comes from another PC, or isn't an accounts file.
+Fichier de comptes illisible.	Accounts file can't be read.
+ pour inactivité (code 278)	 for inactivity (code 278)
+ (code 	 (code 
+Ni Edge ni Chrome n'a été trouvé sur ce PC.	Neither Edge nor Chrome was found on this PC.
+Le navigateur ne répond pas. Réessaie.	The browser isn't responding. Try again.
+Impossible d'ouvrir le navigateur.	Couldn't open the browser.
+erreur dans l'app	error in the app
+Mettre en pause	Pause
+Aperçu des instances	Window preview
+Ranger les fenêtres Roblox	Tidy up Roblox windows
+Quitter	Quit
+Reprendre	Resume
+L'app a planté et s'est relancée. Détail dans 	The app crashed and restarted. Details in 
+L'app s'est relancée	The app restarted
+Elle avait planté. Tes instances sont de nouveau suivies.	It had crashed. Your windows are tracked again.
+Roblox Anti-AFK est encore ouvert	Roblox Anti-AFK is still open
+Cette app le remplace. Tant qu'il tourne, l'anti-AFK d'ici reste en pause.	This app replaces it. While it runs, anti-AFK here stays paused.
+Fermer l'ancien	Close old one
+Garder les deux	Keep both
+Choisis le fichier AccountData.json de Roblox Account Manager	Pick Roblox Account Manager's AccountData.json file
+Comptes de Roblox Account Manager|AccountData.json*	Roblox Account Manager accounts|AccountData.json*
+Le temps prévu est écoulé. L'anti-AFK continue tant que tu n'es pas là.	The planned time is up. Anti-AFK keeps going while you're away.
++10 min	+10 min
+Version 	Version 
+ disponible	 available
+Tu as la 	You have 
+. L'app redémarre, tes Roblox restent ouverts.	. The app restarts, your Roblox stay open.
+Installer	Install
+Plus tard	Later
+Ajouter 	Add 
+Ce compte est en jeu, mais pas encore dans ta liste.	This account is in a game, but not in your list yet.
+Ajouter	Add
+Ne plus demander	Don't ask again
+ est en jeu	 is in a game
+Sa partie est cachée.	Their game is hidden.
+\nRejoindre avec 	\nJoin with 
+Rejoindre	Join
+Ignorer	Ignore
+Quitter sa partie pour rejoindre 	Leave their game to join 
+Quitter et rejoindre	Leave and join
+Raccourci Ctrl+Alt+	Shortcut Ctrl+Alt+
+ déjà pris par une autre application.	 already taken by another app.
+C'est reparti	Back on
+Ni anti-AFK, ni Éco, ni Veille. Ctrl+Alt+P pour reprendre.	No anti-AFK, Eco or Sleep. Ctrl+Alt+P to resume.
+L'anti-AFK est de nouveau actif.	Anti-AFK is active again.
+essai manuel	manual test
+ » enregistré.	” saved.
+Windows a refusé de changer le lancement au démarrage.	Windows refused to change the startup setting.
+erreur fatale	fatal error
+Muet	Muted
+Disponible	Available
+Installée	Installed
+Nouveau	New
+Amélioré	Improved
+Corrigé	Fixed
+Tu as maintenant la version 	You now have version 
+, après la 	, after 
+Aucun joueur ne s'appelle « 	No player is named “
+C'est ce compte lui-même.	That's this account itself.
+ n'est pas en jeu en ce moment.	 isn't in a game right now.
+ est en jeu, mais ses réglages empêchent ce compte de le rejoindre.	 is in a game, but their settings stop this account from joining.
+Joueur 	Player 
+Rappel dans	Reminder in
+Déconnectée par Roblox	Disconnected by Roblox
+Rappel en cours	Reminder running
+Roblox ne répond pas, nouvel essai…	Roblox isn't responding, retrying…
+Anti-AFK désactivé	Anti-AFK off
+Tu es dessus	You're on it
+En veille (réduite)	Asleep (minimized)
+Protégée en arrière-plan	Protected in background
+ actions	 actions
+ action	 action
+En veille	Asleep
+Image indisponible	Image unavailable
+Prochaine touche anti-AFK dans 	Next anti-AFK key in 
+Voir	Show
+Sans groupe	No group
+Tu es prévenu pour : 	You get alerts for: 
+. Clique pour changer.	. Click to change.
+Tu es prévenu quand il entre en jeu. Clique pour choisir les jeux ou arrêter.	You're notified when they join a game. Click to pick games or stop.
+Me prévenir quand il entre en jeu	Notify me when they join a game
+En jeu	In game
+En ligne	Online
+\nCache sa partie : impossible de le rejoindre	\nHides their game: can't join them
+\nClique pour voir ses serveurs privés	\nClick to see their private servers
+Favoris	Favorites
+Autres jeux	Other games
+ joueurs	 players
+ joueur	 player
+Ajouté	Added
+L'app principale ne répond pas. Relance Roblox Hub Manager.	The main app isn't responding. Restart Roblox Hub Manager.
+erreur dans la fenêtre	error in the window
+Pause	Pause
+son actif	sound on
+ · rappel 	 · reminder 
+En attente de Roblox	Waiting for Roblox
+1 compte suivi	1 account tracked
+ comptes suivis	 accounts tracked
+à l'instant	just now
+Quitter sa partie, puis revenir dans le même jeu	Leave the game, then come back to the same one
+Relancer 	Relaunch 
+Relancer les 	Relaunch the 
+Pas encore appliqué : 	Not applied yet: 
+ est ouvert avec l'ancienne limite.	 is open with the old limit.
+ comptes sont ouverts avec l'ancienne limite.	 accounts are open with the old limit.
+Roblox s'arrête de lui-même vers 1000. Le PC chauffe plus.	Roblox tops out on its own around 1000. The PC runs hotter.
+Le réglage du menu de Roblox, entre 60 et 240. L'app n'y touche pas.	The Roblox menu setting, from 60 to 240. The app leaves it alone.
+Presque une image fixe : à garder pour un compte AFK.	Almost a still image: keep it for an AFK account.
+Moins fluide, mais le PC travaille moins.	Less smooth, but the PC works less.
+Roblox s'arrête de lui-même vers 1000.	Roblox tops out on its own around 1000.
+Plus que le menu de Roblox, qui s'arrête à 240. Le PC chauffe plus.	More than the Roblox menu, which stops at 240. The PC runs hotter.
+Dans les limites du menu de Roblox.	Within the Roblox menu's limits.
+Pour tous les comptes sans limite à eux, au prochain lancement.	For all accounts without their own limit, at the next launch.
+Veille automatique : jamais	Auto sleep: never
+Veille automatique : après 	Auto sleep: after 
+Entre deux lancements : 	Between two launches: 
+Ouvrir juste Roblox	Just open Roblox
+Voir ses amis	See friends
+Changer de groupe…	Change group…
+Groupe de 	Group for 
+ (vide : aucun)	 (empty: none)
+Ajouter une note…	Add a note…
+Modifier la note…	Edit note…
+Note pour 	Note for 
+Renouveler la session…	Renew session…
+Retirer de la liste…	Remove from list…
+Oui, retirer 	Yes, remove 
+Enlever ce jeu des favoris	Remove game from favorites
+Mettre ce jeu en favori	Add game to favorites
+Oublier ce jeu	Forget this game
+Les jeux lancés apparaîtront ici	Launched games will show up here
+Ce n'est pas un lien de serveur privé.	This isn't a private server link.
+  (session expirée)	  (session expired)
+  (en jeu)	  (in game)
+Ajouter un compte…	Add an account…
+Aucun compte	No accounts
+Recherche…	Searching…
+Les plus joués en ce moment	Most played right now
+Résultats pour « 	Results for “
+Serveurs privés…	Private servers…
+Rejoindre un ami…	Join a friend…
+Enlever des favoris	Remove favorite
+Mettre en favori	Favorite
+Retirer	Remove
+Nom du groupe	Group name
+Nouveau groupe…	New group…
+Sortir du groupe	Leave group
+ en jeu · 	 in game · 
+ en ligne · 	 online · 
+ amis	 friends
+ ami	 friend
+Ajoute d'abord un compte dans l'onglet Comptes.	First add an account in the Accounts tab.
+Recherche de tes amis…	Looking for your friends…
+Aucun ami sur ce compte.	No friends on this account.
+Aucun ami ne correspond à « 	No friend matches “
+Aucun ami connecté en ce moment.	No friends online right now.
+Masquer les amis hors ligne	Hide offline friends
+Voir les amis hors ligne (	Show offline friends (
+Ses serveurs privés, tous jeux confondus	Their private servers, across all games
+Me prévenir quand 	Notify me when 
+ joue à	 plays
+N'importe quel jeu	Any game
+S'il cache son jeu, tu ne seras pas prévenu	If they hide their game, you won't be notified
+Ne plus me prévenir	Stop notifying me
+Serveurs privés	Private servers
+ · avec 	 · with 
+Recherche des serveurs privés	Looking for private servers
+, jeu par jeu…	, game by game…
+…	…
+Aucun serveur privé de 	No private server from 
+ n'est ouvert à ce compte.	 is open to this account.
+Aucun serveur privé pour ce jeu. Colle un lien pour en ajouter un.	No private server for this game. Paste a link to add one.
+Aucun serveur ne correspond à « 	No server matches “
+Nom du serveur (vide : nom d'origine)	Server name (empty: original name)
+Copier le lien	Copy link
+Lien copié	Link copied
+Copie impossible, réessaie	Couldn't copy, try again
+Quitter sa partie et rejoindre	Leave their game and join
+Voir les amis de	See friends of
+Amis de 	Friends of 
+ en jeu	 in game
+Aucun ami dans 	No friends in 
+ en ce moment.	 right now.
+Dans d'autres jeux	In other games
+ amis en jeu cachent leur partie.	 friends in game are hiding theirs.
+ ami en jeu cache sa partie.	 friend in game is hiding theirs.
+Aucun compte ouvert	No account open
+Réponse trop grande.	Response too large.
+Installer la 	Install 
+Mettre à jour	Update
+Téléchargement…	Downloading…
+. Aucune version n'est encore publiée.	. No version has been published yet.
+GitHub ne répond pas. Vérifie ta connexion et réessaie.	GitHub isn't responding. Check your connection and try again.
+Mise à jour impossible : 	Update failed: 
+Windows interdit d'écrire dans le dossier de l'app. Déplace l'exe ailleurs et réessaie.	Windows won't allow writing in the app's folder. Move the exe elsewhere and try again.
+Réponse de GitHub inattendue.	Unexpected response from GitHub.
+, c'est la dernière.	, it's the latest.
+La version 	Version 
+ existe, mais son fichier est introuvable.	 exists, but its file can't be found.
+ est disponible (tu as la 	 is available (you have 
+Fichier reçu abîmé, rien n'a été changé. Réessaie.	The downloaded file is damaged, nothing changed. Try again.
+Redémarrage…	Restarting…
+Segoe UI Variable Display, Segoe UI	Segoe UI Variable Display, Segoe UI
+Segoe Fluent Icons, Segoe MDL2 Assets	Segoe Fluent Icons, Segoe MDL2 Assets
+Plus d'options	More options
+Ajouter ce compte	Add this account
+Tu te connectes une fois sur la page de Roblox, et l'app pourra ensuite le lancer	You sign in once on Roblox's page, then the app can launch it
+Ajouter à la sélection	Add to selection
+Modifier cette équipe	Edit this team
+Y retourner avec ce compte	Go back with this account
+Join	Join
+Alerte	Alert
+Favori	Favorite
+Joueurs présents	Players in it
+Mettre en favori, ou l'enlever	Add to or remove from favorites
+Appliquer à…	Apply to…
+Supprimer	Delete
+Roblox Hub Manager	Roblox Hub Manager
+Connexion…	Signing in…
+Comptes	Accounts
+Jeux	Games
+Amis	Friends
+Profils	Profiles
+Journal	Log
+Réglages	Settings
+Suspend l'anti-AFK, Éco et Veille (Ctrl+Alt+P)	Suspends anti-AFK, Eco and Sleep (Ctrl+Alt+P)
+Réduire	Minimize
+Agrandir	Maximize
+Fermer (l'anti-AFK continue dans la zone de notification)	Close (anti-AFK keeps running in the notification area)
+Jeu ou joueur à rejoindre	Game or player to join
+Où aller ? Un jeu, un lien de serveur privé, ou le pseudo d'un joueur	Where to? A game, a private server link, or a player's username
+Mes jeux	My games
+Ouvre l'onglet Amis avec le compte choisi	Opens the Friends tab with the chosen account
+Équipes	Teams
++ Nouvelle	+ New
+Enregistre les comptes choisis et le jeu écrit au-dessus, pour tout relancer d'un clic	Saves the selected accounts and the game shown above, to relaunch all in one click
+Chercher un compte	Find an account
+Redimensionne tous les Roblox ouverts pour les voir ensemble à l'écran	Resizes all open Roblox so you can see them together on screen
+Ranger	Tidy up
+Ajouter…	Add…
+Un compte Roblox, ceux de Roblox Account Manager, ou une autre fenêtre	A Roblox account, those from Roblox Account Manager, or another window
+Tout est calme ici	All quiet here
+Ajoute un compte en te connectant sur la page de Roblox, ou importe ceux de Roblox Account Manager.	Add an account by signing in on Roblox's page, or import those from Roblox Account Manager.
+Ajouter un compte	Add an account
+Importer depuis RAM	Import from RAM
+Reprend les comptes de Roblox Account Manager, sans rien y changer	Brings over Roblox Account Manager accounts, without changing anything there
+Normal	Normal
+Aucune limite	No limit
+2 threads quand tu n'es pas dessus : GPU et CPU réduits	2 threads when you're not on it: less GPU and CPU
+Veille	Sleep
+Réduite quand tu n'es pas dessus : 0 % de GPU	Minimized when you're not on it: 0% GPU
+Anti-AFK	Anti-AFK
+Anti-AFK, en minutes	Anti-AFK, in minutes
+Tape une durée : 15, 12:30, 1h30 (de 1 min à 4 h)	Type a duration: 15, 12:30, 1h30 (1 min to 4 h)
+Durée exacte de l'anti-AFK	Exact anti-AFK duration
+Rappel, en minutes	Reminder, in minutes
+Tape une durée : 45, 1h30, 8h (jusqu'à 24 h)	Type a duration: 45, 1h30, 8h (up to 24 h)
+Durée exacte du rappel	Exact reminder duration
+FPS	FPS
+Limite de FPS de ce compte	This account's FPS limit
+Tape un nombre de 1 à 2000. Tourne à fond pour enlever la limite.	Type a number from 1 to 2000. Turn all the way to remove the limit.
+Limite de FPS exacte de ce compte	This account's exact FPS limit
+Rejouer	Play again
+Appliquer maintenant	Apply now
+Ferme Roblox et le relance dans le même jeu	Closes Roblox and relaunches it in the same game
+Clique sur un compte pour le régler. Ctrl + clic pour en choisir plusieurs.	Click an account to set it up. Ctrl + click to pick several.
+Rejoindre avec	Join with
+Ouvre l'accueil de Roblox, sans rejoindre de jeu	Opens Roblox home, without joining a game
+Chercher ou ajouter un jeu	Find or add a game
+Cherche un jeu par son nom, ou colle un numéro, un lien de jeu ou de serveur privé	Search a game by name, or paste a number, a game link or a private server link
+Fermer la recherche	Close search
+Aucun jeu pour l'instant. Clique dans la case pour voir les plus joués.	No games yet. Click the box to see the most played.
+Amis de	Friends of
+Le compte dont tu vois les amis, et avec lequel tu les rejoins	The account whose friends you see, and join them with
+Actualiser	Refresh
+Rechercher un ami ou un jeu	Search a friend or a game
+Rechercher un ami, ou le jeu auquel il joue	Search a friend, or the game they're playing
+Quitter complètement	Quit completely
+Apparence	Appearance
+Performances	Performance
+Lancement	Launching
+Alertes	Alerts
+Raccourcis	Shortcuts
+Nouveautés	What's new
+À quoi ressemble l'app.	How the app looks.
+Thème	Theme
+Nuit	Night
+Indigo	Indigo
+Prune	Plum
+Clair	Light
+Bulle flottante	Floating bubble
+Un petit rond posé sur l'écran. Clique pour l'aperçu, fais-le glisser où tu veux.	A small dot on your screen. Click for the preview, drag it wherever you like.
+Fond animé	Animated background
+Des rayons discrets en haut, seulement quand cette fenêtre est active.	Subtle rays at the top, only while this window is active.
+Comment l'app évite la déconnexion. La durée se règle compte par compte, dans l'onglet Comptes.	How the app avoids disconnection. The duration is set per account, in the Accounts tab.
+Repartir de zéro quand je joue	Start over when I play
+Dès que tu cliques ou tapes dans Roblox, le minuteur de ce compte recommence.	As soon as you click or type in Roblox, this account's timer restarts.
+Choisir le bon moment	Pick the right moment
+Dans les 2 dernières minutes, attend un instant où tu ne tapes pas.	In the last 2 minutes, waits for a moment when you're not typing.
+Empêcher le PC de se mettre en veille	Keep the PC from sleeping
+Seulement quand un compte est protégé. Ne verrouille pas le PC (Win+L) : Windows bloquerait l'anti-AFK.	Only while an account is protected. Don't lock the PC (Win+L): Windows would block anti-AFK.
+Touche envoyée à Roblox	Key sent to Roblox
+F15 ne fait rien dans les jeux. Les deux autres se voient.	F15 does nothing in games. You can see the other two.
+Neutre : n'a pas d'effet dans les jeux	Neutral: has no effect in games
+Espace	Space
+Fait sauter le personnage	Makes the character jump
+Flèche →	Arrow →
+Tourne un peu la caméra	Turns the camera a bit
+Plus fluide quand tu joues, plus léger quand tu es AFK.	Smoother while you play, lighter while you're AFK.
+Limite de FPS	FPS limit
+Tape un nombre exact, de 1 à 2000	Type an exact number, from 1 to 2000
+Limite de FPS exacte	Exact FPS limit
+Celle de Roblox	Roblox's own
+Choisie	Custom
+Son automatique	Auto sound
+Seul le compte que tu regardes s'entend.	Only the account you're looking at makes sound.
+Libérer la RAM en Éco et en Veille	Free RAM in Eco and Sleep
+La mémoire remonte peu à peu. Petit à-coup possible au retour.	Memory climbs back bit by bit. Possible small hiccup when you return.
+Veille automatique	Auto sleep
+Réduit un compte après ce temps sans y toucher, quel que soit son mode. Jamais en pause.	Minimizes an account after this long untouched, whatever its mode. Never while paused.
+Ce qui se passe quand tu ouvres et fermes des comptes.	What happens when you open and close accounts.
+Plusieurs Roblox à la fois	Several Roblox at once
+À tes risques : l'anti-triche de Roblox peut trouver ça suspect. À activer quand tous les Roblox sont fermés.	At your own risk: Roblox's anti-cheat may find this suspicious. Turn on when all Roblox are closed.
+Entre deux lancements	Between two launches
+Laisse à Roblox le temps de s'ouvrir avant le compte suivant.	Gives Roblox time to open before the next account.
+Fermer Roblox complètement	Close Roblox completely
+Quand tu fermes la fenêtre d'un compte lancé d'ici. Sinon Roblox garde une copie cachée près de l'horloge.	When you close the window of an account launched here. Otherwise Roblox keeps a hidden copy near the clock.
+Lancer l'app avec Windows	Start the app with Windows
+Sans ouvrir cette fenêtre : seulement l'icône près de l'horloge.	Without opening this window: just the icon near the clock.
+Les petites bulles en bas de l'écran. Elles ne prennent jamais la main sur ton jeu.	The small popups at the bottom of the screen. They never take focus from your game.
+Un ami favori entre en jeu	A favorite friend joins a game
+Seulement ceux dont la cloche est allumée dans l'onglet Amis. Tu peux y choisir les jeux qui comptent.	Only those with the bell on in the Friends tab. You can pick which games count there.
+Ne pas me déranger quand je joue	Don't disturb me while I play
+Un compte est perdu	An account is lost
+Fenêtre fermée ou déconnexion par Roblox.	Window closed or disconnected by Roblox.
+Ouvrir Roblox au rappel	Open Roblox on reminder
+12 secondes après la bulle, si tu n'as pas répondu. L'anti-AFK continue.	12 seconds after the popup, if you haven't replied. Anti-AFK keeps going.
+Jouer un son	Play a sound
+Avec les alertes d'amis, les rappels et les déconnexions.	With friend alerts, reminders and disconnections.
+Volume	Volume
+Volume des alertes	Alert volume
+Un ami entre en jeu	A friend joins a game
+Carillon	Chime
+Goutte	Drop
+Cloche	Bell
+Arcade	Arcade
+Écouter	Listen
+Rappel ou déconnexion	Reminder or disconnection
+Au clavier, depuis n'importe où, même en jeu.	From the keyboard, anywhere, even in game.
+Raccourcis clavier	Keyboard shortcuts
+Coupe-les si une autre app utilise les mêmes.	Turn them off if another app uses the same ones.
+Ctrl	Ctrl
+Alt	Alt
+Pause de tout	Pause everything
+Aperçu de tes comptes ouverts	Preview your open accounts
+Couper ou rendre le son	Mute or unmute
+Ce qui a changé à chaque version, de la plus récente à la première.	What changed in each version, newest first.
+Mise à jour	Update
+Cherche une nouvelle version sur GitHub	Looks for a new version on GitHub
+Chercher les mises à jour toute seule	Check for updates on its own
+À chaque lancement d'un compte et toutes les 20 minutes. Si une version est sortie, l'app te la propose quand tu lances un compte. Rien ne s'installe sans ton accord.	At each account launch and every 20 minutes. If a version is out, the app offers it when you launch an account. Nothing installs without your OK.
+Un profil retient le minuteur, le mode, le son et la durée de rappel d'un compte ouvert.	A profile remembers the timer, mode, sound and reminder duration of an open account.
+Nom du nouveau profil	New profile name
+Enregistrer depuis…	Save from…
+Aucun profil. Donne-lui un nom, puis choisis le compte à copier.	No profiles. Give one a name, then pick the account to copy.
+Rejoindre sa partie	Join their game
+Fermer (Échap)	Close (Esc)
+Rechercher un serveur	Search a server
+Lien du serveur privé à ajouter	Private server link to add
+Colle un lien pour en ajouter un	Paste a link to add one
+temps protégé au total	total protected time
+touches anti-AFK envoyées	anti-AFK keys sent
+jamais	never
+dernière action réussie	last successful action
+Quoi de neuf ?	What's new?
+C'est parti	Let's go
+Voir toutes les versions	See all versions
+ » est en plein écran : tes comptes AFK passent en Veille.	” is in full screen: your AFK accounts go to sleep.
+ » n'est plus là : tes comptes reviennent.	” is gone: your accounts are back.
+Connecte-toi	Sign in
+Pas encore lancé : il ne reste que 	Not launched yet: only 
+ de mémoire libre. Réponds à la bulle en bas de l'écran.	 of memory is free. Answer the bubble at the bottom of the screen.
+Jeu mis à jour : 	Game updated: 
+Jeux mis à jour : 	Games updated: 
+aujourd'hui	today
+hier	yesterday
+ Go	 GB
+Éteindre les écrans	Turn off the screens
+ a été mis à jour	 was updated
+ jeux ont été mis à jour	 games were updated
+. Un Roblox déjà ouvert peut rester sur l'ancienne version.	. A Roblox that is already open may stay on the old version.
+Il reste 	You have 
+ et un Roblox en prend environ 	 left and one Roblox takes about 
+. Ton PC risque de ramer.	. Your PC may slow down.
+. Pour 	. With 
+ comptes, ton PC risque de ramer.	 accounts, your PC may slow down.
+Mémoire presque pleine	Memory almost full
+Tout lancer	Launch all
+Seulement 	Only 
+Lancer quand même	Launch anyway
+Lancement annulé.	Launch canceled.
+Écrans éteints. L'anti-AFK continue.	Screens off. Anti-AFK keeps running.
+Les écrans s'éteignent dans 4 secondes	Screens turn off in 4 seconds
+Lâche la souris. L'anti-AFK continue. Pour les rallumer, bouge la souris ou appuie sur une touche.	Let go of the mouse. Anti-AFK keeps running. To turn them back on, move the mouse or press a key.
+Écrans rallumés.	Screens back on.
+Son	Sound
+muet	muted
+Mis à jour 	Updated 
+Éteindre les écrans, l'anti-AFK continue	Turn off the screens, anti-AFK keeps running
+Pseudo dans la barre des tâches	Username in the taskbar
+Chaque fenêtre Roblox porte le nom de son compte au lieu de « Roblox ».	Each Roblox window shows its account name instead of “Roblox”.
+Langue	Language
+La fenêtre se rouvre dans la langue choisie.	The window reopens in the language you pick.
+Veille pendant un autre jeu	Sleep during another game
+Quand un autre jeu passe en plein écran, tous tes comptes AFK se réduisent. Ils reviennent quand tu le fermes.	When another game goes full screen, all your AFK accounts are minimized. They come back when you close it.
+Prévenir si la mémoire manque	Warn when memory runs low
+Avant un lancement, si ton PC n'a plus la place pour un Roblox de plus. Tu choisis de lancer ou non.	Before a launch, if your PC has no room for one more Roblox. You choose whether to launch.
+Un jeu favori est mis à jour	A favorite game is updated
+Les jeux avec une étoile dans l'onglet Jeux. Regardé toutes les 10 minutes.	Games with a star in the Games tab. Checked every 10 minutes.
+Pas de bulle d'ami ou de jeu ni de son tant qu'un Roblox est au premier plan. C'est noté dans le Journal.	No friend or game bubble and no sound while a Roblox is in front. It is noted in the Log.
+ ?	?
+ : 	: 
+Statistiques	Statistics
+Cette nuit	Night
+Aujourd'hui	Today
+7 jours	7 days
+30 jours	30 days
+Tout	All
+Effacer les statistiques	Clear statistics
+Rien pour cette période. Les statistiques se remplissent quand un compte est en jeu.	Nothing for this period. Statistics fill up while an account is in a game.
+Temps de jeu cumulé	Total play time
+Déconnexions	Disconnections
+Touches envoyées	Keys sent
+Par compte	By account
+Par jeu	By game
+ déconnexions	 disconnections
+ déconnexion	 disconnection
+Hors d'un jeu	Outside a game
+Tout effacer (définitif)	Clear everything (permanent)

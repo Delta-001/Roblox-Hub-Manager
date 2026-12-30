@@ -51,6 +51,8 @@ namespace RobloxHub
         public readonly List<Team> Teams = new List<Team>();
         // Les dernières parties, la plus récente d'abord.
         public readonly List<Past> Pasts = new List<Past>();
+        // Pour chaque jeu favori, la date de sa dernière mise à jour connue.
+        public readonly Dictionary<string, DateTime> Builds = new Dictionary<string, DateTime>();
         // Le fichier existe mais n'a pas pu être lu : on n'enregistre rien, pour ne pas l'écraser.
         public bool Unread { get; private set; }
 
@@ -104,6 +106,7 @@ namespace RobloxHub
                 string k = l.Substring(0, i), v = l.Substring(i + 1); long n;
                 if (k == "ami") { if (!Pals.Contains(v)) Pals.Add(v); continue; }
                 if (k == "cloche") { int m = v.IndexOf(':'); if (m > 0) Bells[v.Substring(0, m)] = v.Substring(m + 1); continue; }
+                if (k == "maj") { int m = v.IndexOf('|'); if (m > 0 && long.TryParse(v.Substring(m + 1), out n) && n > 0) Builds[v.Substring(0, m)] = DateTime.FromFileTimeUtc(n); continue; }
                 // Une ligne chacun : une ancienne version les saute sans rien casser.
                 if (k == "clochejeu") { var q = v.Split(new[] { '|' }, 3); if (q.Length == 3) { Dictionary<string, string> d; if (!BellGames.TryGetValue(q[0], out d)) BellGames[q[0]] = d = new Dictionary<string, string>(); d[q[1]] = q[2]; } continue; }
                 if (k == "equipe") { var q = v.Split(new[] { '|' }, 3); if (q.Length == 3) { var t = new Team { Target = q[1], Name = q[2] }; t.Ids.AddRange(q[0].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)); Teams.Add(t); } continue; }
@@ -127,6 +130,7 @@ namespace RobloxHub
             if (Unread) return;
             var b = new StringBuilder("[v2]\n"); foreach (string p in Pals) b.Append("ami=").Append(p).Append('\n'); foreach (var c in Bells) b.Append("cloche=").Append(c.Key).Append(':').Append(c.Value).Append('\n');
             foreach (var g in BellGames) if (Bells.ContainsKey(g.Key)) foreach (var u in g.Value) b.Append("clochejeu=").Append(g.Key).Append('|').Append(u.Key).Append('|').Append(u.Value).Append('\n');
+            foreach (var u in Builds) b.Append("maj=").Append(u.Key).Append('|').Append(u.Value.ToFileTimeUtc()).Append('\n');
             foreach (var t in Teams) b.Append("equipe=").Append(string.Join(",", t.Ids)).Append('|').Append(t.Target).Append('|').Append(t.Name).Append('\n');
             foreach (var p in Pasts) b.Append("partie=").Append(p.Account).Append('|').Append(p.Universe).Append('|').Append(p.Place).Append('|').Append(p.At.ToFileTimeUtc()).Append('|').Append(p.Share).Append('|').Append(p.Link).Append('|').Append(p.Access).Append('|').Append(p.Owner).Append('|').Append(p.Name).Append('\n');
             foreach (var a in Accounts)

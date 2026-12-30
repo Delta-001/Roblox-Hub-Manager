@@ -1,3 +1,12 @@
+# 1.0.0 | 30/12/2026 | La version complète
++ L'app existe en anglais. Le choix est dans Réglages, Apparence.
++ Statistiques : temps de jeu par compte et par jeu, déconnexions et résumé de la nuit. Le petit bouton est en haut, à côté de Pause.
++ Chaque fenêtre Roblox porte le pseudo de son compte dans la barre des tâches.
++ Bouton « Éteindre les écrans » en haut : l'anti-AFK continue, et les écrans se rallument dès que tu bouges la souris.
++ Avant un lancement, l'app te prévient s'il ne reste plus assez de mémoire et te propose de lancer seulement ce qui tient.
++ Une alerte quand un de tes jeux favoris est mis à jour, et une étiquette sur sa carte pendant un jour.
++ En option dans Performances : tous tes comptes AFK passent en Veille quand un autre jeu est en plein écran, et reviennent quand tu le fermes.
+
 # 0.13.4 | 30/12/2026 | Mises à jour plus rapides
 ~ L'app cherche une mise à jour à chaque lancement d'un compte, en plus de toutes les 20 minutes. Une version qui vient de sortir t'est donc proposée tout de suite.
 

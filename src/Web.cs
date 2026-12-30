@@ -26,7 +26,7 @@ namespace RobloxHub
             using (var r = Open(url)) using (var s = r.GetResponseStream()) using (var m = new MemoryStream())
             {
                 var b = new byte[32768]; int n;
-                while ((n = s.Read(b, 0, b.Length)) > 0) { m.Write(b, 0, n); if (m.Length > max) throw new IOException("Réponse trop grande."); }
+                while ((n = s.Read(b, 0, b.Length)) > 0) { m.Write(b, 0, n); if (m.Length > max) throw new IOException(L.T("Réponse trop grande.")); }
                 return m.ToArray();
             }
         }
@@ -88,9 +88,9 @@ namespace RobloxHub
         const string Raw = "https://raw.githubusercontent.com/Delta-001/Roblox-Hub-Manager/";
         public string State { get; private set; }
         // Vide : une opération est en cours, le bouton est grisé.
-        public string Button { get { return busy ? "" : next != null ? "Installer la " + Name(next) : "Mettre à jour"; } }
+        public string Button { get { return busy ? "" : next != null ? L.T("Installer la ") + Name(next) : L.T("Mettre à jour"); } }
 
-        public Updater(string path, Action<Action> onMain, Action onChange, Action onReady) { exe = path; post = onMain; changed = onChange; restart = onReady; State = "Version " + Name(Mine) + "."; }
+        public Updater(string path, Action<Action> onMain, Action onChange, Action onReady) { exe = path; post = onMain; changed = onChange; restart = onReady; State = L.T("Version ") + Name(Mine) + "."; }
 
         void Say(string s, bool still) { post(() => { State = s; busy = still; changed(); }); }
 
@@ -112,14 +112,14 @@ namespace RobloxHub
         public void Click()
         {
             if (busy) return;
-            busy = true; State = next == null ? "Recherche…" : "Téléchargement…"; changed();
+            busy = true; State = next == null ? L.T("Recherche…") : L.T("Téléchargement…"); changed();
             bool install = next != null;
             ThreadPool.QueueUserWorkItem(delegate
             {
                 try { if (install) Install(); else Check(false); }
-                catch (WebException e) { var w = e.Response as HttpWebResponse; if (w != null && w.StatusCode == HttpStatusCode.NotFound) Say("Version " + Name(Mine) + ". Aucune version n'est encore publiée.", false); else Say("GitHub ne répond pas. Vérifie ta connexion et réessaie.", false); }
-                catch (IOException e) { Say("Mise à jour impossible : " + e.Message, false); }
-                catch (UnauthorizedAccessException) { Say("Windows interdit d'écrire dans le dossier de l'app. Déplace l'exe ailleurs et réessaie.", false); }
+                catch (WebException e) { var w = e.Response as HttpWebResponse; if (w != null && w.StatusCode == HttpStatusCode.NotFound) Say(L.T("Version ") + Name(Mine) + L.T(". Aucune version n'est encore publiée."), false); else Say(L.T("GitHub ne répond pas. Vérifie ta connexion et réessaie."), false); }
+                catch (IOException e) { Say(L.T("Mise à jour impossible : ") + e.Message, false); }
+                catch (UnauthorizedAccessException) { Say(L.T("Windows interdit d'écrire dans le dossier de l'app. Déplace l'exe ailleurs et réessaie."), false); }
             });
         }
 
@@ -127,22 +127,22 @@ namespace RobloxHub
         {
             string t = Web.Text(Api); Version v;
             var tag = Regex.Match(t, "\"tag_name\"\\s*:\\s*\"v?([0-9.]+)\"");
-            if (!tag.Success || !Version.TryParse(tag.Groups[1].Value, out v)) { if (!quiet) Say("Réponse de GitHub inattendue.", false); return; }
+            if (!tag.Success || !Version.TryParse(tag.Groups[1].Value, out v)) { if (!quiet) Say(L.T("Réponse de GitHub inattendue."), false); return; }
             v = new Version(v.Major, v.Minor, Math.Max(0, v.Build), 0);
-            if (v <= Mine) { if (!quiet) Say("Version " + Name(Mine) + ", c'est la dernière.", false); return; }
+            if (v <= Mine) { if (!quiet) Say(L.T("Version ") + Name(Mine) + L.T(", c'est la dernière."), false); return; }
             if (quiet && v == next) return;
             int at = t.IndexOf("\"" + Asset + "\"", StringComparison.Ordinal); string rest = at < 0 ? "" : t.Substring(at);
             var d = Regex.Match(rest, "\"digest\"\\s*:\\s*\"sha256:([0-9a-f]{64})\""); var u = Regex.Match(rest, "\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"");
-            if (!d.Success || !u.Success || !u.Groups[1].Value.StartsWith(Files, StringComparison.Ordinal)) { if (!quiet) Say("La version " + Name(v) + " existe, mais son fichier est introuvable.", false); return; }
-            string notes = ""; try { notes = Web.Text(Raw + tag.Groups[1].Value + "/src/Nouveautes.txt"); } catch (WebException) { } catch (IOException) { }
-            post(() => { if (quiet && busy) return; Notes = notes; url = u.Groups[1].Value; sha = d.Groups[1].Value; next = v; busy = false; State = "La version " + Name(v) + " est disponible (tu as la " + Name(Mine) + ")."; changed(); });
+            if (!d.Success || !u.Success || !u.Groups[1].Value.StartsWith(Files, StringComparison.Ordinal)) { if (!quiet) Say(L.T("La version ") + Name(v) + L.T(" existe, mais son fichier est introuvable."), false); return; }
+            string notes = ""; try { notes = Web.Text(Raw + tag.Groups[1].Value + (L.En ? "/src/Nouveautes.en.txt" : "/src/Nouveautes.txt")); } catch (WebException) { } catch (IOException) { }
+            post(() => { if (quiet && busy) return; Notes = notes; url = u.Groups[1].Value; sha = d.Groups[1].Value; next = v; busy = false; State = L.T("La version ") + Name(v) + L.T(" est disponible (tu as la ") + Name(Mine) + ")."; changed(); });
         }
 
         void Install()
         {
             byte[] b = Web.Bytes(url, 30000000); string h;
             using (var x = SHA256.Create()) h = BitConverter.ToString(x.ComputeHash(b)).Replace("-", "").ToLowerInvariant();
-            if (h != sha) { Say("Fichier reçu abîmé, rien n'a été changé. Réessaie.", false); return; }
+            if (h != sha) { Say(L.T("Fichier reçu abîmé, rien n'a été changé. Réessaie."), false); return; }
             string fresh = exe + ".new", old = exe + ".old";
             File.WriteAllBytes(fresh, b);
             // Un exe qui tourne ne peut pas être écrasé, mais il peut être renommé.
@@ -150,7 +150,7 @@ namespace RobloxHub
             File.Move(exe, old);
             try { File.Move(fresh, exe); }
             catch (Exception) { File.Move(old, exe); throw; }
-            Say("Redémarrage…", true); post(restart);
+            Say(L.T("Redémarrage…"), true); post(restart);
         }
 
         // Au démarrage suivant : la nouvelle version tourne, l'ancienne ne sert plus.

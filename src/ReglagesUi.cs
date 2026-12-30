@@ -43,8 +43,18 @@ namespace RobloxHub
                 var d = new Dictionary<string, Brush>(); var p = Theme.All[i]; foreach (var f in typeof(Palette).GetFields()) if (f.FieldType == typeof(System.Drawing.Color)) d[f.Name] = Paint((System.Drawing.Color)f.GetValue(p));
                 F<RadioButton>("th" + i).DataContext = new { Canvas = d["Canvas"], Surface = d["Surface"], Hair = d["Hair"], Hover = d["Hover"], Ink = d["Ink"], Mute = d["Mute"], Primary = d["Primary"], On = d["On"] };
             }
-            Tones(); F<TextBlock>("RailVersion").Text = "Version " + Updater.Name(Updater.Mine); Chronicle();
+            Tones(); F<TextBlock>("RailVersion").Text = L.T("Version ") + Updater.Name(Updater.Mine); Chronicle();
             F<Button>("WhatsOk").Click += delegate { Whats(false); }; F<Button>("WhatsAll").Click += delegate { Whats(false); F<RadioButton>("Nav1").IsChecked = true; F<RadioButton>("Rail6").IsChecked = true; };
+        }
+
+        // La fenêtre, dans la langue choisie : seuls les attributs qui portent un texte visible sont traduits.
+        static readonly HashSet<string> visible = new HashSet<string> { "Text", "Content", "ToolTip", "Tag", "Header", "Value", "AutomationProperties.Name" };
+        static object Sheet(Stream xaml)
+        {
+            if (!L.En) return System.Windows.Markup.XamlReader.Load(xaml);
+            var x = new System.Xml.XmlDocument { PreserveWhitespace = true }; x.Load(xaml);
+            foreach (System.Xml.XmlNode n in x.SelectNodes("//@*")) if (visible.Contains(n.Name)) n.Value = L.T(n.Value);
+            using (var r = new System.Xml.XmlNodeReader(x)) return System.Windows.Markup.XamlReader.Load(r);
         }
 
         // ------------------------------------------------------------ sons
@@ -55,7 +65,7 @@ namespace RobloxHub
         {
             // Quand la jauge s'arrête, le son se fait entendre à sa nouvelle force.
             hear = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) }; hear.Tick += delegate { hear.Stop(); Send("glob", "listen", 1); };
-            F<Slider>("Volume").ValueChanged += (o, e) => { F<TextBlock>("VolumeText").Text = (int)e.NewValue == 0 ? "Muet" : (int)e.NewValue + " %"; if (syncing) return; toneHeld = DateTime.UtcNow.AddMilliseconds(1200); Send("glob", "volume", (int)e.NewValue); hear.Stop(); hear.Start(); };
+            F<Slider>("Volume").ValueChanged += (o, e) => { F<TextBlock>("VolumeText").Text = (int)e.NewValue == 0 ? L.T("Muet") : (int)e.NewValue + " %"; if (syncing) return; toneHeld = DateTime.UtcNow.AddMilliseconds(1200); Send("glob", "volume", (int)e.NewValue); hear.Stop(); hear.Start(); };
             foreach (string n in new[] { "palsound", "sound" })
             {
                 string k = n; int which = n == "palsound" ? 1 : 0; F<Button>(k + "Play").Click += delegate { Send("glob", "listen", which); };
@@ -83,20 +93,20 @@ namespace RobloxHub
 
         static List<Release> Releases()
         {
-            using (var s = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("Nouveautes.txt"), Encoding.UTF8)) return Release.Read(s.ReadToEnd());
+            using (var s = new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream(L.En ? "Nouveautes.en.txt" : "Nouveautes.txt"), Encoding.UTF8)) return Release.Read(s.ReadToEnd());
         }
 
         static void Chronicle()
         {
             var p = F<StackPanel>("News"); p.Children.Clear(); var mine = new Version(Updater.Mine.Major, Updater.Mine.Minor, Math.Max(0, Updater.Mine.Build));
-            var l = Release.Read(ahead).FindAll(r => r.Value > mine); int fresh = l.Count; l.AddRange(Releases()); for (int i = 0; i < l.Count; i++) p.Children.Add(Chapter(l[i], i < fresh ? "Disponible" : l[i].Value == mine ? "Installée" : "", i == l.Count - 1));
+            var l = Release.Read(ahead).FindAll(r => r.Value > mine); int fresh = l.Count; l.AddRange(Releases()); for (int i = 0; i < l.Count; i++) p.Children.Add(Chapter(l[i], i < fresh ? L.T("Disponible") : l[i].Value == mine ? L.T("Installée") : "", i == l.Count - 1));
         }
 
         // Une version sur la frise : numéro et date à gauche, un point relié au suivant, puis ses changements.
         static UIElement Chapter(Release r, string badge, bool last)
         {
             var g = new Grid(); foreach (double w in new[] { 92.0, 34 }) g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(w) }); g.ColumnDefinitions.Add(new ColumnDefinition());
-            var when = new StackPanel { Margin = new Thickness(0, 0, 0, 30) }; when.Children.Add(Text(r.Number, 17, FontWeights.SemiBold, "Ink")); when.Children.Add(Text(r.Date, 12, FontWeights.Normal, "Mute")); if (badge != "") when.Children.Add(Chip(badge, badge == "Disponible" ? "Warn" : "On", new Thickness(0, 7, 0, 0))); g.Children.Add(when);
+            var when = new StackPanel { Margin = new Thickness(0, 0, 0, 30) }; when.Children.Add(Text(r.Number, 17, FontWeights.SemiBold, "Ink")); when.Children.Add(Text(r.Date, 12, FontWeights.Normal, "Mute")); if (badge != "") when.Children.Add(Chip(badge, badge == L.T("Disponible") ? "Warn" : "On", new Thickness(0, 7, 0, 0))); g.Children.Add(when);
             if (!last) { var line = new Rectangle { Width = 2, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 14, 0, -8) }; line.SetResourceReference(Shape.FillProperty, "Hair"); Grid.SetColumn(line, 1); g.Children.Add(line); }
             var dot = new Ellipse { Width = 12, Height = 12, StrokeThickness = 3, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 6, 0, 0) }; dot.SetResourceReference(Shape.StrokeProperty, badge != "" ? "On" : "Mute"); dot.SetResourceReference(Shape.FillProperty, "Canvas"); Grid.SetColumn(dot, 1); g.Children.Add(dot);
             var body = new StackPanel { Margin = new Thickness(6, 0, 0, 30) }; body.Children.Add(Text(r.Title, 17, FontWeights.Medium, "Ink")); Changes(body, r); Grid.SetColumn(body, 2); g.Children.Add(body); return g;
@@ -107,7 +117,7 @@ namespace RobloxHub
             foreach (var c in r.Lines)
             {
                 var g = new Grid { Margin = new Thickness(0, 10, 0, 0) }; g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(82) }); g.ColumnDefinitions.Add(new ColumnDefinition());
-                g.Children.Add(Chip(c.Key == '+' ? "Nouveau" : c.Key == '~' ? "Amélioré" : "Corrigé", c.Key == '+' ? "On" : c.Key == '~' ? "Ink" : "Warn", new Thickness(0, 1, 0, 0)));
+                g.Children.Add(Chip(c.Key == '+' ? L.T("Nouveau") : c.Key == '~' ? L.T("Amélioré") : L.T("Corrigé"), c.Key == '+' ? "On" : c.Key == '~' ? "Ink" : "Warn", new Thickness(0, 1, 0, 0)));
                 var t = Text(c.Value, 14, FontWeights.Normal, "Body"); t.TextWrapping = TextWrapping.Wrap; t.LineHeight = 21; Grid.SetColumn(t, 1); g.Children.Add(t); p.Children.Add(g);
             }
         }
@@ -128,7 +138,7 @@ namespace RobloxHub
         {
             if (greeted) return; greeted = true; string me = Updater.Name(Updater.Mine); if (seen == me) return; Send("glob", "seen", 1);
             var from = Release.Read("# " + seen + " | | x"); Version old = from.Count > 0 ? from[0].Value : new Version(0, 0, 0); var all = Releases(); var l = all.FindAll(r => old > new Version(0, 0, 0) && r.Value > old); if (l.Count == 0 && all.Count > 0) l.Add(all[0]); if (l.Count == 0 || old > all[0].Value) return;
-            var p = F<StackPanel>("WhatsList"); p.Children.Clear(); F<TextBlock>("WhatsSub").Text = "Tu as maintenant la version " + me + (seen != "" ? ", après la " + seen : "") + "."; for (int i = 0; i < l.Count && i < 8; i++) { var s = new StackPanel { Margin = new Thickness(0, i == 0 ? 0 : 26, 0, 0) }; s.Children.Add(Text((l.Count > 1 ? l[i].Number + " · " : "") + l[i].Title, 17, FontWeights.Medium, "Ink")); Changes(s, l[i]); p.Children.Add(s); }
+            var p = F<StackPanel>("WhatsList"); p.Children.Clear(); F<TextBlock>("WhatsSub").Text = L.T("Tu as maintenant la version ") + me + (seen != "" ? L.T(", après la ") + seen : "") + "."; for (int i = 0; i < l.Count && i < 8; i++) { var s = new StackPanel { Margin = new Thickness(0, i == 0 ? 0 : 26, 0, 0) }; s.Children.Add(Text((l.Count > 1 ? l[i].Number + " · " : "") + l[i].Title, 17, FontWeights.Medium, "Ink")); Changes(s, l[i]); p.Children.Add(s); }
             Whats(true);
         }
 

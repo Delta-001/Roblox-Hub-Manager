@@ -34,17 +34,17 @@ namespace RobloxHub
         public static string Run(string name, Action<bool> say, out string error)
         {
             error = null; string exe = Browser();
-            if (exe == null) { error = "Ni Edge ni Chrome n'a été trouvé sur ce PC."; return null; }
+            if (exe == null) { error = L.T("Ni Edge ni Chrome n'a été trouvé sur ce PC."); return null; }
             Sweep();
             string dir = Path.Combine(Temp, Guid.NewGuid().ToString("N")); Directory.CreateDirectory(dir); int port = FreePort();
             Process p = null;
             try
             {
                 p = Process.Start(new ProcessStartInfo(exe, "--user-data-dir=\"" + dir + "\" --remote-debugging-port=" + port + " --remote-debugging-address=127.0.0.1 --no-first-run --no-default-browser-check --disable-sync --disable-extensions --disable-background-mode --window-size=520,800 --app=" + Start) { UseShellExecute = false });
-                bool reached; string found = Watch(port, name, say, out reached); if (!reached) error = "Le navigateur ne répond pas. Réessaie.";
+                bool reached; string found = Watch(port, name, say, out reached); if (!reached) error = L.T("Le navigateur ne répond pas. Réessaie.");
                 return found;
             }
-            catch (System.ComponentModel.Win32Exception) { error = "Impossible d'ouvrir le navigateur."; return null; }
+            catch (System.ComponentModel.Win32Exception) { error = L.T("Impossible d'ouvrir le navigateur."); return null; }
             finally
             {
                 if (p != null) { try { if (!p.WaitForExit(4000)) p.Kill(); p.WaitForExit(3000); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { } p.Dispose(); }

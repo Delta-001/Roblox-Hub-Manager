@@ -10,8 +10,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Roblox Hub Manager")]
 [assembly: AssemblyProduct("Roblox Hub Manager")]
-[assembly: AssemblyVersion("0.13.4.0")]
-[assembly: AssemblyFileVersion("0.13.4.0")]
+[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyFileVersion("1.0.0.0")]
 
 namespace RobloxHub
 {
@@ -50,7 +50,7 @@ namespace RobloxHub
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-            Application.ThreadException += (o, e) => { if (!Recovery.Minor("erreur dans l'app", e.Exception)) { Recovery.Again(); Process.GetCurrentProcess().Kill(); } };
+            Application.ThreadException += (o, e) => { if (!Recovery.Minor(L.T("erreur dans l'app"), e.Exception)) { Recovery.Again(); Process.GetCurrentProcess().Kill(); } };
             Application.Run(new Core(Array.IndexOf(args, "--tray") < 0, pause, before));
             GC.KeepAlive(m);
         }
@@ -77,7 +77,14 @@ namespace RobloxHub
         {
             public event Action<int> Hot = delegate { };
             protected override void SetVisibleCore(bool v) { base.SetVisibleCore(false); }
-            protected override void WndProc(ref Message m) { if (m.Msg == 0x312) Hot(m.WParam.ToInt32()); base.WndProc(ref m); }
+            // Vrai quand les écrans se rallument, faux quand ils s'éteignent.
+            public event Action<bool> Screens = delegate { };
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg == 0x312) Hot(m.WParam.ToInt32());
+                else if (m.Msg == 0x218 && m.WParam.ToInt64() == 0x8013 && m.LParam != IntPtr.Zero) Screens(System.Runtime.InteropServices.Marshal.ReadInt32(m.LParam, 20) != 0);
+                base.WndProc(ref m);
+            }
         }
 
         readonly Hidden host = new Hidden();
@@ -92,6 +99,7 @@ namespace RobloxHub
         // L'exe tel qu'il était au démarrage : s'il a changé depuis, c'est qu'une autre version a été installée.
         readonly string exe = Assembly.GetExecutingAssembly().Location; readonly long stamp;
         Process ui; IntPtr icon; bool hotOn, quitting;
+        readonly Stats stats; readonly Stopwatch counted = Stopwatch.StartNew(); double countedAt;
 
         static long Stamp(string f) { try { var i = new FileInfo(f); return i.Exists ? i.LastWriteTimeUtc.Ticks ^ i.Length : 0; } catch (IOException) { return 0; } }
 
@@ -99,25 +107,27 @@ namespace RobloxHub
         {
             var handle = host.Handle; stamp = Stamp(exe);
             Startup.Init();
-            eng = new Engine(Cfg.Load(), Post); Theme.Set(eng.Cfg.Theme);
-            if (paused) eng.SetPaused(true);
+            var cfg = Cfg.Load(); L.Set(cfg.Lang); eng = new Engine(cfg, Post); Theme.Set(eng.Cfg.Theme);
+            if (paused) eng.SetPaused(true); stats = new Stats();
             hub = new Hub(eng, Post, Push, PickFile, s => { if (ipc != null) ipc.Broadcast(s); });
             updater = new Updater(exe, Post, () => { Notes(); Push(); }, () => Restart(ui != null && !ui.HasExited)); // la fenêtre ne s'ouvre pas en pleine partie si elle était fermée
             Recovery.Keep = () => (ui != null && !ui.HasExited ? "" : "--tray") + (eng.Paused ? " --pause" : "");
-            Recovery.Before = () => { eng.Cfg.Save(); hub.Close(); };
+            Recovery.Before = () => { eng.Cfg.Save(); hub.Close(); stats.Save(); };
             popup = new Popup(eng, (i, r) => preview.Open(i, r), ShowUi);
             preview = new Preview(eng);
             orb = new Orb(eng, p => popup.Toggle(p), OrbMenu);
 
             using (var b = Look.Logo(32)) icon = b.GetHicon();
-            var pause = new MenuItem("Mettre en pause", delegate { eng.SetPaused(!eng.Paused); });
+            var pause = new MenuItem("", delegate { eng.SetPaused(!eng.Paused); });
             var menu = new ContextMenu(new[]
             {
-                new MenuItem("Ouvrir l'app", delegate { ShowUi(); }) { DefaultItem = true },
-                new MenuItem("Aperçu des instances", delegate { popup.Toggle(TrayPoint()); }), new MenuItem("Ranger les fenêtres Roblox", delegate { Tile(eng.Cfg.TileOn); }),
-                pause, new MenuItem("-"), new MenuItem("Quitter", delegate { Quit(); })
+                new MenuItem(L.T("Ouvrir l'app"), delegate { ShowUi(); }) { DefaultItem = true },
+                new MenuItem(L.T("Aperçu des instances"), delegate { popup.Toggle(TrayPoint()); }), new MenuItem(L.T("Ranger les fenêtres Roblox"), delegate { Tile(eng.Cfg.TileOn); }),
+                new MenuItem(L.T("Éteindre les écrans"), delegate { Darken(); }), pause, new MenuItem("-"), new MenuItem(L.T("Quitter"), delegate { Quit(); })
             });
-            menu.Popup += delegate { pause.Text = eng.Paused ? "Reprendre" : "Mettre en pause"; };
+            // Écrits à l'ouverture : la langue a pu changer entre-temps.
+            var words = new[] { "Ouvrir l'app", "Aperçu des instances", "Ranger les fenêtres Roblox", "Éteindre les écrans", null, null, "Quitter" };
+            menu.Popup += delegate { for (int i = 0; i < words.Length; i++) if (words[i] != null) menu.MenuItems[i].Text = L.T(words[i]); pause.Text = eng.Paused ? L.T("Reprendre") : L.T("Mettre en pause"); };
             tray = new NotifyIcon { Icon = Icon.FromHandle(icon), Text = "Roblox Hub Manager", ContextMenu = menu, Visible = true };
             tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) popup.Toggle(Cursor.Position); };
 
@@ -125,7 +135,7 @@ namespace RobloxHub
             eng.Changed += delegate { orb.Draw(true); Push(); };
             eng.Logged += l => { if (ipc != null && ipc.Any) ipc.Broadcast("L\t" + l + "\n"); };
             eng.Alert += (key, t, x) => Toast.Show(key, t, x, Look.Alert, 20, new string[0], new string[0], delegate { });
-            eng.Reminder += Remind; hub.PalIn += PalIn; hub.Stranger += Stranger; hub.Leaving += Newer;
+            eng.Reminder += Remind; hub.PalIn += PalIn; hub.Stranger += Stranger; hub.Leaving += Newer; hub.Tight += Tight; hub.Updated += Fresh; host.Screens += Lit; eng.Flashed += delegate { if (eng.Dark) Redark(); };
 
             ipc = new IpcServer(l => Post(() => Command(l)), () => Post(Join));
             timer.Tick += delegate { Tick(); };
@@ -133,7 +143,7 @@ namespace RobloxHub
             HotKeys(); orb.Show(eng.Cfg.Overlay);
             Application.ApplicationExit += delegate { Cleanup(); };
             // Arrêt de Windows : on rend le son et on enregistre. Si l'arrêt est annulé, l'app reprend 20 s plus tard.
-            Microsoft.Win32.SystemEvents.SessionEnding += delegate { if (!cleaned) { timer.Interval = 20000; eng.Release(); } };
+            Microsoft.Win32.SystemEvents.SessionEnding += delegate { if (!cleaned) { timer.Interval = 20000; eng.Release(); stats.Save(); } };
             Microsoft.Win32.SystemEvents.SessionSwitch += (o, e) =>
             {
                 var w = e.Reason; bool off = w == Microsoft.Win32.SessionSwitchReason.SessionLock || w == Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect || w == Microsoft.Win32.SessionSwitchReason.RemoteDisconnect;
@@ -142,8 +152,8 @@ namespace RobloxHub
             Tick();
             if (crashes > 0)
             {
-                eng.Log("L'app a planté et s'est relancée. Détail dans " + Recovery.File);
-                Toast.Show(2, "L'app s'est relancée", "Elle avait planté. Tes instances sont de nouveau suivies.", Look.Alert, 15, new string[0], new string[0], delegate { });
+                eng.Log(L.T("L'app a planté et s'est relancée. Détail dans ") + Recovery.File);
+                Toast.Show(2, L.T("L'app s'est relancée"), L.T("Elle avait planté. Tes instances sont de nouveau suivies."), Look.Alert, 15, new string[0], new string[0], delegate { });
             }
             if (Ipc.Running(Ipc.OldApp)) OldApp();
             if (showUi) ShowUi();
@@ -159,7 +169,9 @@ namespace RobloxHub
         {
             if (timer.Interval != 500) timer.Interval = 500;
             eng.Tick(); hub.Tick(); orb.Draw(false); Push();
+            double at = counted.Elapsed.TotalSeconds; stats.Tick(eng.Items, at - countedAt, hub.GameName); countedAt = at;
             if (eng.Cfg.AutoCheck && DateTime.UtcNow > nextLook) Search(null);
+            if (reopen && (ui == null || ui.HasExited)) { reopen = false; ShowUi("reglages"); }
             if (eng.Cfg.AutoTile && eng.TileDue(!hub.Working)) Tile(eng.Cfg.TileOn);
             if (hub.Working) busy = DateTime.UtcNow; else if (install && (DateTime.UtcNow - busy).TotalSeconds > 8) { install = false; updater.Click(); }
         }
@@ -170,7 +182,7 @@ namespace RobloxHub
         void OldApp()
         {
             eng.SetPaused(true);
-            Toast.Show(3, "Roblox Anti-AFK est encore ouvert", "Cette app le remplace. Tant qu'il tourne, l'anti-AFK d'ici reste en pause.", Look.On, 0, new[] { "stop", "keep" }, new[] { "Fermer l'ancien", "Garder les deux" }, a =>
+            Toast.Show(3, L.T("Roblox Anti-AFK est encore ouvert"), L.T("Cette app le remplace. Tant qu'il tourne, l'anti-AFK d'ici reste en pause."), Look.On, 0, new[] { "stop", "keep" }, new[] { L.T("Fermer l'ancien"), L.T("Garder les deux") }, a =>
             {
                 if (a != "stop") return;
                 var c = IpcClient.Connect(1500, Ipc.OldApp); if (c != null) { c.Send("quit"); Thread.Sleep(300); c.Close(); }
@@ -181,7 +193,7 @@ namespace RobloxHub
         // null si l'utilisateur annule.
         string PickFile()
         {
-            using (var d = new OpenFileDialog { Title = "Choisis le fichier AccountData.json de Roblox Account Manager", Filter = "Comptes de Roblox Account Manager|AccountData.json*", CheckFileExists = true })
+            using (var d = new OpenFileDialog { Title = L.T("Choisis le fichier AccountData.json de Roblox Account Manager"), Filter = L.T("Comptes de Roblox Account Manager|AccountData.json*"), CheckFileExists = true })
                 return d.ShowDialog() == DialogResult.OK ? d.FileName : null;
         }
 
@@ -211,12 +223,14 @@ namespace RobloxHub
             return new Point(wa.Right - 120, wa.Bottom);
         }
 
-        void ShowUi()
+        void ShowUi() { ShowUi(""); }
+        // page : où s'ouvre la fenêtre. Vide : l'onglet Comptes.
+        void ShowUi(string page)
         {
             if (ui != null && !ui.HasExited) { ipc.Broadcast("F\n"); return; }
             long now = Stamp(exe); if (now != 0 && now != stamp) { Restart(true); return; }
             if (ui != null) ui.Dispose();
-            ui = Process.Start(new ProcessStartInfo(exe, "--ui") { UseShellExecute = false });
+            ui = Process.Start(new ProcessStartInfo(exe, "--ui " + page) { UseShellExecute = false });
         }
 
         // ------------------------------------------------------------ rappels
@@ -224,8 +238,8 @@ namespace RobloxHub
         void Remind(Instance i)
         {
             int id = i.Id;
-            Toast.Show(id * 10 + 1, "Rappel : " + i.S.Name, "Le temps prévu est écoulé. L'anti-AFK continue tant que tu n'es pas là.", Look.Tints[i.S.Color], 0,
-                new[] { "open", "later", "ok" }, new[] { "Ouvrir", "+10 min", "Arrêter" }, a =>
+            Toast.Show(id * 10 + 1, L.T("Rappel : ") + i.S.Name, L.T("Le temps prévu est écoulé. L'anti-AFK continue tant que tu n'es pas là."), Look.Tints[i.S.Color], 0,
+                new[] { "open", "later", "ok" }, new[] { L.T("Ouvrir"), L.T("+10 min"), L.T("Arrêter") }, a =>
                 {
                     var x = eng.Find(id); if (x == null) return;
                     if (a == "later") eng.Remind(x, 10, false);
@@ -259,14 +273,14 @@ namespace RobloxHub
         void Propose()
         {
             if (!eng.Cfg.AutoCheck || updater.Offer == "" || install) return;
-            Toast.Show(-1400000000, "Version " + updater.Offer + " disponible", "Tu as la " + Updater.Name(Updater.Mine) + ". L'app redémarre, tes Roblox restent ouverts.", Look.On, 20, new[] { "go", "no" }, new[] { "Installer", "Plus tard" }, a => { if (a == "go") install = true; });
+            Toast.Show(-1400000000, L.T("Version ") + updater.Offer + L.T(" disponible"), L.T("Tu as la ") + Updater.Name(Updater.Mine) + L.T(". L'app redémarre, tes Roblox restent ouverts."), Look.On, 20, new[] { "go", "no" }, new[] { L.T("Installer"), L.T("Plus tard") }, a => { if (a == "go") install = true; });
         }
 
         // Un Roblox tourne avec un compte inconnu de la liste.
         void Stranger(string id, string name)
         {
             long n; long.TryParse(id, out n);
-            Toast.Show(-1500000000 - (int)(n % 100000000), "Ajouter " + name + " ?", "Ce compte est en jeu, mais pas encore dans ta liste.", Look.On, 30, new[] { "add", "no" }, new[] { "Ajouter", "Ne plus demander" }, a =>
+            Toast.Show(-1500000000 - (int)(n % 100000000), L.T("Ajouter ") + name + L.T(" ?"), L.T("Ce compte est en jeu, mais pas encore dans ta liste."), Look.On, 30, new[] { "add", "no" }, new[] { L.T("Ajouter"), L.T("Ne plus demander") }, a =>
             {
                 if (a == "no") { hub.Refuse(id); return; } ShowUi(); hub.Adopt(id);
             });
@@ -279,13 +293,48 @@ namespace RobloxHub
             if (eng.Cfg.PalQuiet && eng.Items.Exists(i => i.FgSince >= 0)) return;
             bool can = f.Place != ""; if (eng.Cfg.RemindSound) Audio.Chime(eng.Cfg.PalSound, eng.Cfg.Volume); long n; long.TryParse(f.Id, out n); int key = -1000 - (int)(n % 1000000000);
             string who = eng.NameOf(acc) ?? "";
-            Toast.Show(key, f.Name + " est en jeu", (f.Game != "" ? f.Game : can ? "" : "Sa partie est cachée.") + (can ? "\nRejoindre avec " + who : ""), Look.On, 20, can ? new[] { "join", "no" } : new string[0], can ? new[] { "Rejoindre", "Ignorer" } : new string[0], a =>
+            Toast.Show(key, f.Name + L.T(" est en jeu"), (f.Game != "" ? f.Game : can ? "" : L.T("Sa partie est cachée.")) + (can ? L.T("\nRejoindre avec ") + who : ""), Look.On, 20, can ? new[] { "join", "no" } : new string[0], can ? new[] { L.T("Rejoindre"), L.T("Ignorer") } : new string[0], a =>
             {
                 if (a != "join") return;
                 if (!eng.Items.Exists(i => i.Account == acc)) { hub.Command(new[] { "join", acc, "", f.Id, "0" }); return; }
-                Toast.Show(key, who + " est déjà en jeu", "Quitter sa partie pour rejoindre " + f.Name + " ?", Look.Alert, 20, new[] { "swap", "no" }, new[] { "Quitter et rejoindre", "Annuler" }, x => { if (x == "swap") hub.Command(new[] { "join", acc, "", f.Id, "1" }); });
+                Toast.Show(key, who + L.T(" est déjà en jeu"), L.T("Quitter sa partie pour rejoindre ") + f.Name + L.T(" ?"), Look.Alert, 20, new[] { "swap", "no" }, new[] { L.T("Quitter et rejoindre"), L.T("Annuler") }, x => { if (x == "swap") hub.Command(new[] { "join", acc, "", f.Id, "1" }); });
             });
         }
+
+        // Des jeux favoris viennent d'être mis à jour.
+        void Fresh(List<string> names, DateTime at)
+        {
+            if (eng.Cfg.PalQuiet && eng.Items.Exists(i => i.FgSince >= 0)) return; if (eng.Cfg.RemindSound) Audio.Chime(eng.Cfg.PalSound, eng.Cfg.Volume);
+            int m = (int)Math.Max(1, (DateTime.UtcNow - at).TotalMinutes); string ago = L.Ago(m < 60 ? m + " min" : m / 60 + " h"); ago = char.ToUpper(ago[0]) + ago.Substring(1);
+            Toast.Show(-1600000000, names.Count == 1 ? names[0] + L.T(" a été mis à jour") : names.Count + L.T(" jeux ont été mis à jour"), names.Count == 1 ? ago + L.T(". Un Roblox déjà ouvert peut rester sur l'ancienne version.") : string.Join(", ", names), Look.On, 20, new string[0], new string[0], delegate { });
+        }
+
+        // Pas assez de mémoire pour tout ouvrir : on demande avant.
+        void Tight(int asked, int room, long free, int each, Action all, Action some)
+        {
+            bool part = room > 0 && asked > room; string text = L.T("Il reste ") + Memory.Text(free) + L.T(" et un Roblox en prend environ ") + Memory.Text(each) + (asked == 1 ? L.T(". Ton PC risque de ramer.") : L.T(". Pour ") + asked + L.T(" comptes, ton PC risque de ramer."));
+            Toast.Show(-1700000000, L.T("Mémoire presque pleine"), text, Look.Alert, 60, part ? new[] { "all", "some", "no" } : new[] { "all", "no" }, part ? new[] { L.T("Tout lancer"), L.T("Seulement ") + room, L.T("Annuler") } : new[] { L.T("Lancer quand même"), L.T("Annuler") },
+                a => { if (a == "all") all(); else if (a == "some") some(); else { hub.Say(L.T("Lancement annulé.")); Push(); } });
+        }
+
+        // ------------------------------------------------------------ écrans éteints
+
+        bool watching; System.Windows.Forms.Timer dim;
+
+        // Le temps de lâcher la souris, puis les écrans s'éteignent. Le moindre geste les rallume et arrête tout.
+        void Darken()
+        {
+            if (dim != null) return; if (!watching) { watching = true; Native.WatchScreens(host.Handle); }
+            dim = new System.Windows.Forms.Timer { Interval = 4000 };
+            dim.Tick += delegate { dim.Dispose(); dim = null; Toast.Clear(4); eng.Dark = true; eng.Log(L.T("Écrans éteints. L'anti-AFK continue.")); Native.ScreensOff(host.Handle); };
+            dim.Start();
+            Toast.Show(4, L.T("Les écrans s'éteignent dans 4 secondes"), L.T("Lâche la souris. L'anti-AFK continue. Pour les rallumer, bouge la souris ou appuie sur une touche."), Look.On, 0, new[] { "no" }, new[] { L.T("Annuler") }, a => { if (dim != null) { dim.Dispose(); dim = null; } });
+        }
+
+        // Windows rallume les écrans à chaque touche anti-AFK : on les éteint de nouveau juste après.
+        void Redark() { var t = new System.Windows.Forms.Timer { Interval = 250 }; t.Tick += delegate { t.Dispose(); if (eng.Dark) Native.ScreensOff(host.Handle); }; t.Start(); }
+
+        void Lit(bool on) { if (!on || !eng.Dark) return; if (eng.JustFlashed) { Redark(); return; } eng.Dark = false; eng.Log(L.T("Écrans rallumés.")); }
 
         // ------------------------------------------------------------ raccourcis
 
@@ -296,7 +345,7 @@ namespace RobloxHub
             for (int i = 0; i < 3; i++)
             {
                 if (!eng.Cfg.HotKeys) { Native.UnregisterHotKey(host.Handle, i + 1); continue; }
-                if (!Native.RegisterHotKey(host.Handle, i + 1, 0x4003, vk[i])) eng.Log("Raccourci Ctrl+Alt+" + (char)vk[i] + " déjà pris par une autre application.");
+                if (!Native.RegisterHotKey(host.Handle, i + 1, 0x4003, vk[i])) eng.Log(L.T("Raccourci Ctrl+Alt+") + (char)vk[i] + L.T(" déjà pris par une autre application."));
             }
             hotOn = eng.Cfg.HotKeys;
         }
@@ -306,7 +355,7 @@ namespace RobloxHub
             if (id == 1)
             {
                 eng.SetPaused(!eng.Paused);
-                Toast.Show(1, eng.Paused ? "En pause" : "C'est reparti", eng.Paused ? "Ni anti-AFK, ni Éco, ni Veille. Ctrl+Alt+P pour reprendre." : "L'anti-AFK est de nouveau actif.", eng.Paused ? Look.Mute : Look.On, 4, new string[0], new string[0], delegate { });
+                Toast.Show(1, eng.Paused ? L.T("En pause") : L.T("C'est reparti"), eng.Paused ? L.T("Ni anti-AFK, ni Éco, ni Veille. Ctrl+Alt+P pour reprendre.") : L.T("L'anti-AFK est de nouveau actif."), eng.Paused ? Look.Mute : Look.On, 4, new string[0], new string[0], delegate { });
             }
             else if (id == 2)
             {
@@ -336,6 +385,9 @@ namespace RobloxHub
                 case "ui": ShowUi(); return;
                 case "tile": eng.Cfg.TileOn = Cfg.Clean(T(1), 40); eng.Cfg.Dirty = true; Tile(eng.Cfg.TileOn); return;
                 case "tileback": eng.Untile(); return;
+                case "dark": Darken(); return;
+                case "stats": ipc.Broadcast(stats.Answer(T(1))); return;
+                case "statsclear": stats.Clear(); return;
                 case "quit": Quit(); return;
                 case "pause": eng.SetPaused(on); return;
                 case "update": updater.Click(); return;
@@ -361,7 +413,7 @@ namespace RobloxHub
                         case "remind": i.S.Remind = Math.Max(1, Math.Min(Cfg.MaxRemind, N(3))); eng.Cfg.Dirty = true; break;
                     }
                     Push(); break;
-                case "flash": eng.Send(i, "essai manuel"); break;
+                case "flash": eng.Send(i, L.T("essai manuel")); break;
                 case "open": eng.Open(i); break;
                 case "preview": var wa = Screen.PrimaryScreen.Bounds; preview.Open(i, new Rectangle(wa.X + wa.Width / 2 - 120, wa.Y + wa.Height / 2 - 68, 240, 136)); break;
                 case "remind": Toast.Clear(i.Id * 10 + 1); eng.Remind(i, Math.Max(0, Math.Min(Cfg.MaxRemind, N(2))), true); break;
@@ -371,7 +423,7 @@ namespace RobloxHub
                     string n = Cfg.Clean(T(2), 24); if (n == "") break;
                     eng.Cfg.Profiles.RemoveAll(x => x.Name == n);
                     if (eng.Cfg.Profiles.Count < 40) eng.Cfg.Profiles.Add(new Profile { Name = n, Interval = i.S.Interval, Mode = i.S.Mode, Mute = i.S.Mute, Remind = i.S.Remind });
-                    eng.Log("Profil « " + n + " » enregistré."); eng.Cfg.Dirty = true; Push(); break;
+                    eng.Log(L.T("Profil « ") + n + L.T(" » enregistré.")); eng.Cfg.Dirty = true; Push(); break;
             }
         }
 
@@ -402,11 +454,17 @@ namespace RobloxHub
                 case "autotile": c.AutoTile = on; if (on && eng.Items.Exists(i => !i.Manual)) Tile(c.TileOn); break;
                 case "autocheck": c.AutoCheck = on; nextLook = DateTime.UtcNow; break;
                 case "palquiet": c.PalQuiet = on; break;
+                case "titles": c.Titles = on; break;
+                case "memguard": c.MemGuard = on; break;
+                case "gamesleep": c.GameSleep = on; break;
+                case "gamealert": c.GameAlert = on; break;
+                // La fenêtre relit la langue dans le fichier en se rouvrant.
+                case "lang": string want = value == 1 ? "en" : "fr"; if (c.Lang == want) return; c.Lang = want; L.Set(want); c.Save(); reopen = true; ipc.Broadcast("X\n"); break;
                 case "capmode": hub.SetCapMode(value); break;
                 case "cap": hub.SetCap(value); break;
                 case "launchdelay": c.LaunchDelay = Math.Max(3, Math.Min(60, value)); break;
                 case "theme": Theme.Set(value); c.Theme = Theme.Index; orb.Draw(true); break;
-                case "autostart": if (!Startup.Set(on)) eng.Log("Windows a refusé de changer le lancement au démarrage."); break;
+                case "autostart": if (!Startup.Set(on)) eng.Log(L.T("Windows a refusé de changer le lancement au démarrage.")); break;
                 case "autosleep": c.AutoSleep = Math.Max(0, Math.Min(240, value)); break;
                 case "key": if (value >= 8 && value <= 0xFE) c.Key = value; break;
                 default: return;
@@ -416,13 +474,13 @@ namespace RobloxHub
 
         // ------------------------------------------------------------ fin
 
-        bool cleaned;
+        bool cleaned, reopen;
         void Cleanup()
         {
             if (cleaned) return;
             cleaned = true;
             if (hotOn) for (int i = 1; i <= 3; i++) Native.UnregisterHotKey(host.Handle, i);
-            hub.Close(); eng.Shutdown();
+            stats.Save(); hub.Close(); eng.Shutdown();
         }
 
         // Ferme tout, puis lance l'exe actuel à la place : après une mise à jour, ou si l'exe a été remplacé.

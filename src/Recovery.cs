@@ -36,7 +36,7 @@ namespace RobloxHub
         public static void Guard(bool core, int previous)
         {
             inRow = previous;
-            AppDomain.CurrentDomain.UnhandledException += (s, e) => { Note("erreur fatale", e.ExceptionObject as Exception); if (core) Again(); Process.GetCurrentProcess().Kill(); };
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => { Note(L.T("erreur fatale"), e.ExceptionObject as Exception); if (core) Again(); Process.GetCurrentProcess().Kill(); };
         }
 
         // Erreur dans une action isolée : l'app continue. Si elles s'enchaînent, c'est qu'elle est cassée : on relance.

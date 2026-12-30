@@ -409,7 +409,7 @@
     <DataTemplate x:Key="GameCard">
       <Border x:Name="Tile" CornerRadius="10" Width="252" Margin="0,0,12,12" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Hair}" BorderThickness="1">
         <StackPanel>
-          <Border Height="141" CornerRadius="9,9,0,0" Background="{DynamicResource Raised}"><Grid><TextBlock Text="{Binding Letter}" FontSize="40" FontWeight="Medium" Foreground="{DynamicResource Mute}" HorizontalAlignment="Center" VerticalAlignment="Center"/><Border CornerRadius="9,9,0,0" Background="{Binding Picture}"/><Button Tag="star" Style="{StaticResource Pill}" Content="{Binding StarText}" Foreground="{DynamicResource Warn}" FontSize="15" Width="32" Height="32" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" ToolTip="Mettre en favori, ou l'enlever" AutomationProperties.Name="Favori"/></Grid></Border>
+          <Border Height="141" CornerRadius="9,9,0,0" Background="{DynamicResource Raised}"><Grid><TextBlock Text="{Binding Letter}" FontSize="40" FontWeight="Medium" Foreground="{DynamicResource Mute}" HorizontalAlignment="Center" VerticalAlignment="Center"/><Border CornerRadius="9,9,0,0" Background="{Binding Picture}"/><Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8" Padding="8,3,8,4" CornerRadius="6" Background="{DynamicResource Canvas}" Opacity="0.92" Visibility="{Binding HasNew, Converter={StaticResource Vis}}"><StackPanel Orientation="Horizontal"><Ellipse Width="6" Height="6" Fill="{DynamicResource On}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding New}" FontSize="12"/></StackPanel></Border><Button Tag="star" Style="{StaticResource Pill}" Content="{Binding StarText}" Foreground="{DynamicResource Warn}" FontSize="15" Width="32" Height="32" Padding="0" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" ToolTip="Mettre en favori, ou l'enlever" AutomationProperties.Name="Favori"/></Grid></Border>
           <StackPanel Margin="14,11,14,14">
             <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="Medium" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
             <Grid Margin="0,11,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -450,6 +450,8 @@
           </StackPanel>
         </Border>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+          <Button x:Name="StatsOpen" Style="{StaticResource Chrome}" Margin="0,0,8,0" ToolTip="Statistiques" AutomationProperties.Name="Statistiques"><Path Data="M1,12 L1,7 M6,12 L6,1 M11,12 L11,5" Stroke="{DynamicResource Mute}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/></Button>
+          <Button x:Name="Dark" Style="{StaticResource Chrome}" Margin="0,0,10,0" Foreground="{DynamicResource Mute}" ToolTip="Éteindre les écrans, l'anti-AFK continue" AutomationProperties.Name="Éteindre les écrans"><Path Data="M0.7,0.7 H13.3 V9.3 H0.7 Z M4,12.3 H10 M7,9.3 V12.3" Stroke="{DynamicResource Mute}" StrokeThickness="1.3" StrokeLineJoin="Round"/></Button>
           <Button x:Name="Pause" Style="{StaticResource Pill}" Content="Pause" Margin="0,0,14,0" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="Suspend l'anti-AFK, Éco et Veille (Ctrl+Alt+P)" MinWidth="92"/>
           <Button x:Name="Min" Style="{StaticResource Chrome}" Margin="0,0,6,0" ToolTip="Réduire"><Path Data="M0,5 L10,5" Stroke="{DynamicResource Body}" StrokeThickness="1.2"/></Button>
           <Button x:Name="Max" Style="{StaticResource Chrome}" Margin="0,0,6,0" ToolTip="Agrandir"><Path Data="M0,0 H10 V10 H0 Z" Stroke="{DynamicResource Body}" StrokeThickness="1.2"/></Button>
@@ -566,10 +568,13 @@
               <Border Style="{StaticResource Card}"><StackPanel>
                 <TextBlock Text="Thème" Margin="18,14,18,4"/><UniformGrid Rows="1" Margin="10,0,10,12"><RadioButton x:Name="th0" Style="{StaticResource Look}" Content="Nuit"/><RadioButton x:Name="th1" Style="{StaticResource Look}" Content="Indigo"/><RadioButton x:Name="th2" Style="{StaticResource Look}" Content="Prune"/><RadioButton x:Name="th3" Style="{StaticResource Look}" Content="Clair"/></UniformGrid>
               </StackPanel></Border>
+              <Border Style="{StaticResource Card}"><Grid Margin="18,14"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel VerticalAlignment="Center" Margin="0,0,16,0"><TextBlock Text="Langue"/><TextBlock Style="{StaticResource Dim}" Margin="0,3,0,0" Text="La fenêtre se rouvre dans la langue choisie."/></StackPanel><Border Grid.Column="1" Style="{StaticResource SegBox}" VerticalAlignment="Center"><StackPanel Orientation="Horizontal"><RadioButton x:Name="lang0" Style="{StaticResource Seg}" Content="Français" GroupName="lang"/><RadioButton x:Name="lang1" Style="{StaticResource Seg}" Content="English" GroupName="lang"/></StackPanel></Border></Grid></Border>
               <Border Style="{StaticResource Card}"><StackPanel>
               <CheckBox x:Name="overlay" Style="{StaticResource Line}" Content="Bulle flottante" Tag="Un petit rond posé sur l'écran. Clique pour l'aperçu, fais-le glisser où tu veux."/>
                 <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
               <CheckBox x:Name="effects" Style="{StaticResource Line}" Content="Fond animé" Tag="Des rayons discrets en haut, seulement quand cette fenêtre est active."/>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+              <CheckBox x:Name="titles" Style="{StaticResource Line}" Content="Pseudo dans la barre des tâches" Tag="Chaque fenêtre Roblox porte le nom de son compte au lieu de « Roblox »."/>
               </StackPanel></Border>
             </StackPanel>
             <StackPanel x:Name="Set1" Visibility="Collapsed">
@@ -601,6 +606,8 @@
               <CheckBox x:Name="trim" Style="{StaticResource Line}" Content="Libérer la RAM en Éco et en Veille" Tag="La mémoire remonte peu à peu. Petit à-coup possible au retour."/>
                 <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
                 <StackPanel Margin="18,14"><TextBlock x:Name="SleepText" Text="Veille automatique"/><TextBlock Style="{StaticResource Dim}" Margin="0,3,0,6" Text="Réduit un compte après ce temps sans y toucher, quel que soit son mode. Jamais en pause."/><Slider x:Name="SleepSlider" Minimum="0" Maximum="60" TickFrequency="5" IsSnapToTickEnabled="True"/></StackPanel>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+              <CheckBox x:Name="gamesleep" Style="{StaticResource Line}" Content="Veille pendant un autre jeu" Tag="Quand un autre jeu passe en plein écran, tous tes comptes AFK se réduisent. Ils reviennent quand tu le fermes."/>
               </StackPanel></Border>
             </StackPanel>
             <StackPanel x:Name="Set3" Visibility="Collapsed">
@@ -609,6 +616,8 @@
               <CheckBox x:Name="multi" Style="{StaticResource Line}" Content="Plusieurs Roblox à la fois" Tag="À tes risques : l'anti-triche de Roblox peut trouver ça suspect. À activer quand tous les Roblox sont fermés."/>
                 <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
                 <StackPanel Margin="18,14"><TextBlock x:Name="DelayText" Text="Entre deux lancements"/><TextBlock Style="{StaticResource Dim}" Margin="0,3,0,6" Text="Laisse à Roblox le temps de s'ouvrir avant le compte suivant."/><Slider x:Name="DelaySlider" Minimum="3" Maximum="60" TickFrequency="1" IsSnapToTickEnabled="True"/></StackPanel>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+              <CheckBox x:Name="memguard" Style="{StaticResource Line}" Content="Prévenir si la mémoire manque" Tag="Avant un lancement, si ton PC n'a plus la place pour un Roblox de plus. Tu choisis de lancer ou non."/>
                 <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
               <CheckBox x:Name="fullclose" Style="{StaticResource Line}" Content="Fermer Roblox complètement" Tag="Quand tu fermes la fenêtre d'un compte lancé d'ici. Sinon Roblox garde une copie cachée près de l'horloge."/>
               </StackPanel></Border>
@@ -621,7 +630,9 @@
               <Border Style="{StaticResource Card}"><StackPanel>
               <CheckBox x:Name="palalert" Style="{StaticResource Line}" Content="Un ami favori entre en jeu" Tag="Seulement ceux dont la cloche est allumée dans l'onglet Amis. Tu peux y choisir les jeux qui comptent."/>
                 <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
-              <CheckBox x:Name="palquiet" Style="{StaticResource Line}" Content="Ne pas me déranger quand je joue" Tag="Pas de bulle d'ami ni de son tant qu'un Roblox est au premier plan. C'est noté dans le Journal."/>
+              <CheckBox x:Name="gamealert" Style="{StaticResource Line}" Content="Un jeu favori est mis à jour" Tag="Les jeux avec une étoile dans l'onglet Jeux. Regardé toutes les 10 minutes."/>
+                <Border Height="1" Margin="18,0" Background="{DynamicResource Hair}"/>
+              <CheckBox x:Name="palquiet" Style="{StaticResource Line}" Content="Ne pas me déranger quand je joue" Tag="Pas de bulle d'ami ou de jeu ni de son tant qu'un Roblox est au premier plan. C'est noté dans le Journal."/>
               </StackPanel></Border>
               <Border Style="{StaticResource Card}"><StackPanel>
               <CheckBox x:Name="alertlost" Style="{StaticResource Line}" Content="Un compte est perdu" Tag="Fenêtre fermée ou déconnexion par Roblox."/>
@@ -699,6 +710,45 @@
           <Border Style="{StaticResource Panel}" Margin="8,0,0,0" Padding="22,16"><StackPanel><TextBlock x:Name="St2" FontSize="24" FontWeight="Medium" Text="jamais"/><TextBlock Style="{StaticResource Dim}" Text="dernière action réussie"/></StackPanel></Border>
         </UniformGrid>
         <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="10"><ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto"><TextBlock x:Name="LogText" Margin="12" FontFamily="Cascadia Mono, Consolas" FontSize="13" LineHeight="22" Foreground="{DynamicResource Body}" TextWrapping="Wrap"/></ScrollViewer></Border>
+      </Grid>
+
+      <Grid x:Name="Stats" Grid.RowSpan="2" Panel.ZIndex="8" Background="{DynamicResource Shade}" Visibility="Collapsed">
+        <Border x:Name="StatsBox" Style="{StaticResource Panel}" BorderBrush="{DynamicResource HairStrong}" CornerRadius="16" Width="720" MaxHeight="660" Margin="20" Padding="28,22,18,16" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True"><DockPanel>
+          <Grid DockPanel.Dock="Top" Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock Text="Statistiques" Style="{StaticResource Title}" VerticalAlignment="Center"/>
+            <Button x:Name="StatsClose" Grid.Column="1" Style="{StaticResource Chrome}" VerticalAlignment="Top" ToolTip="Fermer (Échap)" AutomationProperties.Name="Fermer"><Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{DynamicResource Body}" StrokeThickness="1.2"/></Button>
+          </Grid>
+          <Border DockPanel.Dock="Top" Style="{StaticResource SegBox}" HorizontalAlignment="Left" Margin="0,0,0,14">
+            <StackPanel Orientation="Horizontal">
+              <RadioButton x:Name="StatsP0" Style="{StaticResource Seg}" Content="Cette nuit" GroupName="stats"/>
+              <RadioButton x:Name="StatsP1" Style="{StaticResource Seg}" Content="Aujourd'hui" GroupName="stats"/>
+              <RadioButton x:Name="StatsP2" Style="{StaticResource Seg}" Content="7 jours" GroupName="stats" IsChecked="True"/>
+              <RadioButton x:Name="StatsP3" Style="{StaticResource Seg}" Content="30 jours" GroupName="stats"/>
+              <RadioButton x:Name="StatsP4" Style="{StaticResource Seg}" Content="Tout" GroupName="stats"/>
+            </StackPanel>
+          </Border>
+          <Button x:Name="StatsClear" DockPanel.Dock="Bottom" Style="{StaticResource Little}" Content="Effacer les statistiques" HorizontalAlignment="Left" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Mute}" Margin="-10,10,0,0"/>
+          <ScrollViewer x:Name="StatsScroll" VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,10,0">
+            <TextBlock x:Name="StatsEmpty" Style="{StaticResource Dim}" FontSize="14" TextAlignment="Center" Margin="40,70,40,70" Visibility="Collapsed" Text="Rien pour cette période. Les statistiques se remplissent quand un compte est en jeu."/>
+            <StackPanel x:Name="StatsBody" Visibility="Collapsed">
+              <UniformGrid Columns="3" Margin="0,0,-8,0">
+                <Border CornerRadius="10" Background="{DynamicResource Raised}" Padding="14,9,14,11" Margin="0,0,8,0"><StackPanel><TextBlock x:Name="StatsTime" FontSize="26" FontWeight="SemiBold"/><TextBlock Text="Temps de jeu cumulé" Style="{StaticResource Dim}" FontSize="12"/></StackPanel></Border>
+                <Border CornerRadius="10" Background="{DynamicResource Raised}" Padding="14,9,14,11" Margin="0,0,8,0"><StackPanel><TextBlock x:Name="StatsCuts" FontSize="26" FontWeight="SemiBold"/><TextBlock Text="Déconnexions" Style="{StaticResource Dim}" FontSize="12"/></StackPanel></Border>
+                <Border CornerRadius="10" Background="{DynamicResource Raised}" Padding="14,9,14,11" Margin="0,0,8,0"><StackPanel><TextBlock x:Name="StatsKeys" FontSize="26" FontWeight="SemiBold"/><TextBlock Text="Touches envoyées" Style="{StaticResource Dim}" FontSize="12"/></StackPanel></Border>
+              </UniformGrid>
+              <Grid x:Name="StatsChart" Height="166" Margin="0,16,0,0"/>
+              <Grid Margin="0,20,0,0"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="28"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <StackPanel><TextBlock Text="Par compte" FontSize="15" FontWeight="Medium" Margin="0,0,0,10"/><StackPanel x:Name="StatsAccounts"/></StackPanel>
+                <StackPanel Grid.Column="2"><TextBlock Text="Par jeu" FontSize="15" FontWeight="Medium" Margin="0,0,0,10"/><StackPanel x:Name="StatsGames"/></StackPanel>
+              </Grid>
+              <StackPanel x:Name="StatsLostPart" Margin="0,14,0,0" Visibility="Collapsed">
+                <Border Height="1" Background="{DynamicResource Hair}" Margin="0,0,0,14"/>
+                <TextBlock Text="Déconnexions" FontSize="15" FontWeight="Medium" Margin="0,0,0,8"/>
+                <StackPanel x:Name="StatsLost"/>
+              </StackPanel>
+            </StackPanel>
+          </StackPanel></ScrollViewer>
+        </DockPanel></Border>
       </Grid>
 
       <!-- Après une mise à jour : ce qu'elle apporte. -->

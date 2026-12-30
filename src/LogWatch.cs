@@ -159,7 +159,7 @@ namespace RobloxHub
                 if (at > 0 && l.Contains("[DFLog::NetworkClient]"))
                 {
                     string code = l.Substring(at + Reason.Length).Trim();
-                    last = code == "278" ? " pour inactivité (code 278)" : " (code " + Cfg.Clean(code, 8) + ")";
+                    last = code == "278" ? L.T(" pour inactivité (code 278)") : L.T(" (code ") + Cfg.Clean(code, 8) + ")";
                 }
                 else if (l.Contains(Accepted)) last = "ok";
             }

@@ -31,6 +31,9 @@ namespace RobloxHub
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, string l, uint f, uint ms, out IntPtr r);
+        [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")] static extern IntPtr RegisterPowerSettingNotification(IntPtr h, ref Guid g, int f);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
         [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
         [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
@@ -100,6 +103,12 @@ namespace RobloxHub
         public static readonly IntPtr HWND_BOTTOM = (IntPtr)1;
 
         public static string Text(IntPtr h) { var s = new StringBuilder(260); GetWindowText(h, s, 260); return s.ToString(); }
+        // Change le titre d'une fenêtre, sans attendre plus de 300 ms si elle ne répond pas.
+        public static void Entitle(IntPtr h, string s) { IntPtr r; SendMessageTimeout(h, 0x000C, IntPtr.Zero, s, 2, 300, out r); }
+        // Éteint tous les écrans. Le message va à notre propre fenêtre : c'est Windows qui le traite.
+        public static void ScreensOff(IntPtr own) { PostMessage(own, 0x112, (IntPtr)0xF170, (IntPtr)2); }
+        // Cette fenêtre sera prévenue quand les écrans s'éteignent ou se rallument (message 0x218).
+        public static void WatchScreens(IntPtr own) { var g = new Guid("6fe69556-704a-47a0-8f24-c28d936fda47"); RegisterPowerSettingNotification(own, ref g, 0); }
         public static string Class(IntPtr h) { var s = new StringBuilder(128); GetClassName(h, s, 128); return s.ToString(); }
         public static uint Pid(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); return p; }
 

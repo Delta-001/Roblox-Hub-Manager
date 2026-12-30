@@ -180,19 +180,19 @@ namespace RobloxHub
 
             bool on = Now("on", (lead != null ? lead.On : tile.Enabled) ? 1 : 0) == 1; double min = Now("min", lead != null ? lead.Every : tile.Interval), remind = Now("remind", lead != null ? lead.Remind : tile.Remind);
             int mode = (int)Now("mode", lead != null ? lead.Mode : tile.M2 ? 2 : tile.M1 ? 1 : 0), fps = (int)Now("fps", lead == null ? 0 : lead.Fps); bool mute = Now("mute", (lead != null ? lead.Mute : tile.Mute) ? 1 : 0) == 1;
-            string name = ids.Count > 1 ? ids.Count + " choisis" : lead != null ? lead.Name : tile.Name; bool was = decking; decking = true;
+            string name = ids.Count > 1 ? ids.Count + L.T(" choisis") : lead != null ? lead.Name : tile.Name; bool was = decking; decking = true;
             try
             {
                 F<TextBlock>("DeckName").Text = name; var all = new List<string>(); foreach (var a in who) all.Add(a.Name); foreach (var c in tiles) if (c.Acc == null) all.Add(c.Name);
-                F<TextBlock>("DeckSub").Text = ids.Count > 1 ? string.Join(", ", all) : lead == null ? tile.Status : lead.Live && tile != null ? tile.Line : lead.HasShort ? lead.Short : "Pas lancé"; F<TextBlock>("DeckSub").ToolTip = ids.Count > 1 ? string.Join("\n", all) : null;
+                F<TextBlock>("DeckSub").Text = ids.Count > 1 ? string.Join(", ", all) : lead == null ? tile.Status : lead.Live && tile != null ? tile.Line : lead.HasShort ? lead.Short : L.T("Pas lancé"); F<TextBlock>("DeckSub").ToolTip = ids.Count > 1 ? string.Join("\n", all) : null;
                 F<TextBlock>("DeckLetter").Text = ids.Count > 1 ? ids.Count.ToString() : name == "" ? "" : name.Substring(0, 1).ToUpperInvariant(); F<Ellipse>("DeckFace").Fill = ids.Count > 1 || lead == null ? Brushes.Transparent : lead.Face;
-                F<RadioButton>("Mode" + mode).IsChecked = true; F<TextBlock>("DeckSound").Text = mute ? "\uE74F" : "\uE767"; var mb = F<Button>("DeckMute"); mb.ToolTip = mute ? "Rendre le son" : "Couper le son"; System.Windows.Automation.AutomationProperties.SetName(mb, (string)mb.ToolTip);
-                Turn("DialAfk", "BoxAfk", Math.Min(Cfg.MaxSlide, min), Duration.Text(min), on); Word("BtnAfk", on ? "Activé" : "Coupé", on);
+                F<RadioButton>("Mode" + mode).IsChecked = true; F<TextBlock>("DeckSound").Text = mute ? "\uE74F" : "\uE767"; var mb = F<Button>("DeckMute"); mb.ToolTip = mute ? L.T("Rendre le son") : L.T("Couper le son"); System.Windows.Automation.AutomationProperties.SetName(mb, (string)mb.ToolTip);
+                Turn("DialAfk", "BoxAfk", Math.Min(Cfg.MaxSlide, min), Duration.Text(min), on); Word("BtnAfk", on ? L.T("Activé") : L.T("Coupé"), on);
                 double left = -1; foreach (var c in tiles) if (c.RemindOn) left = left < 0 ? c.Left : Math.Min(left, c.Left);
-                Turn("DialRemind", "BoxRemind", Math.Max(5, Math.Min(240, remind)), Duration.Text(remind), left >= 0); F<TextBlock>("RemindTitle").Text = left < 0 ? "Rappel" : left < 1 ? "C'est l'heure !" : "Dans " + Look.Clock(left);
-                var rb = Word("BtnRemind", left >= 0 ? "Arrêter" : "Démarrer", left >= 0); rb.IsEnabled = tiles.Count > 0; rb.ToolTip = tiles.Count > 0 ? null : "Lance d'abord le compte"; ToolTipService.SetShowOnDisabled(rb, true);
+                Turn("DialRemind", "BoxRemind", Math.Max(5, Math.Min(240, remind)), Duration.Text(remind), left >= 0); F<TextBlock>("RemindTitle").Text = left < 0 ? L.T("Rappel") : left < 1 ? L.T("C'est l'heure !") : L.T("Dans ") + Look.Clock(left);
+                var rb = Word("BtnRemind", left >= 0 ? L.T("Arrêter") : L.T("Démarrer"), left >= 0); rb.IsEnabled = tiles.Count > 0; rb.ToolTip = tiles.Count > 0 ? null : L.T("Lance d'abord le compte"); ToolTipService.SetShowOnDisabled(rb, true);
                 int shown = fps < 0 ? Endless : fps > 0 ? fps : generalMode == 2 ? Endless : generalMode == 1 ? generalCap : 240; F<FrameworkElement>("FpsPart").Visibility = lead == null ? Visibility.Collapsed : Visibility.Visible;
-                Turn("DialFps", "BoxFps", Math.Min(Endless, shown), shown >= Endless ? "∞" : shown.ToString(), fps != 0); var fb = Word("BtnFps", fps < 0 ? "Sans limite" : fps > 0 ? "Pour ce compte" : "Comme Réglages", fps != 0); fb.ToolTip = fps != 0 ? "Clique pour reprendre la limite de l'onglet Réglages" : "Clique pour donner sa propre limite à ce compte";
+                Turn("DialFps", "BoxFps", Math.Min(Endless, shown), shown >= Endless ? "∞" : shown.ToString(), fps != 0); var fb = Word("BtnFps", fps < 0 ? L.T("Sans limite") : fps > 0 ? L.T("Pour ce compte") : L.T("Comme Réglages"), fps != 0); fb.ToolTip = fps != 0 ? L.T("Clique pour reprendre la limite de l'onglet Réglages") : L.T("Clique pour donner sa propre limite à ce compte");
             }
             finally { decking = was; }
             Steer(who, tiles); Remark(who, min, on);
@@ -211,8 +211,8 @@ namespace RobloxHub
         static void Steer(List<AccVm> who, List<CardVm> tiles)
         {
             var b = F<Button>("DeckGo"); int rest = Idle(who); string t;
-            if (who.Count == 0) t = "Ouvrir"; else if (who.Count == 1) t = !who[0].Free ? "Annuler" : who[0].Live ? "Ouvrir" : who[0].Expired ? "Reconnecter" : "Lancer"; else t = rest > 0 ? "Lancer (" + rest + ")" : "Déjà en jeu";
-            if (!Equals(b.Content, t)) b.Content = t; b.IsEnabled = t != "Déjà en jeu";
+            if (who.Count == 0) t = L.T("Ouvrir"); else if (who.Count == 1) t = !who[0].Free ? L.T("Annuler") : who[0].Live ? L.T("Ouvrir") : who[0].Expired ? L.T("Reconnecter") : L.T("Lancer"); else t = rest > 0 ? L.T("Lancer (") + rest + ")" : L.T("Déjà en jeu");
+            if (!Equals(b.Content, t)) b.Content = t; b.IsEnabled = t != L.T("Déjà en jeu");
         }
 
         static void Forward()
@@ -226,8 +226,8 @@ namespace RobloxHub
         // Une ligne en bas, seulement quand il y a quelque chose d'utile à dire.
         static void Remark(List<AccVm> who, double min, bool on)
         {
-            var old = who.FindAll(a => a.Stale); string busy = null; foreach (var a in who) if (!a.Free) busy = a.Name + " : " + a.Status;
-            string s = on && min > 19.5 ? "Attention : Roblox déconnecte après 20 min sans activité. Reste à 19 min ou moins." : old.Count > 0 && busy == null ? (old.Count == 1 ? old[0].Name + " est ouvert" : old.Count + " comptes sont ouverts") + " avec l'ancienne limite de FPS." : "";
+            var old = who.FindAll(a => a.Stale); string busy = null; foreach (var a in who) if (!a.Free) busy = a.Name + L.T(" : ") + a.Status;
+            string s = on && min > 19.5 ? L.T("Attention : Roblox déconnecte après 20 min sans activité. Reste à 19 min ou moins.") : old.Count > 0 && busy == null ? (old.Count == 1 ? old[0].Name + L.T(" est ouvert") : old.Count + L.T(" comptes sont ouverts")) + L.T(" avec l'ancienne limite de FPS.") : "";
             var t = F<TextBlock>("DeckNote"); t.Text = s; t.SetResourceReference(TextBlock.ForegroundProperty, on && min > 19.5 ? "Warn" : "Mute"); F<Button>("DeckApply").Visibility = old.Count > 0 && busy == null ? Visibility.Visible : Visibility.Collapsed;
             F<FrameworkElement>("DeckFoot").Visibility = s != "" ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -236,7 +236,7 @@ namespace RobloxHub
 
         static void Trail(int count)
         {
-            var t = F<TextBlock>("NoPast"); string s = count > 1 ? "Choisis un seul compte pour voir ses dernières parties." : pastFor == "" ? "Pas d'historique pour une fenêtre sans compte." : pasts.Count == 0 ? "Les prochaines parties de ce compte apparaîtront ici." : "";
+            var t = F<TextBlock>("NoPast"); string s = count > 1 ? L.T("Choisis un seul compte pour voir ses dernières parties.") : pastFor == "" ? L.T("Pas d'historique pour une fenêtre sans compte.") : pasts.Count == 0 ? L.T("Les prochaines parties de ce compte apparaîtront ici.") : "";
             t.Text = s; t.Visibility = s == "" ? Visibility.Collapsed : Visibility.Visible;
         }
 
@@ -253,7 +253,7 @@ namespace RobloxHub
         static void Squads(List<string[]> got)
         {
             string sig = ""; foreach (var q in got) sig += string.Join("\t", q) + "\n"; foreach (var a in people) sig += a.Id + a.Name + ","; if (sig == teamSig) return; teamSig = sig;
-            var l = new List<TeamVm>(); foreach (var q in got) { var t = new TeamVm { Name = q[1], Target = q[2], Ids = q[3].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), Place = q[4] }; var names = new List<string>(); foreach (var a in people) if (Array.IndexOf(t.Ids, a.Id) >= 0) names.Add(a.Name); t.Tip = "Lance " + string.Join(", ", names) + "\n" + t.Place; l.Add(t); }
+            var l = new List<TeamVm>(); foreach (var q in got) { var t = new TeamVm { Name = q[1], Target = q[2], Ids = q[3].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries), Place = q[4] }; var names = new List<string>(); foreach (var a in people) if (Array.IndexOf(t.Ids, a.Id) >= 0) names.Add(a.Name); t.Tip = L.T("Lance ") + string.Join(", ", names) + "\n" + t.Place; l.Add(t); }
             F<ItemsControl>("Teams").ItemsSource = l;
         }
 
@@ -262,19 +262,19 @@ namespace RobloxHub
         static void NewTeam()
         {
             var b = F<Button>("NewTeam"); var who = Subjects(); string where = Typed();
-            if (who.Count == 0) { var m = Menu(b); m.Items.Add(new MenuItem { Header = "Choisis d'abord les comptes de l'équipe, avec Ctrl + clic", IsEnabled = false }); m.IsOpen = true; return; }
-            Ask(b, "Nom de l'équipe : " + who.Count + (who.Count > 1 ? " comptes" : " compte") + (where == "" ? ", accueil de Roblox" : ", jeu écrit au-dessus"), "", 30, s => { if (s != "") { read = ""; Send("teamput", "", s, string.Join(",", who.ConvertAll(a => a.Id)), where); } });
+            if (who.Count == 0) { var m = Menu(b); m.Items.Add(new MenuItem { Header = L.T("Choisis d'abord les comptes de l'équipe, avec Ctrl + clic"), IsEnabled = false }); m.IsOpen = true; return; }
+            Ask(b, L.T("Nom de l'équipe : ") + who.Count + (who.Count > 1 ? L.T(" comptes") : L.T(" compte")) + (where == "" ? L.T(", accueil de Roblox") : L.T(", jeu écrit au-dessus")), "", 30, s => { if (s != "") { read = ""; Send("teamput", "", s, string.Join(",", who.ConvertAll(a => a.Id)), where); } });
         }
 
         static void Squad(Button b, TeamVm t, string what)
         {
             if (what == "team") { read = ""; Send("teamgo", t.Name); return; }
             string ids = string.Join(",", t.Ids); var m = Menu(b); m.Items.Add(new MenuItem { Header = t.Place, IsEnabled = false });
-            Item(m, "Choisir ses comptes", () => { Clear(); foreach (var a in people) if (Array.IndexOf(t.Ids, a.Id) >= 0) a.Picked = true; });
-            var who = Subjects(); if (who.Count > 0) Item(m, who.Count == 1 ? "Remplacer par " + who[0].Name : "Remplacer par les " + who.Count + " comptes choisis", () => Send("teamput", t.Name, t.Name, string.Join(",", who.ConvertAll(a => a.Id)), t.Target));
-            Item(m, "Changer de jeu…", () => { var g = Menu(b); string now = Typed(); if (now != "" && now != t.Target) Item(g, "Celui écrit au-dessus", () => Send("teamput", t.Name, t.Name, ids, now)); foreach (var q in games) { string k = q[1]; if (k != t.Target && k != now) Item(g, q[2] == "" ? k : q[2], () => Send("teamput", t.Name, t.Name, ids, k)); } if (t.Target != "") Item(g, "Accueil de Roblox", () => Send("teamput", t.Name, t.Name, ids, "")); g.IsOpen = true; });
-            Item(m, "Renommer…", () => Ask(b, "Nouveau nom", t.Name, 30, s => { if (s != "") Send("teamput", t.Name, s, ids, t.Target); })); Rule(m);
-            Item(m, "Supprimer l'équipe…", () => { var c = Menu(b); Item(c, "Oui, supprimer " + t.Name, () => Send("teamdel", t.Name)); Item(c, "Annuler", () => { }); c.IsOpen = true; }); m.IsOpen = true;
+            Item(m, L.T("Choisir ses comptes"), () => { Clear(); foreach (var a in people) if (Array.IndexOf(t.Ids, a.Id) >= 0) a.Picked = true; });
+            var who = Subjects(); if (who.Count > 0) Item(m, who.Count == 1 ? L.T("Remplacer par ") + who[0].Name : L.T("Remplacer par les ") + who.Count + L.T(" comptes choisis"), () => Send("teamput", t.Name, t.Name, string.Join(",", who.ConvertAll(a => a.Id)), t.Target));
+            Item(m, L.T("Changer de jeu…"), () => { var g = Menu(b); string now = Typed(); if (now != "" && now != t.Target) Item(g, L.T("Celui écrit au-dessus"), () => Send("teamput", t.Name, t.Name, ids, now)); foreach (var q in games) { string k = q[1]; if (k != t.Target && k != now) Item(g, q[2] == "" ? k : q[2], () => Send("teamput", t.Name, t.Name, ids, k)); } if (t.Target != "") Item(g, L.T("Accueil de Roblox"), () => Send("teamput", t.Name, t.Name, ids, "")); g.IsOpen = true; });
+            Item(m, L.T("Renommer…"), () => Ask(b, L.T("Nouveau nom"), t.Name, 30, s => { if (s != "") Send("teamput", t.Name, s, ids, t.Target); })); Rule(m);
+            Item(m, L.T("Supprimer l'équipe…"), () => { var c = Menu(b); Item(c, L.T("Oui, supprimer ") + t.Name, () => Send("teamdel", t.Name)); Item(c, L.T("Annuler"), () => { }); c.IsOpen = true; }); m.IsOpen = true;
         }
 
         // ------------------------------------------------------------ menus des tuiles
@@ -282,21 +282,21 @@ namespace RobloxHub
         // Ce qu'on peut faire d'une fenêtre ouverte, en plus de ce que propose son compte.
         static void Window(ContextMenu m, UIElement b, CardVm c)
         {
-            Item(m, "Aperçu", () => Send("preview", c.Id)); Item(m, "Tester l'anti-AFK", () => Send("flash", c.Id)); Item(m, "Renommer la tuile…", () => Ask(b, "Nom affiché (vide : celui du compte)", c.Name, 24, s => Send("set", c.Id, "name", s))); Item(m, "Changer la couleur", () => c.NextColor());
-            if (c.Manual) Item(m, "Retirer cette fenêtre", () => Send("remove", c.Id));
+            Item(m, L.T("Aperçu"), () => Send("preview", c.Id)); Item(m, L.T("Tester l'anti-AFK"), () => Send("flash", c.Id)); Item(m, L.T("Renommer la tuile…"), () => Ask(b, L.T("Nom affiché (vide : celui du compte)"), c.Name, 24, s => Send("set", c.Id, "name", s))); Item(m, L.T("Changer la couleur"), () => c.NextColor());
+            if (c.Manual) Item(m, L.T("Retirer cette fenêtre"), () => Send("remove", c.Id));
         }
 
-        static void Tile(UIElement b, CardVm c) { var m = Menu(b); if (c.CanAdopt) Item(m, "Ajouter ce compte à ma liste", () => { read = ""; Send("accadopt", c.Owner); }); Item(m, "Ouvrir", () => Send("open", c.Id)); Window(m, b, c); m.IsOpen = true; }
+        static void Tile(UIElement b, CardVm c) { var m = Menu(b); if (c.CanAdopt) Item(m, L.T("Ajouter ce compte à ma liste"), () => { read = ""; Send("accadopt", c.Owner); }); Item(m, L.T("Ouvrir"), () => Send("open", c.Id)); Window(m, b, c); m.IsOpen = true; }
 
         static void Leave(ContextMenu m, UIElement b, List<AccVm> who)
         {
-            if (who.Count == 0) return; Item(m, who.Count == 1 ? "Fermer Roblox…" : "Fermer les " + who.Count + " Roblox…", () => { var c = Menu(b); Item(c, who.Count == 1 ? "Oui, quitter la partie de " + who[0].Name : "Oui, quitter les " + who.Count + " parties", () => Send("accclose", string.Join(",", who.ConvertAll(a => a.Id)))); Item(c, "Annuler", () => { }); c.IsOpen = true; });
+            if (who.Count == 0) return; Item(m, who.Count == 1 ? L.T("Fermer Roblox…") : L.T("Fermer les ") + who.Count + L.T(" Roblox…"), () => { var c = Menu(b); Item(c, who.Count == 1 ? L.T("Oui, quitter la partie de ") + who[0].Name : L.T("Oui, quitter les ") + who.Count + L.T(" parties"), () => Send("accclose", string.Join(",", who.ConvertAll(a => a.Id)))); Item(c, L.T("Annuler"), () => { }); c.IsOpen = true; });
         }
 
         static void Crowd(Button b, List<AccVm> who, List<CardVm> tiles)
         {
-            var m = Menu(b); if (tiles.Count > 0) Item(m, "Tester l'anti-AFK", () => { foreach (var c in tiles) Send("flash", c.Id); }); if (who.Count > 0) Item(m, "Enregistrer comme équipe…", NewTeam);
-            if (who.Count > 0) Item(m, "Mettre dans un groupe…", () => Ask(b, "Groupe de ces " + who.Count + " comptes (vide : aucun)", "", 30, s => { foreach (var a in who) Send("accset", a.Id, "group", s); })); var live = who.FindAll(a => a.Live); if (live.Count > 0) Rule(m); Leave(m, b, live); Rule(m); Item(m, "Ne rien choisir", Clear); m.IsOpen = true;
+            var m = Menu(b); if (tiles.Count > 0) Item(m, L.T("Tester l'anti-AFK"), () => { foreach (var c in tiles) Send("flash", c.Id); }); if (who.Count > 0) Item(m, L.T("Enregistrer comme équipe…"), NewTeam);
+            if (who.Count > 0) Item(m, L.T("Mettre dans un groupe…"), () => Ask(b, L.T("Groupe de ces ") + who.Count + L.T(" comptes (vide : aucun)"), "", 30, s => { foreach (var a in who) Send("accset", a.Id, "group", s); })); var live = who.FindAll(a => a.Live); if (live.Count > 0) Rule(m); Leave(m, b, live); Rule(m); Item(m, L.T("Ne rien choisir"), Clear); m.IsOpen = true;
         }
 
         static bool tiled, autoTile; static string tileOn = "";
@@ -305,14 +305,14 @@ namespace RobloxHub
         static void Tidying()
         {
             var b = F<Button>("Tidy"); var m = Menu(b); var all = System.Windows.Forms.Screen.AllScreens; Array.Sort(all, (x, y) => x.Bounds.X.CompareTo(y.Bounds.X)); Action<string> go = k => { read = ""; Send("tile", k); };
-            m.Items.Add(new MenuItem { Header = "Voir tous les Roblox ensemble", IsEnabled = false }); if (all.Length == 1) Item(m, "Ranger à l'écran", () => go(all[0].DeviceName));
-            else { for (int i = 0; i < all.Length; i++) { var s = all[i]; Item(m, (tileOn == s.DeviceName ? "✓  " : "") + "Écran " + (i + 1) + " en partant de la gauche (" + s.Bounds.Width + " × " + s.Bounds.Height + (s.Primary ? ", principal)" : ")"), () => go(s.DeviceName)); } Item(m, (tileOn == "*" ? "✓  " : "") + "Répartir sur tous les écrans", () => go("*")); }
-            if (tiled) { Rule(m); Item(m, "Remettre comme avant", () => Send("tileback")); } Rule(m); Item(m, (autoTile ? "✓  " : "") + "Ranger tout seul quand un compte s'ouvre ou se ferme", () => Send("glob", "autotile", autoTile ? 0 : 1)); m.IsOpen = true;
+            m.Items.Add(new MenuItem { Header = L.T("Voir tous les Roblox ensemble"), IsEnabled = false }); if (all.Length == 1) Item(m, L.T("Ranger à l'écran"), () => go(all[0].DeviceName));
+            else { for (int i = 0; i < all.Length; i++) { var s = all[i]; Item(m, (tileOn == s.DeviceName ? "✓  " : "") + L.T("Écran ") + (i + 1) + L.T(" en partant de la gauche (") + s.Bounds.Width + " × " + s.Bounds.Height + (s.Primary ? L.T(", principal)") : ")"), () => go(s.DeviceName)); } Item(m, (tileOn == "*" ? "✓  " : "") + L.T("Répartir sur tous les écrans"), () => go("*")); }
+            if (tiled) { Rule(m); Item(m, L.T("Remettre comme avant"), () => Send("tileback")); } Rule(m); Item(m, (autoTile ? "✓  " : "") + L.T("Ranger tout seul quand un compte s'ouvre ou se ferme"), () => Send("glob", "autotile", autoTile ? 0 : 1)); m.IsOpen = true;
         }
 
         static void Adding()
         {
-            var b = F<Button>("Add"); var m = Menu(b); Item(m, "Un compte Roblox…", () => Send("acclogin")); Item(m, "Les comptes de Roblox Account Manager", () => Send("accimport")); Item(m, "Une autre fenêtre (émulateur…)", () => PickWindow(b)); m.IsOpen = true;
+            var b = F<Button>("Add"); var m = Menu(b); Item(m, L.T("Un compte Roblox…"), () => Send("acclogin")); Item(m, L.T("Les comptes de Roblox Account Manager"), () => Send("accimport")); Item(m, L.T("Une autre fenêtre (émulateur…)"), () => PickWindow(b)); m.IsOpen = true;
         }
 
         // Le grand bouton du haut : va dans le jeu écrit, avec les comptes choisis.
@@ -320,17 +320,17 @@ namespace RobloxHub
         {
             read = ""; if (waiting > 0) { Send("launchstop"); return; } var who = Picked(); if (who.Count == 0) { Send("openroblox", ""); return; }
             var rest = who.FindAll(a => !a.Live); if (rest.Count > 0) { Start(rest); return; }
-            string where = Typed(); if (where == "") return; var b = F<Button>("Go"); var m = Menu(b); m.Items.Add(new MenuItem { Header = who.Count == 1 ? who[0].Name + " est déjà en jeu" : "Ces comptes sont déjà en jeu", IsEnabled = false });
-            Item(m, "Quitter la partie et y aller", () => { foreach (var a in who) Send("join", a.Id, where, "", 1); }); Item(m, "Annuler", () => { }); m.IsOpen = true;
+            string where = Typed(); if (where == "") return; var b = F<Button>("Go"); var m = Menu(b); m.Items.Add(new MenuItem { Header = who.Count == 1 ? who[0].Name + L.T(" est déjà en jeu") : L.T("Ces comptes sont déjà en jeu"), IsEnabled = false });
+            Item(m, L.T("Quitter la partie et y aller"), () => { foreach (var a in who) Send("join", a.Id, where, "", 1); }); Item(m, L.T("Annuler"), () => { }); m.IsOpen = true;
         }
 
         public static void Count()
         {
             if (peopleView == null || syncing && decking) return; bool any = false; foreach (var c in cards) { c.Mirror(); any |= !c.Manual; } F<Button>("Tidy").Visibility = any ? Visibility.Visible : Visibility.Collapsed;
             var who = Picked(); int n = who.Count, all = Shown().Count, rest = 0; foreach (var a in who) if (!a.Live) rest++; var g = F<Button>("Go"); bool home = Typed() == "";
-            bool stay = n > 0 && rest == 0; string verb = stay ? home ? "Déjà en jeu" : "Changer de jeu" : home ? "Ouvrir Roblox" : "Lancer"; int k = stay ? n : rest;
-            g.Content = waiting > 0 ? "Arrêter la file" : k < 2 || stay && home ? verb : verb + " (" + k + ")"; g.IsEnabled = waiting > 0 || (n > 0 ? !(stay && home) : home);
-            F<Button>("All").Content = all > 0 && n == all ? "Ne rien choisir" : "Tout choisir"; F<Button>("All").IsEnabled = all > 0; F<Button>("Pals").IsEnabled = people.Count > 0; Deck();
+            bool stay = n > 0 && rest == 0; string verb = stay ? home ? L.T("Déjà en jeu") : L.T("Changer de jeu") : home ? L.T("Ouvrir Roblox") : L.T("Lancer"); int k = stay ? n : rest;
+            g.Content = waiting > 0 ? L.T("Arrêter la file") : k < 2 || stay && home ? verb : verb + " (" + k + ")"; g.IsEnabled = waiting > 0 || (n > 0 ? !(stay && home) : home);
+            F<Button>("All").Content = all > 0 && n == all ? L.T("Ne rien choisir") : L.T("Tout choisir"); F<Button>("All").IsEnabled = all > 0; F<Button>("Pals").IsEnabled = people.Count > 0; Deck();
         }
     }
 }

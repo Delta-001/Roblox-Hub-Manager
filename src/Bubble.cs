@@ -22,7 +22,7 @@ namespace RobloxHub
             Color.FromArgb(255, 176, 120), Color.FromArgb(255, 138, 92), Color.FromArgb(89, 212, 153), Color.FromArgb(167, 139, 250),
             Color.FromArgb(255, 197, 51), Color.FromArgb(255, 126, 182), Color.FromArgb(87, 193, 255), Color.FromArgb(232, 121, 249)
         };
-        public static readonly string[] Modes = { "Normal", "Éco", "Veille" };
+        public static string[] Modes { get { return new[] { L.T("Normal"), L.T("Éco"), L.T("Veille") }; } }
 
         public static string Clock(double s)
         {
@@ -222,18 +222,18 @@ namespace RobloxHub
                 g.Clear(Look.Surface);
                 using (var p = new Pen(Look.Hair)) g.DrawLine(p, 0, S(46), full.Width, S(46));
                 Look.Moon(g, new RectangleF(S(17), S(15), S(16), S(16)), Look.Ink);
-                Look.Text(g, eng.Paused ? "En pause" : "Mes Roblox", fTitle, Look.Ink, new RectangleF(S(42), S(7), full.Width - S(176), S(33)), StringAlignment.Near);
+                Look.Text(g, eng.Paused ? L.T("En pause") : L.T("Mes Roblox"), fTitle, Look.Ink, new RectangleF(S(42), S(7), full.Width - S(176), S(33)), StringAlignment.Near);
                 Look.Fill(g, link, S(6), hot == 9999 ? Look.Primary : Look.Raised);
-                Look.Text(g, "Ouvrir l'app", fSmall, hot == 9999 ? Look.OnPrimary : Look.Ink, link, StringAlignment.Center);
-                if (cells.Count == 0) Look.Text(g, "Aucun Roblox ouvert pour l'instant", fName, Look.Mute, new RectangleF(0, S(54), full.Width, S(84)), StringAlignment.Center);
+                Look.Text(g, L.T("Ouvrir l'app"), fSmall, hot == 9999 ? Look.OnPrimary : Look.Ink, link, StringAlignment.Center);
+                if (cells.Count == 0) Look.Text(g, L.T("Aucun Roblox ouvert pour l'instant"), fName, Look.Mute, new RectangleF(0, S(54), full.Width, S(84)), StringAlignment.Center);
                 foreach (var c in cells)
                 {
                     var i = c.Key; var r = c.Value; var tint = Look.Tints[i.S.Color]; float z = (float)hover[i.Id] * S(5);
                     Look.Fill(g, new RectangleF(r.X - z - S(3), r.Y - z * 0.56f - S(3), r.Width + z * 2 + S(6), r.Height + z * 1.12f + S(6)), S(6), hover[i.Id] < 0.02 ? Look.Hair : Color.FromArgb((int)(60 + 195 * hover[i.Id]), tint));
                     using (var b = new SolidBrush(tint)) g.FillEllipse(b, r.X + S(2), r.Bottom + S(16), S(8), S(8));
                     Look.Text(g, i.S.Name, fName, Look.Ink, new RectangleF(r.X + S(17), r.Bottom + S(6), r.Width * 0.56f, S(28)), StringAlignment.Near);
-                    string st = i.Lost ? "déconnectée" : !i.S.Enabled ? "désactivée" : eng.Paused ? "pause" : Look.Clock(eng.Remaining(i));
-                    if (i.S.Mute) st = "muet · " + st;
+                    string st = i.Lost ? L.T("déconnectée") : !i.S.Enabled ? L.T("désactivée") : eng.Paused ? "pause" : Look.Clock(eng.Remaining(i));
+                    if (i.S.Mute) st = L.T("muet · ") + st;
                     Look.Text(g, st, fSmall, i.Lost ? Look.Alert : Look.Mute, new RectangleF(r.X + r.Width * 0.5f, r.Bottom + S(6), r.Width * 0.5f, S(28)), StringAlignment.Far);
                 }
             }
@@ -376,12 +376,12 @@ namespace RobloxHub
             if (shown < 0.6) return;
             using (var p = new Pen(Look.Hair)) g.DrawLine(p, 0, y, w, y);
             using (var b = new SolidBrush(Look.Tints[cur.S.Color])) g.FillEllipse(b, S(22), y + BarH / 2f - S(5), S(10), S(10));
-            string t = cur.Lost ? "déconnectée" : !cur.S.Enabled ? "anti-AFK désactivé" : eng.Paused ? "en pause" : "prochaine action dans " + Look.Clock(eng.Remaining(cur));
+            string t = cur.Lost ? L.T("déconnectée") : !cur.S.Enabled ? L.T("anti-AFK désactivé") : eng.Paused ? L.T("en pause") : L.T("prochaine action dans ") + Look.Clock(eng.Remaining(cur));
             Look.Text(g, cur.S.Name, fName, Look.Ink, new RectangleF(S(44), y + S(10), w * 0.3f, S(24)), StringAlignment.Near);
             Look.Text(g, t, fBtn, Look.Mute, new RectangleF(S(44), y + S(33), w * 0.34f, S(22)), StringAlignment.Near);
             btns.Clear(); float x = w - S(18);
-            x = Add(x, y, "close", "Fermer", false); x = Add(x, y, "open", "Ouvrir", true);
-            x = Add(x, y, "mode", Look.Modes[cur.S.Mode], false); x = Add(x, y, "mute", cur.S.Mute ? "Remettre le son" : "Couper le son", false);
+            x = Add(x, y, "close", L.T("Fermer"), false); x = Add(x, y, "open", L.T("Ouvrir"), true);
+            x = Add(x, y, "mode", Look.Modes[cur.S.Mode], false); x = Add(x, y, "mute", cur.S.Mute ? L.T("Remettre le son") : L.T("Couper le son"), false);
             if (eng.Items.Count > 1) { x = Add(x, y, "next", "›", false); Add(x, y, "prev", "‹", false); }
             foreach (var b in btns)
             {

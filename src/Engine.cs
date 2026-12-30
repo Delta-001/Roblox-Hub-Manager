@@ -14,6 +14,8 @@ namespace RobloxHub
         public uint Pid;
         public Slot S;
         public bool Manual, Synced, Flashing, Awake, Ringing, Opened, Lost, Greeted, EcoOn, Trimmed, Gone;
+        // Put : réduite par l'app pendant un autre jeu, à remettre ensuite. PutLaid : elle était rangée avec les autres. Titled : son titre porte le pseudo.
+        public bool Put, PutLaid, Titled; public volatile bool Titling;
         // Laid : rangée à l'écran avec les autres. La Veille ne la réduit pas tant qu'elle l'est.
         public bool Laid; public double LaidAt;
         public IntPtr GoneHook;
@@ -101,7 +103,7 @@ namespace RobloxHub
             hookProc = OnForeground; goneProc = OnGone;
             hook = Native.SetWinEventHook(3, 3, IntPtr.Zero, hookProc, 0, 0, 2);
             lastTick = Now;
-            if (cfg.Unread) Log("Réglages illisibles : valeurs par défaut utilisées, rien ne sera enregistré. Relance l'app pour réessayer.");
+            if (cfg.Unread) Log(L.T("Réglages illisibles : valeurs par défaut utilisées, rien ne sera enregistré. Relance l'app pour réessayer."));
             FreeLimited();
         }
 
@@ -111,6 +113,44 @@ namespace RobloxHub
             history.Add(line);
             if (history.Count > 300) history.RemoveAt(0);
             Logged(line);
+        }
+
+        // Une touche vient de partir : elle a pu rallumer les écrans. Dark : ils ont été éteints d'ici, le PC doit rester éveillé.
+        public event Action Flashed = delegate { }; public bool Dark; double touched = -99;
+        public bool JustFlashed { get { return Flasher.Busy || sending > 0 || Now - touched < 2.5; } }
+
+        // ------------------------------------------------------------ pseudo dans la barre des tâches
+
+        const string Mark = "Roblox - ";
+        void Titles()
+        {
+            foreach (var i in Items)
+            {
+                if (i.Manual || i.Gone || i.Titling) continue; bool on = Cfg.Titles && i.AccountName != null; if (!on && !i.Titled) continue;
+                string want = on ? Mark + i.S.Name : "Roblox"; if (Native.Text(i.H) == want) { i.Titled = on; continue; }
+                // À part : une fenêtre occupée ferait attendre toute l'app.
+                var x = i; x.Titling = true; x.Titled = on; ThreadPool.QueueUserWorkItem(delegate { Native.Entitle(x.H, want); x.Titling = false; });
+            }
+        }
+
+        // ------------------------------------------------------------ Veille pendant un autre jeu
+
+        readonly Gaming gaming = new Gaming();
+        void Play()
+        {
+            string was = gaming.Name; if (!gaming.Look(Cfg.GameSleep, Now)) return;
+            if (gaming.Name != null) { Log("« " + gaming.Name + L.T(" » est en plein écran : tes comptes AFK passent en Veille.")); return; }
+            Log("« " + was + L.T(" » n'est plus là : tes comptes reviennent.")); Return();
+        }
+
+        // Rend leur place aux fenêtres réduites pour laisser la main à un autre jeu, derrière toutes les autres.
+        void Return()
+        {
+            foreach (var i in Items)
+            {
+                if (!i.Put) continue; i.Put = false; i.BgSince = Now; if (i.PutLaid) { i.Laid = true; i.LaidAt = Now; }
+                if (Native.IsWindow(i.H) && i.Minimized) Native.WakeSilently(i.H);
+            }
         }
 
         public Instance Find(int id) { foreach (var i in Items) if (i.Id == id) return i; return null; }
@@ -169,9 +209,9 @@ namespace RobloxHub
                 if (Native.IsWindow(i.H) && Native.Pid(i.H) == i.Pid) continue;
                 Items.RemoveAt(k); manual.Remove(i.H); Forget(i); claimed.Remove(i.Pid); Closed(i); Cfg.TotalAfk += (long)i.Afk; Cfg.Dirty = true;
                 if (i.Ringing) i.RemindAt = DateTime.MinValue;
-                Log("« " + i.S.Name + " » a été fermée.");
+                Log(L.T("« ") + i.S.Name + L.T(" » a été fermée."));
                 // Fermée alors qu'on était dessus : c'est l'utilisateur, inutile de le prévenir.
-                if (Cfg.AlertLost && i.S.Enabled && Now - i.LastFg > 6) Alert(i.Id * 10, i.S.Name + " s'est fermée", "La fenêtre Roblox n'existe plus.");
+                if (Cfg.AlertLost && i.S.Enabled && Now - i.LastFg > 6) Alert(i.Id * 10, i.S.Name + L.T(" s'est fermée"), L.T("La fenêtre Roblox n'existe plus."));
                 Changed();
             }
 
@@ -197,7 +237,7 @@ namespace RobloxHub
             var i = new Instance { Id = nextId++, H = h, Pid = Native.Pid(h), SlotIndex = slot, S = Cfg.SlotAt(slot), Manual = manual.Contains(h), BgSince = Now, Since = Now };
             // Le compte n'est pas encore connu : mieux vaut un nom neutre que celui du compte précédent.
             if (i.S.Auto) i.S.Name = Cfg.Names[slot % Cfg.Names.Length];
-            if (Flasher.Repair(h)) Log("Fenêtre restée invisible après un arrêt brutal : réparée.");
+            if (Flasher.Repair(h)) Log(L.T("Fenêtre restée invisible après un arrêt brutal : réparée."));
             if (!i.Manual) i.Log = LogWatch.For(i.Pid, h);
             // On ignore depuis quand Roblox compte l'inactivité : une première touche rapide aligne les deux compteurs.
             i.Deadline = Now + SyncDelay;
@@ -207,7 +247,7 @@ namespace RobloxHub
             Items.Sort((a, b) => a.SlotIndex.CompareTo(b.SlotIndex));
             audioDirty = true;
             string t = i.Manual ? null : TrackerOf(i.Pid), own; if (claimed.TryGetValue(i.Pid, out own)) Identify(i, own); else if (t != null) Identify(i, AccountOf(t));
-            Log("« " + i.S.Name + " » détectée (PID " + i.Pid + ").");
+            Log(L.T("« ") + i.S.Name + L.T(" » détectée (PID ") + i.Pid + ").");
             Touch();
         }
 
@@ -222,7 +262,7 @@ namespace RobloxHub
         {
             if (!i.Manual) return;
             Restore(i); manual.Remove(i.H); Items.Remove(i); Forget(i); i.RemindAt = DateTime.MinValue;
-            Log("« " + i.S.Name + " » retirée de la liste."); Changed();
+            Log(L.T("« ") + i.S.Name + L.T(" » retirée de la liste.")); Changed();
         }
 
         void Forget(Instance i)
@@ -257,10 +297,10 @@ namespace RobloxHub
         {
             // Borné : le temps où le PC était en veille n'est pas du temps protégé.
             double now = Now, dt = now - lastTick; lastTick = now;
-            if (dt > 60) { sleptAt = now; Log("Le PC s'est mis en veille : pas d'anti-AFK pendant " + Ago(dt) + "."); }
+            if (dt > 60) { sleptAt = now; Log(L.T("Le PC s'est mis en veille : pas d'anti-AFK pendant ") + Ago(dt) + "."); }
             dt = Math.Min(5, dt);
             sound.Resume();
-            if (now - lastScan > 2) { lastScan = now; Scan(); }
+            if (now - lastScan > 2) { lastScan = now; Scan(); Titles(); Play(); }
             if (now - lastLog > 4) { lastLog = now; CheckLogs(); }
 
             if (!Flasher.Busy)
@@ -292,7 +332,7 @@ namespace RobloxHub
                 if (fg && Cfg.ResetOnFocus && !i.Flashing && !Flasher.Busy)
                 {
                     // Dès que l'utilisateur revient, une touche neutre remet aussi à zéro le compteur de Roblox lui-même.
-                    if (!i.Greeted && now - i.FgSince > 0.3) { i.Greeted = true; Send(i, "retour sur l'instance", Neutral); }
+                    if (!i.Greeted && now - i.FgSince > 0.3) { i.Greeted = true; Send(i, L.T("retour sur l'instance"), Neutral); }
                     else if (i.Greeted && sending == 0 && keys.Any(i.H)) { i.LastReal = now; Arm(i); }
                 }
                 if (!i.Flashing && now >= i.RetryAt && ShouldFlash(i, now, fg)) Send(i, "anti-AFK");
@@ -322,19 +362,19 @@ namespace RobloxHub
             Flasher.Enqueue(i.H, (ushort)key, (ok, ms) =>
             {
                 // Notre propre touche ne doit pas être relue comme une vraie entrée sur l'instance au premier plan.
-                i.Flashing = false; sending--; keys.Drain();
+                i.Flashing = false; sending--; touched = Now; keys.Drain(); Flashed();
                 if (ok)
                 {
                     i.Fails = 0; i.Flashes++; i.LastOk = Now; Arm(i);
                     Cfg.TotalFlashes++; Cfg.Dirty = true;
-                    Log("« " + i.S.Name + " » : " + why + ", touche envoyée (" + ms + " ms).");
+                    Log(L.T("« ") + i.S.Name + L.T(" » : ") + why + L.T(", touche envoyée (") + ms + L.T(" ms)."));
                 }
                 else if (Native.IsWindow(i.H))
                 {
                     // Le minuteur n'est jamais relancé après un échec : on réessaie tant que ça ne passe pas.
                     i.Fails++; int wait = Math.Min(10, 3 + i.Fails); i.RetryAt = Now + wait;
-                    Log("« " + i.S.Name + " » : échec n°" + i.Fails + ", nouvel essai dans " + wait + " s.");
-                    if (i.Fails == 3) Alert(i.Id * 10, i.S.Name + " ne répond pas", "Roblox refuse le focus. S'il est lancé en administrateur, lance aussi cette app en administrateur.");
+                    Log(L.T("« ") + i.S.Name + L.T(" » : échec n°") + i.Fails + L.T(", nouvel essai dans ") + wait + " s.");
+                    if (i.Fails == 3) Alert(i.Id * 10, i.S.Name + L.T(" ne répond pas"), L.T("Roblox refuse le focus. S'il est lancé en administrateur, lance aussi cette app en administrateur."));
                 }
                 Changed();
             });
@@ -356,7 +396,12 @@ namespace RobloxHub
             bool away = !fg && !i.Awake && !i.Ringing && !i.Laid;
             bool sleep = i.S.Mode == 2 && away && now - i.BgSince > 4;
             if (!sleep && Cfg.AutoSleep > 0 && away && now - i.BgSince > Cfg.AutoSleep * 60) sleep = true;
-            if (sleep && !i.Minimized) { Native.MinimizeSilently(i.H); Log("« " + i.S.Name + " » mise en veille."); }
+            // Un autre jeu a l'écran : même une fenêtre rangée se met de côté, et reviendra à sa place.
+            if (gaming.Name != null && !fg && !i.Awake && !i.Ringing && now - i.BgSince > 4)
+            {
+                sleep = true; if (!i.Minimized) { if (!i.Put) { i.Put = true; i.PutLaid = i.Laid; } i.Laid = false; }
+            }
+            if (sleep && !i.Minimized) { Native.MinimizeSilently(i.H); Log(L.T("« ") + i.S.Name + L.T(" » mise en veille.")); }
 
             bool wantTrim = (eco || (sleep && i.Minimized)) && Cfg.TrimRam;
             if (wantTrim && !i.Trimmed && now - i.BgSince > 6) { i.Trimmed = true; Trim(i.Pid); }
@@ -405,7 +450,7 @@ namespace RobloxHub
                 string[] q = x.Split('@'); uint pid; long born; ulong mask;
                 if (q.Length != 3 || !uint.TryParse(q[0], out pid) || !long.TryParse(q[1], out born) || !ulong.TryParse(q[2], out mask) || born == 0 || mask == 0 || Started(pid) != born) continue;
                 IntPtr p = Native.OpenProcess(0x0600, false, pid); if (p == IntPtr.Zero) continue;
-                if (Native.SetProcessAffinityMask(p, (UIntPtr)mask)) Log("Mode Éco resté actif après un arrêt brutal : annulé (PID " + pid + ").");
+                if (Native.SetProcessAffinityMask(p, (UIntPtr)mask)) Log(L.T("Mode Éco resté actif après un arrêt brutal : annulé (PID ") + pid + ").");
                 Native.CloseHandle(p);
             }
             if (Cfg.Limited.Count > 0) { Cfg.Limited.Clear(); Cfg.Dirty = true; }
@@ -424,7 +469,7 @@ namespace RobloxHub
 
         void KeepAwake()
         {
-            bool want = false;
+            bool want = Dark;
             if (Cfg.KeepAwake) foreach (var i in Items) if (Active(i)) want = true;
             if (want == awakeOn) return;
             awakeOn = want;
@@ -470,12 +515,12 @@ namespace RobloxHub
         // Range toutes les fenêtres Roblox sur ces écrans. say : le résultat, en une phrase.
         public void Tile(List<System.Drawing.Rectangle> areas, Action<string> say)
         {
-            if (tiling > 0) return; var l = Items.FindAll(i => !i.Manual && !i.Gone); if (l.Count == 0) { say("Aucun Roblox ouvert à ranger."); return; }
+            if (tiling > 0) return; var l = Items.FindAll(i => !i.Manual && !i.Gone); if (l.Count == 0) { say(L.T("Aucun Roblox ouvert à ranger.")); return; }
             if (tiler == null) tiler = new Tiler(Full); tiling++; tiledAs = Sign(l); var hs = l.ConvertAll(i => i.H); foreach (var i in l) { i.Laid = true; i.LaidAt = Now; }
             ThreadPool.QueueUserWorkItem(delegate
             {
                 var big = System.Drawing.Size.Empty; try { big = tiler.Lay(hs, areas); }
-                finally { main(() => { tiling--; say(big.IsEmpty ? (l.Count == 1 ? "1 fenêtre rangée." : l.Count + " fenêtres rangées.") : "Roblox refuse d'être plus petit que " + big.Width + " × " + big.Height + " : les fenêtres se chevauchent un peu."); Changed(); }); }
+                finally { main(() => { tiling--; say(big.IsEmpty ? (l.Count == 1 ? L.T("1 fenêtre rangée.") : l.Count + L.T(" fenêtres rangées.")) : L.T("Roblox refuse d'être plus petit que ") + big.Width + " × " + big.Height + L.T(" : les fenêtres se chevauchent un peu.")); Changed(); }); }
             });
         }
 
@@ -510,8 +555,8 @@ namespace RobloxHub
         public void Remind(Instance i, int minutes, bool keep)
         {
             i.Ringing = false; i.Opened = false;
-            if (minutes <= 0) { i.RemindAt = DateTime.MinValue; Log("« " + i.S.Name + " » : rappel annulé."); }
-            else { i.RemindAt = DateTime.UtcNow.AddMinutes(minutes); if (keep) i.S.Remind = minutes; Log("« " + i.S.Name + " » : rappel à " + i.RemindAt.ToLocalTime().ToString("HH:mm") + "."); }
+            if (minutes <= 0) { i.RemindAt = DateTime.MinValue; Log(L.T("« ") + i.S.Name + L.T(" » : rappel annulé.")); }
+            else { i.RemindAt = DateTime.UtcNow.AddMinutes(minutes); if (keep) i.S.Remind = minutes; Log(L.T("« ") + i.S.Name + L.T(" » : rappel à ") + i.RemindAt.ToLocalTime().ToString("HH:mm") + "."); }
             Touch();
         }
 
@@ -525,10 +570,10 @@ namespace RobloxHub
                 var s = Cfg.Slots[k];
                 if (s.RemindAt == DateTime.MinValue || DateTime.UtcNow < s.RemindAt || Items.Exists(i => i.SlotIndex == k)) continue;
                 bool late = TooLate(s); s.RemindAt = DateTime.MinValue; Cfg.Dirty = true;
-                Log("« " + s.Name + " » : " + (late ? "rappel passé pendant que l'app était fermée." : "c'est l'heure du rappel (instance fermée)."));
+                Log(L.T("« ") + s.Name + L.T(" » : ") + (late ? L.T("rappel passé pendant que l'app était fermée.") : L.T("c'est l'heure du rappel (instance fermée).")));
                 if (late) continue;
                 if (Cfg.RemindSound) Audio.Chime(Cfg.Sound, Cfg.Volume);
-                Alert(-1 - k, "Rappel : " + s.Name, "Le temps prévu est écoulé. Cette instance n'est pas ouverte.");
+                Alert(-1 - k, L.T("Rappel : ") + s.Name, L.T("Le temps prévu est écoulé. Cette instance n'est pas ouverte."));
             }
         }
 
@@ -538,7 +583,7 @@ namespace RobloxHub
             if (!i.Ringing && DateTime.UtcNow >= i.RemindAt)
             {
                 i.Ringing = true; i.Opened = false; i.RingAt = now;
-                Log("« " + i.S.Name + " » : c'est l'heure du rappel.");
+                Log(L.T("« ") + i.S.Name + L.T(" » : c'est l'heure du rappel."));
                 if (Cfg.RemindSound) Audio.Chime(Cfg.Sound, Cfg.Volume);
                 Reminder(i); Changed();
             }
@@ -554,38 +599,38 @@ namespace RobloxHub
                 if (i.Log == null) continue;
                 string e = i.Log.Poll(); Identify(i, i.Log.Account);
                 if (e == null) continue;
-                if (e == "ok") { if (i.Lost) { i.Lost = false; Arm(i); Log("« " + i.S.Name + " » est reconnectée."); Changed(); } continue; }
+                if (e == "ok") { if (i.Lost) { i.Lost = false; Arm(i); Log(L.T("« ") + i.S.Name + L.T(" » est reconnectée.")); Changed(); } continue; }
                 if (i.Lost) continue;
                 i.Lost = true;
-                Log("« " + i.S.Name + " » a été déconnectée" + e + ".");
+                Log(L.T("« ") + i.S.Name + L.T(" » a été déconnectée") + e + ".");
                 string why = e.Contains("278") ? Why(i) : "";
                 if (why != "")
                 {
-                    Log("Pourquoi : " + why);
-                    Log("Détail : minuteur " + Duration.Text(i.S.Interval) + ", dernière touche envoyée " + Past(i.LastOk) + ", dernière vraie entrée " + Past(i.LastReal) + ", " + (i.FgSince >= 0 ? "au premier plan" : "en arrière-plan") + ", suivie depuis " + Ago(Now - i.Since) + ".");
+                    Log(L.T("Pourquoi : ") + why);
+                    Log(L.T("Détail : minuteur ") + Duration.Text(i.S.Interval) + L.T(", dernière touche envoyée ") + Past(i.LastOk) + L.T(", dernière vraie entrée ") + Past(i.LastReal) + ", " + (i.FgSince >= 0 ? L.T("au premier plan") : L.T("en arrière-plan")) + L.T(", suivie depuis ") + Ago(Now - i.Since) + ".");
                 }
-                if (Cfg.AlertLost) { if (Cfg.RemindSound) Audio.Chime(Cfg.Sound, Cfg.Volume); Alert(i.Id * 10, i.S.Name + " est déconnectée", why == "" ? "Roblox a coupé la connexion" + e + "." : "Inactivité (code 278). " + why); }
+                if (Cfg.AlertLost) { if (Cfg.RemindSound) Audio.Chime(Cfg.Sound, Cfg.Volume); Alert(i.Id * 10, i.S.Name + L.T(" est déconnectée"), why == "" ? L.T("Roblox a coupé la connexion") + e + "." : L.T("Inactivité (code 278). ") + why); }
                 Changed();
             }
         }
 
-        static string Ago(double s) { return s < 60 ? "moins d'une minute" : Duration.Text(Math.Floor(s / 60)); }
-        string Past(double at) { return at < 0 ? "jamais" : "il y a " + Ago(Now - at); }
+        static string Ago(double s) { return s < 60 ? L.T("moins d'une minute") : Duration.Text(Math.Floor(s / 60)); }
+        string Past(double at) { return at < 0 ? L.T("jamais") : L.Ago(Ago(Now - at)); }
 
         // La cause la plus probable d'une déconnexion pour inactivité, d'après ce que l'app sait.
         string Why(Instance i)
         {
             const double limit = 20 * 60; double now = Now;
-            if (Paused) return "L'app était en pause.";
-            if (!i.S.Enabled) return "L'anti-AFK était désactivé pour cette instance.";
-            if (Locked || unlockedAt > Math.Max(i.LastOk, now - limit)) return "Le PC était verrouillé, Windows bloquait la touche.";
-            if (sleptAt > Math.Max(i.LastOk, now - limit)) return "Le PC s'était mis en veille.";
-            if (i.Fails > 0) return "Roblox refusait la touche (" + i.Fails + (i.Fails > 1 ? " échecs)." : " échec).");
-            if (i.S.Interval > 19.5) return "Le minuteur est réglé sur " + Duration.Text(i.S.Interval) + ", il faut 19 min ou moins.";
-            if (i.LastOk >= 0 && now - i.LastOk < limit) return "Une touche est partie " + Past(i.LastOk) + ", mais Roblox ne l'a pas comptée.";
-            if (now - i.Since < limit) return "L'app ne suivait cette instance que depuis " + Ago(now - i.Since) + ".";
-            if (i.LastReal > i.LastOk) return "Une vraie touche ou un clic a remis le minuteur à zéro " + Past(i.LastReal) + ".";
-            return "Aucune touche n'est partie depuis longtemps.";
+            if (Paused) return L.T("L'app était en pause.");
+            if (!i.S.Enabled) return L.T("L'anti-AFK était désactivé pour cette instance.");
+            if (Locked || unlockedAt > Math.Max(i.LastOk, now - limit)) return L.T("Le PC était verrouillé, Windows bloquait la touche.");
+            if (sleptAt > Math.Max(i.LastOk, now - limit)) return L.T("Le PC s'était mis en veille.");
+            if (i.Fails > 0) return L.T("Roblox refusait la touche (") + i.Fails + (i.Fails > 1 ? L.T(" échecs).") : L.T(" échec)."));
+            if (i.S.Interval > 19.5) return L.T("Le minuteur est réglé sur ") + Duration.Text(i.S.Interval) + L.T(", il faut 19 min ou moins.");
+            if (i.LastOk >= 0 && now - i.LastOk < limit) return L.T("Une touche est partie ") + Past(i.LastOk) + L.T(", mais Roblox ne l'a pas comptée.");
+            if (now - i.Since < limit) return L.T("L'app ne suivait cette instance que depuis ") + Ago(now - i.Since) + ".";
+            if (i.LastReal > i.LastOk) return L.T("Une vraie touche ou un clic a remis le minuteur à zéro ") + Past(i.LastReal) + ".";
+            return L.T("Aucune touche n'est partie depuis longtemps.");
         }
 
         // ------------------------------------------------------------ compte Roblox
@@ -651,15 +696,15 @@ namespace RobloxHub
             if (on)
             {
                 lockedAt = Now; lockWarned = false;
-                if (Items.Exists(Active)) Log("PC verrouillé : Windows bloque l'anti-AFK jusqu'au déverrouillage.");
+                if (Items.Exists(Active)) Log(L.T("PC verrouillé : Windows bloque l'anti-AFK jusqu'au déverrouillage."));
                 return;
             }
             unlockedAt = Now;
             // Les essais en retard partent tout de suite.
             foreach (var i in Items) i.RetryAt = 0;
             if (!lockWarned) return;
-            Log("PC déverrouillé après " + Ago(Now - lockedAt) + ".");
-            if (Cfg.AlertLost) Alert(-1000, "PC verrouillé pendant " + Ago(Now - lockedAt), "L'anti-AFK ne pouvait pas agir. Éteins plutôt l'écran, sans verrouiller (Win+L).");
+            Log(L.T("PC déverrouillé après ") + Ago(Now - lockedAt) + ".");
+            if (Cfg.AlertLost) Alert(-1000, L.T("PC verrouillé pendant ") + Ago(Now - lockedAt), L.T("L'anti-AFK ne pouvait pas agir. Éteins plutôt l'écran, sans verrouiller (Win+L)."));
         }
 
         void LockWatch(double now)
@@ -667,7 +712,7 @@ namespace RobloxHub
             if (!Locked || lockWarned) return;
             var late = Items.Find(i => Active(i) && now >= i.Deadline); if (late == null) return;
             lockWarned = true;
-            Log("« " + late.S.Name + " » va être déconnectée si le PC reste verrouillé.");
+            Log(L.T("« ") + late.S.Name + L.T(" » va être déconnectée si le PC reste verrouillé."));
             if (Cfg.AlertLost && Cfg.RemindSound) Audio.Chime(Cfg.Sound, Cfg.Volume); // le son passe, pas l'image
         }
 
@@ -685,7 +730,7 @@ namespace RobloxHub
             if (Paused == p) return;
             Paused = p;
             if (!p) foreach (var i in Items) if (i.Deadline < Now) i.Deadline = Now;
-            Log(p ? "Tout est en pause : ni anti-AFK, ni Éco, ni Veille." : "Reprise de l'anti-AFK.");
+            Log(p ? L.T("Tout est en pause : ni anti-AFK, ni Éco, ni Veille.") : L.T("Reprise de l'anti-AFK."));
             Changed();
         }
 
@@ -712,7 +757,7 @@ namespace RobloxHub
         public void Apply(Instance i, Profile p)
         {
             SetInterval(i, p.Interval); SetMode(i, p.Mode); SetMute(i, p.Mute); i.S.Remind = p.Remind;
-            Log("Profil « " + p.Name + " » appliqué à « " + i.S.Name + " »."); Touch();
+            Log(L.T("Profil « ") + p.Name + L.T(" » appliqué à « ") + i.S.Name + L.T(" ».")); Touch();
         }
 
         public void AudioChanged() { audioDirty = true; }
@@ -720,14 +765,14 @@ namespace RobloxHub
         void Restore(Instance i)
         {
             if (!Native.IsWindow(i.H)) return;
-            Flasher.Repair(i.H);
+            Flasher.Repair(i.H); if (i.Titled) { Native.Entitle(i.H, "Roblox"); i.Titled = false; }
             if (i.EcoOn) SetEco(i, false);
         }
 
         public void Shutdown()
         {
             for (int k = 0; k < 40 && Flasher.Busy; k++) Thread.Sleep(25);
-            foreach (var i in Items) { Restore(i); Forget(i); Cfg.TotalAfk += (long)i.Afk; }
+            Return(); foreach (var i in Items) { Restore(i); Forget(i); Cfg.TotalAfk += (long)i.Afk; }
             ReleaseAudio();
             Native.SetThreadExecutionState(0x80000000u);
             if (hook != IntPtr.Zero) Native.UnhookWinEvent(hook);
@@ -747,7 +792,7 @@ namespace RobloxHub
              .Append(Cfg.SoloSound ? 1 : 0).Append('\t').Append(Cfg.KeepAwake ? 1 : 0).Append('\t').Append(Cfg.Overlay ? 1 : 0).Append('\t')
              .Append(Cfg.HotKeys ? 1 : 0).Append('\t').Append(Cfg.RemindOpen ? 1 : 0).Append('\t').Append(Cfg.RemindSound ? 1 : 0).Append('\t')
              .Append(Cfg.AlertLost ? 1 : 0).Append('\t').Append(Cfg.TrimRam ? 1 : 0).Append('\t').Append(Cfg.Effects ? 1 : 0).Append('\t')
-             .Append(Cfg.AutoSleep).Append('\t').Append(Cfg.Key).Append('\t').Append(Cfg.TotalFlashes).Append('\t').Append(Cfg.TotalAfk + SessionAfk()).Append('\t').Append(Startup.On ? 1 : 0).Append('\t').Append(extra).Append('\t').Append(Cfg.Multi ? 1 : 0).Append('\t').Append(Cfg.LaunchDelay).Append('\t').Append(Cfg.FullClose ? 1 : 0).Append('\t').Append(Cfg.PalAlert ? 1 : 0).Append('\t').Append(Cfg.CapMode).Append('\t').Append(Cfg.Cap).Append('\t').Append(Cfg.PalQuiet ? 1 : 0).Append('\t').Append(Cfg.Seen).Append('\t').Append(Cfg.Volume).Append('\t').Append(Cfg.Sound).Append('\t').Append(Cfg.PalSound).Append('\t').Append(Cfg.AutoCheck ? 1 : 0).Append('\t').Append(Tiled ? 1 : 0).Append('\t').Append(Cfg.AutoTile ? 1 : 0).Append('\t').Append(Cfg.TileOn).Append('\n');
+             .Append(Cfg.AutoSleep).Append('\t').Append(Cfg.Key).Append('\t').Append(Cfg.TotalFlashes).Append('\t').Append(Cfg.TotalAfk + SessionAfk()).Append('\t').Append(Startup.On ? 1 : 0).Append('\t').Append(extra).Append('\t').Append(Cfg.Multi ? 1 : 0).Append('\t').Append(Cfg.LaunchDelay).Append('\t').Append(Cfg.FullClose ? 1 : 0).Append('\t').Append(Cfg.PalAlert ? 1 : 0).Append('\t').Append(Cfg.CapMode).Append('\t').Append(Cfg.Cap).Append('\t').Append(Cfg.PalQuiet ? 1 : 0).Append('\t').Append(Cfg.Seen).Append('\t').Append(Cfg.Volume).Append('\t').Append(Cfg.Sound).Append('\t').Append(Cfg.PalSound).Append('\t').Append(Cfg.AutoCheck ? 1 : 0).Append('\t').Append(Tiled ? 1 : 0).Append('\t').Append(Cfg.AutoTile ? 1 : 0).Append('\t').Append(Cfg.TileOn).Append('\t').Append(Cfg.Lang == "en" ? 1 : 0).Append('\t').Append(Cfg.Titles ? 1 : 0).Append('\t').Append(Cfg.MemGuard ? 1 : 0).Append('\t').Append(Cfg.GameSleep ? 1 : 0).Append('\t').Append(Cfg.GameAlert ? 1 : 0).Append('\n');
             foreach (var i in Items)
             {
                 double remind = i.RemindAt == DateTime.MinValue ? -1 : Math.Max(0, (i.RemindAt - DateTime.UtcNow).TotalSeconds);

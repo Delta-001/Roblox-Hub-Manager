@@ -1,0 +1,88 @@
+# 1.0.0 | 2026-12-30 | The full version
++ The app is available in English. The choice is in Settings, Appearance.
++ Statistics: play time per account and per game, disconnections and a summary of the night. The small button is at the top, next to Pause.
++ Each Roblox window shows its account's username in the taskbar.
++ “Turn off the screens” button at the top: anti-AFK keeps running, and the screens come back as soon as you move the mouse.
++ Before a launch, the app warns you when memory is running out and offers to launch only what fits.
++ An alert when one of your favorite games is updated, and a label on its card for one day.
++ Optional, in Performance: all your AFK accounts go to sleep while another game is in full screen, and come back when you close it.
+
+# 0.13.4 | 2026-12-30 | Faster updates
+~ The app checks for an update at each account launch, on top of every 20 minutes. So a version that just came out is offered to you right away.
+
+# 0.13.3 | 2026-12-30 | A cleaner hover
+~ When you hover over an account, its picture becomes the play button: it darkens and the symbol shows on top. The white square is gone.
+~ The box to select an account and the three small dots are more subtle and neatly aligned in the corners.
+~ The info popup opens below the account and no longer hides its username.
+
+# 0.13.2 | 2026-12-30 | All your Roblox on screen
++ “Tidy up” button in the Accounts tab: all open Roblox are resized to fit together, on the screen you choose or on all of them. “Put back as before” gives each one its place and size back.
++ Optionally, tidying up runs again on its own when an account opens or closes.
+
+# 0.13.1 | 2026-12-30 | Add an account without searching
++ The app spots an in-game account that isn't in your list and offers to add it, with a popup and on its tile. Its username is prefilled on the sign-in page.
++ The app checks for updates every 20 minutes and offers them when you launch an account. You can turn this off on this page.
+! The sign-in window stayed stuck when Roblox was down. It now reloads on its own until the page is back.
+
+# 0.13.0 | 2026-12-30 | Everything in one place
++ The Accounts tab is redone: your in-game accounts are big live tiles, the others are simple faces below. The Instances tab is gone.
++ A dashboard at the bottom sets the selected account with three dials: anti-AFK, reminder and FPS. Pick several accounts to set them together.
++ Teams: save accounts and their game, then relaunch everything in one click.
++ FPS per account: for example 1000 on your main and 30 on your AFK accounts.
++ Play again: find each account's recent games and private servers.
++ A friend's bell: pick which games count, and “Don't disturb me while I play”.
++ Alert sound: set the volume, choose from four sounds and listen to them.
++ What's new: this page.
+~ Friend alerts are almost instant: about a second instead of a minute.
+~ Settings redone, sorted by section.
+! A private server added by link no longer shows up twice if you already have it through a friend.
+
+# 0.12.2 | 2026-12-29 | Your friends' real names
+! With lots of friends, some showed up as “Player” followed by a number.
+
+# 0.12.1 | 2026-12-28 | All your friends
+! The Friends tab stopped at the first 200.
+
+# 0.12.0 | 2026-12-28 | Apply without waiting
++ “Apply now” relaunches an account in the same game with the new FPS limit. The app always asks first.
+~ An account launched in a private server goes back to it.
+
+# 0.11.0 | 2026-12-28 | Any FPS limit you want
++ From 1 to 2000 FPS, with the dial or by typing the exact number.
+
+# 0.10.0 | 2026-12-28 | Beyond 240 FPS
++ “No limit”: Roblox can go up to about 1000 FPS.
+
+# 0.9.0 | 2026-12-28 | Your friends wave at you
++ A bell on your favorite friends: a popup tells you when they join a game, with a button to join them.
+
+# 0.8.0 | 2026-12-25 | The Friends tab
++ Your friends in a grid, with their status and game. Search by name or game, and favorites at the top.
++ Click a friend to see their private servers, across all games.
+
+# 0.7.0 | 2026-12-25 | Faster searching
++ Search within a game's private servers.
++ Friends in game, from the Accounts tab.
+! The Enter key didn't submit a pasted link.
+
+# 0.6.0 | 2026-12-23 | Copy a link
++ Copy the link of a private server added by link.
+
+# 0.5.0 | 2026-12-23 | The Games tab, redone
++ Search a game by name. The empty box shows the most played.
++ Groups and favorites.
+~ Private servers are sorted under their game.
+
+# 0.4.1 | 2026-12-22 | Launches unstuck
+! After closing Roblox, a launch could stay stuck for two minutes.
+~ An account that's opening can be canceled.
+
+# 0.4.0 | 2026-12-22 | Organize your accounts
++ Drag an account with the mouse, even from one group to another.
+
+# 0.3.0 | 2026-12-22 | Join a player
++ Join someone by their username or profile link.
+
+# 0.2.0 | 2026-12-22 | First public release
++ Accounts, groups and notes, import from Roblox Account Manager, launching several accounts.
++ Games, private servers, friends in game, and anti-AFK set per account.

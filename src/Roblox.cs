@@ -136,7 +136,7 @@ namespace RobloxHub
 
         public static string LaunchLink(string ticket, string tracker, Target t, string access)
         {
-            string ms = ((long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds).ToString(), tail = "+browsertrackerid:" + tracker + "+robloxLocale:fr_fr+gameLocale:fr_fr+channel:+LaunchExp:InApp";
+            string ms = ((long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds).ToString(), tail = "+browsertrackerid:" + tracker + (L.En ? "+robloxLocale:en_us+gameLocale:en_us" : "+robloxLocale:fr_fr+gameLocale:fr_fr") + "+channel:+LaunchExp:InApp";
             if (t.Home) return "roblox-player:1+launchmode:app+gameinfo:" + ticket + "+launchtime:" + ms + tail;
             string join = "https://assetgame.roblox.com/game/PlaceLauncher.ashx?request=" + (t.Follow != ""
                 ? "RequestFollowUser&browserTrackerId=" + tracker + "&userId=" + t.Follow : t.Link != "" || access != ""
@@ -278,14 +278,14 @@ namespace RobloxHub
             if (t.Follow == "")
             {
                 var r = Call("POST", Url("users", "/v1/usernames/users"), null, null, "{\"usernames\":[\"" + t.User + "\"],\"excludeBannedUsers\":false}"); a = Judge(r); if (a != Answer.Ok) return "";
-                var l = List(Json(r.Body), "data"); if (l.Length == 0) return "Aucun joueur ne s'appelle « " + t.User + " ».";
+                var l = List(Json(r.Body), "data"); if (l.Length == 0) return L.T("Aucun joueur ne s'appelle « ") + t.User + L.T(" ».");
                 t.Follow = T(l[0], "id"); name = Cfg.Clean(T(l[0], "name"), 24);
             }
             else { var one = new List<Friend> { new Friend { Id = t.Follow } }; Names(one); name = one[0].Name; }
-            if (t.Follow == me) return "C'est ce compte lui-même.";
+            if (t.Follow == me) return L.T("C'est ce compte lui-même.");
             var p = Post(Url("presence", "/v1/presence/users"), cookie, "{\"userIds\":[" + t.Follow + "]}"); a = Judge(p); if (a != Answer.Ok) return "";
-            var seen = List(Json(p.Body), "userPresences"); if (seen.Length == 0 || T(seen[0], "userPresenceType") != "2") return name + " n'est pas en jeu en ce moment.";
-            string place = T(seen[0], "placeId"); return place == "" || place == "0" ? name + " est en jeu, mais ses réglages empêchent ce compte de le rejoindre." : null;
+            var seen = List(Json(p.Body), "userPresences"); if (seen.Length == 0 || T(seen[0], "userPresenceType") != "2") return name + L.T(" n'est pas en jeu en ce moment.");
+            string place = T(seen[0], "placeId"); return place == "" || place == "0" ? name + L.T(" est en jeu, mais ses réglages empêchent ce compte de le rejoindre.") : null;
         }
 
         // Les noms déjà demandés ne le sont plus jusqu'à la fermeture de l'app.
@@ -297,7 +297,7 @@ namespace RobloxHub
             Ask(miss, part => Call("POST", Url("apis", "/user-profile-api/v1/user/profiles/get-profiles"), null, null, "{\"userIds\":[" + part + "],\"fields\":[\"names.username\",\"names.displayName\"]}"), "profileDetails", "userId", "username", "displayName", "names");
             Ask(miss, part => Call("POST", Url("users", "/v1/users"), null, null, "{\"userIds\":[" + part + "],\"excludeBannedUsers\":false}"), "data", "id", "name", "displayName", null);
             // Pas retenu : le vrai nom sera redemandé la prochaine fois.
-            foreach (var f in miss.Values) f.Name = "Joueur " + f.Id;
+            foreach (var f in miss.Values) f.Name = L.T("Joueur ") + f.Id;
         }
 
         // Demande les noms manquants par paquets de 100, et retire de la liste ceux qui sont trouvés. inside : objet qui contient les noms, null s'ils sont à plat.
@@ -319,7 +319,7 @@ namespace RobloxHub
         // Pseudo du propriétaire d'un serveur privé déjà résolu. Vide si Roblox ne le dit pas.
         public static string Owner(string cookie, Target t, string access)
         {
-            if (t.Owner != "") { var one = new List<Friend> { new Friend { Id = t.Owner } }; Names(one); return one[0].Name.StartsWith("Joueur ", StringComparison.Ordinal) ? "" : one[0].Name; }
+            if (t.Owner != "") { var one = new List<Friend> { new Friend { Id = t.Owner } }; Names(one); return one[0].Name.StartsWith(L.T("Joueur "), StringComparison.Ordinal) ? "" : one[0].Name; }
             List<Server> list; if (access == "" || Servers(cookie, t.Place, out list) != Answer.Ok) return "";
             var s = list.Find(x => string.Equals(x.Access, access, StringComparison.OrdinalIgnoreCase)); return s == null ? "" : s.Owner;
         }
@@ -371,6 +371,16 @@ namespace RobloxHub
             var d = new Dictionary<string, string>();
             for (int k = 0; k < universes.Count; k += 50)
                 foreach (object o in List(Json(Call("GET", Url("games", "/v1/games?universeIds=" + string.Join(",", universes.GetRange(k, Math.Min(50, universes.Count - k)))), null, null, null).Body), "data")) d[T(o, "id")] = Cfg.Clean(T(o, "name"), 60);
+            return d;
+        }
+
+        // La date de la dernière mise à jour de plusieurs jeux, et leur nom, sans session.
+        public static Dictionary<string, KeyValuePair<DateTime, string>> Builds(List<string> universes)
+        {
+            var d = new Dictionary<string, KeyValuePair<DateTime, string>>(); DateTime at;
+            for (int k = 0; k < universes.Count; k += 50)
+                foreach (object o in List(Json(Call("GET", Url("games", "/v1/games?universeIds=" + string.Join(",", universes.GetRange(k, Math.Min(50, universes.Count - k)))), null, null, null).Body), "data"))
+                    if (DateTime.TryParse(T(o, "updated"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out at)) d[T(o, "id")] = new KeyValuePair<DateTime, string>(at, Cfg.Clean(T(o, "name"), 60));
             return d;
         }
 

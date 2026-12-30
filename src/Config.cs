@@ -51,6 +51,9 @@ namespace RobloxHub
         public string TileOn = ""; public bool AutoTile;
         // Chercher les mises à jour toutes les 20 minutes et à chaque lancement d'un compte, et les proposer à ce moment-là.
         public bool AutoCheck = true;
+        // Lang : « fr » ou « en ». Titles : pseudo dans le titre des fenêtres Roblox. MemGuard : prévenir avant un lancement si la mémoire manque.
+        // GameSleep : mettre les comptes en Veille pendant un autre jeu en plein écran. GameAlert : prévenir quand un jeu favori est mis à jour.
+        public string Lang = "fr"; public bool Titles = true, MemGuard = true, GameSleep, GameAlert = true;
         // Comptes repérés que l'utilisateur ne veut pas ajouter : l'app ne le propose plus.
         public readonly List<string> NoAdd = new List<string>();
         // La dernière version dont les nouveautés ont été montrées. Vide : une version d'avant cette page.
@@ -134,7 +137,7 @@ namespace RobloxHub
         public static Cfg Load()
         {
             var c = new Cfg(); Inherit();
-            if (!File.Exists(FilePath)) { c.Seen = Updater.Name(Updater.Mine); return c; } // toute première fois : rien de neuf à montrer
+            if (!File.Exists(FilePath)) { c.Seen = Updater.Name(Updater.Mine); c.Lang = L.Usual; return c; } // toute première fois : rien de neuf à montrer
             var d = Read(FilePath);
             if (d != null && d.Count == 0) d = Read(FilePath + ".bak") ?? d; // vidé par une coupure de courant
             if (d == null) { c.Unread = true; return c; }
@@ -157,6 +160,7 @@ namespace RobloxHub
 
             if (d.ContainsKey("limited")) c.Limited.AddRange(d["limited"].Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries));
 
+            c.Lang = S("lang", "fr") == "en" ? "en" : "fr"; c.Titles = B("titles", true); c.MemGuard = B("memguard", true); c.GameSleep = B("gamesleep", false); c.GameAlert = B("gamealert", true);
             c.TileOn = S("tileon", ""); c.AutoTile = B("autotile", false); c.AutoCheck = B("autocheck", true); if (d.ContainsKey("noadd")) c.NoAdd.AddRange(d["noadd"].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)); c.Volume = Clamp(I("volume", 70), 0, 100); c.Sound = Clamp(I("sound", 0), 0, Audio.Sounds.Length - 1); c.PalSound = Clamp(I("palsound", 0), 0, Audio.Sounds.Length - 1); c.Seen = S("seen", ""); c.JoinWith = S("joinwith", ""); c.Multi = B("multi", false); c.FullClose = B("fullclose", true); c.PalAlert = B("palalert", true); c.PalQuiet = B("palquiet", false); c.CapMode = Clamp(I("capmode", B("nocap", false) ? 2 : 0), 0, 2); c.Cap = Clamp(I("cap", 240), 1, MaxCap); c.CapBefore = I("capbefore", NoValue); c.CapWrote = I("capwrote", NoValue); c.LaunchDelay = Clamp(I("launchdelay", 8), 3, 60);
             for (int i = 0; i < 500 && d.ContainsKey("s" + i + ".name"); i++)
             {
@@ -190,6 +194,7 @@ namespace RobloxHub
             Action<string, object> W = (k, v) => b.Append(k).Append('=').Append(v is bool ? ((bool)v ? "1" : "0") : Convert.ToString(v, CultureInfo.InvariantCulture)).Append('\n');
             W("reset", ResetOnFocus); W("smart", Smart); W("solo", SoloSound); W("awake", KeepAwake); W("overlay", Overlay); W("hotkeys", HotKeys);
             W("remindopen", RemindOpen); W("remindsound", RemindSound); W("alertlost", AlertLost); W("trim", TrimRam); W("effects", Effects); W("evermuted", EverMuted); W("stale", Stale);
+            W("lang", Lang); W("titles", Titles); W("memguard", MemGuard); W("gamesleep", GameSleep); W("gamealert", GameAlert);
             W("tileon", TileOn); W("autotile", AutoTile); W("autocheck", AutoCheck); if (NoAdd.Count > 0) W("noadd", string.Join(",", NoAdd)); W("volume", Volume); W("sound", Sound); W("palsound", PalSound); W("seen", Seen); W("joinwith", JoinWith); W("multi", Multi); W("fullclose", FullClose); W("palalert", PalAlert); W("palquiet", PalQuiet); W("capmode", CapMode); W("cap", Cap); W("capbefore", CapBefore); W("capwrote", CapWrote); W("launchdelay", LaunchDelay); W("theme", Theme); foreach (var kv in Accounts) W("account." + kv.Key, kv.Value);
             W("autosleep", AutoSleep); W("key", Key); W("ox", OverlayX); W("oy", OverlayY); W("flashes", TotalFlashes); W("afk", TotalAfk);
             if (Limited.Count > 0) W("limited", string.Join(";", Limited));

@@ -34,16 +34,16 @@ namespace RobloxHub
         public static List<Found> Read(string file, out string error)
         {
             error = null; var list = new List<Found>(); byte[] raw;
-            try { using (var s = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { if (s.Length > 20000000) { error = "Ce fichier est trop gros pour être un fichier de comptes."; return list; } raw = new byte[s.Length]; int n = 0, k; while (n < raw.Length && (k = s.Read(raw, n, raw.Length - n)) > 0) n += k; } }
-            catch (IOException) { error = "Impossible de lire le fichier."; return list; }
-            catch (UnauthorizedAccessException) { error = "Windows interdit de lire ce fichier."; return list; }
-            if (Encoding.ASCII.GetString(raw, 0, Math.Min(raw.Length, Locked.Length)) == Locked) { error = "Ce fichier est protégé par un mot de passe. Retire-le d'abord dans Roblox Account Manager, puis recommence."; return list; }
+            try { using (var s = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { if (s.Length > 20000000) { error = L.T("Ce fichier est trop gros pour être un fichier de comptes."); return list; } raw = new byte[s.Length]; int n = 0, k; while (n < raw.Length && (k = s.Read(raw, n, raw.Length - n)) > 0) n += k; } }
+            catch (IOException) { error = L.T("Impossible de lire le fichier."); return list; }
+            catch (UnauthorizedAccessException) { error = L.T("Windows interdit de lire ce fichier."); return list; }
+            if (Encoding.ASCII.GetString(raw, 0, Math.Min(raw.Length, Locked.Length)) == Locked) { error = L.T("Ce fichier est protégé par un mot de passe. Retire-le d'abord dans Roblox Account Manager, puis recommence."); return list; }
             try { raw = ProtectedData.Unprotect(raw, Entropy, DataProtectionScope.CurrentUser); }
-            catch (CryptographicException) { if (raw.Length == 0 || raw[0] != '[') { error = "Ce fichier vient d'un autre PC, ou n'est pas un fichier de comptes."; return list; } }
+            catch (CryptographicException) { if (raw.Length == 0 || raw[0] != '[') { error = L.T("Ce fichier vient d'un autre PC, ou n'est pas un fichier de comptes."); return list; } }
             try
             {
                 var json = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = 40000000 };
-                var all = json.DeserializeObject(Encoding.UTF8.GetString(raw)) as object[]; if (all == null) { error = "Fichier de comptes illisible."; return list; }
+                var all = json.DeserializeObject(Encoding.UTF8.GetString(raw)) as object[]; if (all == null) { error = L.T("Fichier de comptes illisible."); return list; }
                 foreach (object o in all)
                 {
                     var d = o as Dictionary<string, object>; if (d == null) continue;
@@ -53,8 +53,8 @@ namespace RobloxHub
                     list.Add(new Found { Id = id.ToString(), Name = Cfg.Clean(T("Username"), 24), Alias = Cfg.Clean(T("Alias"), 50), Group = g, Note = Cfg.Clean(T("Description"), 200), Cookie = T("SecurityToken") });
                 }
             }
-            catch (ArgumentException) { error = "Fichier de comptes illisible."; }
-            catch (InvalidOperationException) { error = "Fichier de comptes illisible."; }
+            catch (ArgumentException) { error = L.T("Fichier de comptes illisible."); }
+            catch (InvalidOperationException) { error = L.T("Fichier de comptes illisible."); }
             finally { Array.Clear(raw, 0, raw.Length); }
             return list;
         }
