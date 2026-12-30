@@ -10,7 +10,7 @@ using System.Threading;
 
 namespace RobloxHub
 {
-    // Accès à Internet hors comptes : la mise à jour, sur clic, et le nom d'un compte Roblox inconnu du PC.
+    // Accès à Internet hors comptes : la recherche de mise à jour (sur clic, ou toutes les 20 min si l'option est active), et le nom d'un compte Roblox inconnu du PC.
     static class Web
     {
         static HttpWebResponse Open(string url)
@@ -82,7 +82,7 @@ namespace RobloxHub
         public static bool Older(string v) { Version x; return !Version.TryParse(v ?? "", out x) || x < Mine; }
 
         readonly string exe; readonly Action<Action> post; readonly Action changed; readonly Action restart;
-        string url, sha; Version next; bool busy;
+        string url, sha; Version next; bool busy; volatile bool looking;
         // Les nouveautés écrites par la version proposée. Vide tant qu'il n'y en a pas.
         public string Notes = "";
         const string Raw = "https://raw.githubusercontent.com/Delta-001/Roblox-Hub-Manager/";
@@ -94,6 +94,16 @@ namespace RobloxHub
 
         void Say(string s, bool still) { post(() => { State = s; busy = still; changed(); }); }
 
+        // Le numéro de la version proposée. Vide : rien de neuf.
+        public string Offer { get { return next == null || busy ? "" : Name(next); } }
+
+        // Recherche discrète : ni message d'erreur ni changement d'état tant qu'il n'y a rien de nouveau.
+        public void Look()
+        {
+            if (busy || looking) return; looking = true;
+            ThreadPool.QueueUserWorkItem(delegate { try { Check(true); } catch (WebException) { } catch (IOException) { } finally { looking = false; } });
+        }
+
         public void Click()
         {
             if (busy) return;
@@ -101,25 +111,26 @@ namespace RobloxHub
             bool install = next != null;
             ThreadPool.QueueUserWorkItem(delegate
             {
-                try { if (install) Install(); else Check(); }
+                try { if (install) Install(); else Check(false); }
                 catch (WebException e) { var w = e.Response as HttpWebResponse; if (w != null && w.StatusCode == HttpStatusCode.NotFound) Say("Version " + Name(Mine) + ". Aucune version n'est encore publiée.", false); else Say("GitHub ne répond pas. Vérifie ta connexion et réessaie.", false); }
                 catch (IOException e) { Say("Mise à jour impossible : " + e.Message, false); }
                 catch (UnauthorizedAccessException) { Say("Windows interdit d'écrire dans le dossier de l'app. Déplace l'exe ailleurs et réessaie.", false); }
             });
         }
 
-        void Check()
+        void Check(bool quiet)
         {
             string t = Web.Text(Api); Version v;
             var tag = Regex.Match(t, "\"tag_name\"\\s*:\\s*\"v?([0-9.]+)\"");
-            if (!tag.Success || !Version.TryParse(tag.Groups[1].Value, out v)) { Say("Réponse de GitHub inattendue.", false); return; }
+            if (!tag.Success || !Version.TryParse(tag.Groups[1].Value, out v)) { if (!quiet) Say("Réponse de GitHub inattendue.", false); return; }
             v = new Version(v.Major, v.Minor, Math.Max(0, v.Build), 0);
-            if (v <= Mine) { Say("Version " + Name(Mine) + ", c'est la dernière.", false); return; }
+            if (v <= Mine) { if (!quiet) Say("Version " + Name(Mine) + ", c'est la dernière.", false); return; }
+            if (quiet && v == next) return;
             int at = t.IndexOf("\"" + Asset + "\"", StringComparison.Ordinal); string rest = at < 0 ? "" : t.Substring(at);
             var d = Regex.Match(rest, "\"digest\"\\s*:\\s*\"sha256:([0-9a-f]{64})\""); var u = Regex.Match(rest, "\"browser_download_url\"\\s*:\\s*\"([^\"]+)\"");
-            if (!d.Success || !u.Success || !u.Groups[1].Value.StartsWith(Files, StringComparison.Ordinal)) { Say("La version " + Name(v) + " existe, mais son fichier est introuvable.", false); return; }
+            if (!d.Success || !u.Success || !u.Groups[1].Value.StartsWith(Files, StringComparison.Ordinal)) { if (!quiet) Say("La version " + Name(v) + " existe, mais son fichier est introuvable.", false); return; }
             string notes = ""; try { notes = Web.Text(Raw + tag.Groups[1].Value + "/src/Nouveautes.txt"); } catch (WebException) { } catch (IOException) { }
-            post(() => { Notes = notes; url = u.Groups[1].Value; sha = d.Groups[1].Value; next = v; busy = false; State = "La version " + Name(v) + " est disponible (tu as la " + Name(Mine) + ")."; changed(); });
+            post(() => { if (quiet && busy) return; Notes = notes; url = u.Groups[1].Value; sha = d.Groups[1].Value; next = v; busy = false; State = "La version " + Name(v) + " est disponible (tu as la " + Name(Mine) + ")."; changed(); });
         }
 
         void Install()

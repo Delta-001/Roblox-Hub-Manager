@@ -9,8 +9,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Roblox Hub Manager")]
 [assembly: AssemblyProduct("Roblox Hub Manager")]
-[assembly: AssemblyVersion("0.14.0.0")]
-[assembly: AssemblyFileVersion("0.14.0.0")]
+[assembly: AssemblyVersion("0.13.1.0")]
+[assembly: AssemblyFileVersion("0.13.1.0")]
 
 namespace RobloxHub
 {
@@ -101,7 +101,7 @@ namespace RobloxHub
             eng = new Engine(Cfg.Load(), Post); Theme.Set(eng.Cfg.Theme);
             if (paused) eng.SetPaused(true);
             hub = new Hub(eng, Post, Push, PickFile, s => { if (ipc != null) ipc.Broadcast(s); });
-            updater = new Updater(exe, Post, () => { Notes(); Push(); }, () => Restart(true));
+            updater = new Updater(exe, Post, () => { Notes(); Push(); }, () => Restart(ui != null && !ui.HasExited)); // la fenêtre ne s'ouvre pas en pleine partie si elle était fermée
             Recovery.Keep = () => (ui != null && !ui.HasExited ? "" : "--tray") + (eng.Paused ? " --pause" : "");
             Recovery.Before = () => { eng.Cfg.Save(); hub.Close(); };
             popup = new Popup(eng, (i, r) => preview.Open(i, r), ShowUi);
@@ -124,7 +124,7 @@ namespace RobloxHub
             eng.Changed += delegate { orb.Draw(true); Push(); };
             eng.Logged += l => { if (ipc != null && ipc.Any) ipc.Broadcast("L\t" + l + "\n"); };
             eng.Alert += (key, t, x) => Toast.Show(key, t, x, Look.Alert, 20, new string[0], new string[0], delegate { });
-            eng.Reminder += Remind; hub.PalIn += PalIn; hub.Stranger += Stranger;
+            eng.Reminder += Remind; hub.PalIn += PalIn; hub.Stranger += Stranger; hub.Leaving += Newer;
 
             ipc = new IpcServer(l => Post(() => Command(l)), () => Post(Join));
             timer.Tick += delegate { Tick(); };
@@ -158,6 +158,8 @@ namespace RobloxHub
         {
             if (timer.Interval != 500) timer.Interval = 500;
             eng.Tick(); hub.Tick(); orb.Draw(false); Push();
+            if (eng.Cfg.AutoCheck && DateTime.UtcNow > nextLook) { nextLook = DateTime.UtcNow.AddSeconds(Between); updater.Look(); }
+            if (hub.Working) busy = DateTime.UtcNow; else if (install && (DateTime.UtcNow - busy).TotalSeconds > 8) { install = false; updater.Click(); }
         }
 
         void Push() { if (ipc != null && ipc.Any) ipc.Broadcast((hub == null ? "" : hub.Snapshot()) + eng.Snapshot(Updater.Mine + "\t" + Theme.Index + "\t" + (updater == null ? "" : updater.State + "\t" + updater.Button))); }
@@ -227,6 +229,17 @@ namespace RobloxHub
                     if (a == "later") eng.Remind(x, 10, false);
                     else { eng.Dismiss(x); if (a == "open") eng.Open(x); }
                 });
+        }
+
+        // Secondes entre deux recherches de mise à jour. La première attend un peu, que l'app finisse de démarrer.
+        const int Between = 1200, Early = 20;
+        DateTime nextLook = DateTime.UtcNow.AddSeconds(Early), busy = DateTime.MinValue; bool install;
+
+        // Un compte part en jeu : c'est le moment où une version plus récente est proposée. L'installation attend que Roblox soit ouvert et reconnu.
+        void Newer()
+        {
+            if (!eng.Cfg.AutoCheck || updater.Offer == "" || install) return;
+            Toast.Show(-1400000000, "Version " + updater.Offer + " disponible", "Tu as la " + Updater.Name(Updater.Mine) + ". L'app redémarre, tes Roblox restent ouverts.", Look.On, 20, new[] { "go", "no" }, new[] { "Installer", "Plus tard" }, a => { if (a == "go") install = true; });
         }
 
         // Un Roblox tourne avec un compte inconnu de la liste.
@@ -364,6 +377,7 @@ namespace RobloxHub
                 case "palsound": c.PalSound = Math.Max(0, Math.Min(Audio.Sounds.Length - 1, value)); break;
                 case "listen": Audio.Chime(value == 1 ? c.PalSound : c.Sound, c.Volume); return;
                 case "seen": c.Seen = Updater.Name(Updater.Mine); break;
+                case "autocheck": c.AutoCheck = on; nextLook = DateTime.UtcNow; break;
                 case "palquiet": c.PalQuiet = on; break;
                 case "capmode": hub.SetCapMode(value); break;
                 case "cap": hub.SetCap(value); break;

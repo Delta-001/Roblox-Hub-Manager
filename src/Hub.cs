@@ -217,6 +217,9 @@ namespace RobloxHub
 
         // ------------------------------------------------------------ ajout de comptes
 
+        // Un ou plusieurs comptes partent en jeu. Working : l'un d'eux est encore en train de s'ouvrir.
+        public event Action Leaving = delegate { }; public bool Working { get { return running || jobs.Count > 0; } }
+
         // Une fenêtre Roblox tourne avec un compte qui n'est pas dans la liste. Numéro, pseudo.
         public event Action<string, string> Stranger = delegate { };
         readonly HashSet<string> offered = new HashSet<string>();
@@ -377,7 +380,7 @@ namespace RobloxHub
                 jobs.Enqueue(new Job { Again = again, Id = a.Id, Tracker = a.Tracker, Secret = a.Secret, Where = aim(), Text = text.Trim(), Close = live == null ? 0 : live.Pid, Spare = Key(where) });
             }
             if (!where.Home && where.Access == "" && (where.Follow == "" || where.Seek)) Remember(where);
-            note = ""; changed(); Next();
+            note = ""; changed(); Next(); Leaving();
         }
 
         // Un seul compte : retiré de la file, ou plus attendu si Roblox est en train de s'ouvrir.

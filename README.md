@@ -67,11 +67,13 @@ Running several Roblox windows at once is optional and off by default. Roblox's 
 
 ## Updates
 
+The app looks for a new version on GitHub every 20 minutes and offers it when you launch an account. Nothing is installed without your agreement, and Roblox windows stay open during the update. This can be turned off in the settings.
+
 The "Nouveautés" section of the settings lists what changed in each version. After an update, the app shows its changes once.
 
 ## Network
 
-The app contacts Roblox for accounts, games and launches. It contacts GitHub only when you click the update button.
+The app contacts Roblox for accounts, games and launches. It contacts GitHub to look for updates.
 
 ## Build
 

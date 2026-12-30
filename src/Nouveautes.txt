@@ -1,5 +1,6 @@
-# 0.14.0 | 30/12/2026 | Ajouter un compte sans chercher
+# 0.13.1 | 30/12/2026 | Ajouter un compte sans chercher
 + L'app repère un compte en jeu qui n'est pas dans ta liste et te propose de l'ajouter, par une bulle et sur sa tuile. Son pseudo est écrit d'avance dans la page de connexion.
++ L'app cherche les mises à jour toutes les 20 minutes et te les propose quand tu lances un compte. Ça se coupe sur cette page.
 ! La fenêtre de connexion restait bloquée quand Roblox était en panne. Elle se recharge maintenant toute seule jusqu'à ce que la page revienne.
 
 # 0.13.0 | 30/12/2026 | Tout au même endroit
