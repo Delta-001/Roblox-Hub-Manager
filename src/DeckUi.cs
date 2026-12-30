@@ -299,6 +299,17 @@ namespace RobloxHub
             if (who.Count > 0) Item(m, "Mettre dans un groupe…", () => Ask(b, "Groupe de ces " + who.Count + " comptes (vide : aucun)", "", 30, s => { foreach (var a in who) Send("accset", a.Id, "group", s); })); var live = who.FindAll(a => a.Live); if (live.Count > 0) Rule(m); Leave(m, b, live); Rule(m); Item(m, "Ne rien choisir", Clear); m.IsOpen = true;
         }
 
+        static bool tiled, autoTile; static string tileOn = "";
+
+        // Sur quel écran ranger les Roblox ouverts, et comment revenir en arrière.
+        static void Tidying()
+        {
+            var b = F<Button>("Tidy"); var m = Menu(b); var all = System.Windows.Forms.Screen.AllScreens; Array.Sort(all, (x, y) => x.Bounds.X.CompareTo(y.Bounds.X)); Action<string> go = k => { read = ""; Send("tile", k); };
+            m.Items.Add(new MenuItem { Header = "Voir tous les Roblox ensemble", IsEnabled = false }); if (all.Length == 1) Item(m, "Ranger à l'écran", () => go(all[0].DeviceName));
+            else { for (int i = 0; i < all.Length; i++) { var s = all[i]; Item(m, (tileOn == s.DeviceName ? "✓  " : "") + "Écran " + (i + 1) + " en partant de la gauche (" + s.Bounds.Width + " × " + s.Bounds.Height + (s.Primary ? ", principal)" : ")"), () => go(s.DeviceName)); } Item(m, (tileOn == "*" ? "✓  " : "") + "Répartir sur tous les écrans", () => go("*")); }
+            if (tiled) { Rule(m); Item(m, "Remettre comme avant", () => Send("tileback")); } Rule(m); Item(m, (autoTile ? "✓  " : "") + "Ranger tout seul quand un compte s'ouvre ou se ferme", () => Send("glob", "autotile", autoTile ? 0 : 1)); m.IsOpen = true;
+        }
+
         static void Adding()
         {
             var b = F<Button>("Add"); var m = Menu(b); Item(m, "Un compte Roblox…", () => Send("acclogin")); Item(m, "Les comptes de Roblox Account Manager", () => Send("accimport")); Item(m, "Une autre fenêtre (émulateur…)", () => PickWindow(b)); m.IsOpen = true;
@@ -315,7 +326,7 @@ namespace RobloxHub
 
         public static void Count()
         {
-            if (peopleView == null || syncing && decking) return; foreach (var c in cards) c.Mirror();
+            if (peopleView == null || syncing && decking) return; bool any = false; foreach (var c in cards) { c.Mirror(); any |= !c.Manual; } F<Button>("Tidy").Visibility = any ? Visibility.Visible : Visibility.Collapsed;
             var who = Picked(); int n = who.Count, all = Shown().Count, rest = 0; foreach (var a in who) if (!a.Live) rest++; var g = F<Button>("Go"); bool home = Typed() == "";
             bool stay = n > 0 && rest == 0; string verb = stay ? home ? "Déjà en jeu" : "Changer de jeu" : home ? "Ouvrir Roblox" : "Lancer"; int k = stay ? n : rest;
             g.Content = waiting > 0 ? "Arrêter la file" : k < 2 || stay && home ? verb : verb + " (" + k + ")"; g.IsEnabled = waiting > 0 || (n > 0 ? !(stay && home) : home);

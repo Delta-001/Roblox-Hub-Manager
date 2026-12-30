@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
@@ -9,8 +10,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Roblox Hub Manager")]
 [assembly: AssemblyProduct("Roblox Hub Manager")]
-[assembly: AssemblyVersion("0.13.1.0")]
-[assembly: AssemblyFileVersion("0.13.1.0")]
+[assembly: AssemblyVersion("0.13.2.0")]
+[assembly: AssemblyFileVersion("0.13.2.0")]
 
 namespace RobloxHub
 {
@@ -113,7 +114,7 @@ namespace RobloxHub
             var menu = new ContextMenu(new[]
             {
                 new MenuItem("Ouvrir l'app", delegate { ShowUi(); }) { DefaultItem = true },
-                new MenuItem("Aperçu des instances", delegate { popup.Toggle(TrayPoint()); }),
+                new MenuItem("Aperçu des instances", delegate { popup.Toggle(TrayPoint()); }), new MenuItem("Ranger les fenêtres Roblox", delegate { Tile(eng.Cfg.TileOn); }),
                 pause, new MenuItem("-"), new MenuItem("Quitter", delegate { Quit(); })
             });
             menu.Popup += delegate { pause.Text = eng.Paused ? "Reprendre" : "Mettre en pause"; };
@@ -159,6 +160,7 @@ namespace RobloxHub
             if (timer.Interval != 500) timer.Interval = 500;
             eng.Tick(); hub.Tick(); orb.Draw(false); Push();
             if (eng.Cfg.AutoCheck && DateTime.UtcNow > nextLook) { nextLook = DateTime.UtcNow.AddSeconds(Between); updater.Look(); }
+            if (eng.Cfg.AutoTile && eng.TileDue(!hub.Working)) Tile(eng.Cfg.TileOn);
             if (hub.Working) busy = DateTime.UtcNow; else if (install && (DateTime.UtcNow - busy).TotalSeconds > 8) { install = false; updater.Click(); }
         }
 
@@ -231,6 +233,13 @@ namespace RobloxHub
                 });
         }
 
+        // on : nom d'un écran, « * » pour tous. Un écran débranché laisse sa place au principal.
+        void Tile(string on)
+        {
+            var l = new List<Rectangle>(); foreach (var s in Screen.AllScreens) if (on == "*" || s.DeviceName == on) l.Add(s.WorkingArea); if (l.Count == 0) l.Add(Screen.PrimaryScreen.WorkingArea);
+            l.Sort((a, b) => a.X.CompareTo(b.X)); eng.Tile(l, s => { hub.Say(s); Push(); });
+        }
+
         // Secondes entre deux recherches de mise à jour. La première attend un peu, que l'app finisse de démarrer.
         const int Between = 1200, Early = 20;
         DateTime nextLook = DateTime.UtcNow.AddSeconds(Early), busy = DateTime.MinValue; bool install;
@@ -238,7 +247,7 @@ namespace RobloxHub
         // Un compte part en jeu : c'est le moment où une version plus récente est proposée. L'installation attend que Roblox soit ouvert et reconnu.
         void Newer()
         {
-            if (!eng.Cfg.AutoCheck || updater.Offer == "" || install) return;
+            busy = DateTime.UtcNow; if (!eng.Cfg.AutoCheck || updater.Offer == "" || install) return;
             Toast.Show(-1400000000, "Version " + updater.Offer + " disponible", "Tu as la " + Updater.Name(Updater.Mine) + ". L'app redémarre, tes Roblox restent ouverts.", Look.On, 20, new[] { "go", "no" }, new[] { "Installer", "Plus tard" }, a => { if (a == "go") install = true; });
         }
 
@@ -314,6 +323,8 @@ namespace RobloxHub
             switch (q[0])
             {
                 case "ui": ShowUi(); return;
+                case "tile": eng.Cfg.TileOn = Cfg.Clean(T(1), 40); eng.Cfg.Dirty = true; Tile(eng.Cfg.TileOn); return;
+                case "tileback": eng.Untile(); return;
                 case "quit": Quit(); return;
                 case "pause": eng.SetPaused(on); return;
                 case "update": updater.Click(); return;
@@ -377,6 +388,7 @@ namespace RobloxHub
                 case "palsound": c.PalSound = Math.Max(0, Math.Min(Audio.Sounds.Length - 1, value)); break;
                 case "listen": Audio.Chime(value == 1 ? c.PalSound : c.Sound, c.Volume); return;
                 case "seen": c.Seen = Updater.Name(Updater.Mine); break;
+                case "autotile": c.AutoTile = on; if (on && eng.Items.Exists(i => !i.Manual)) Tile(c.TileOn); break;
                 case "autocheck": c.AutoCheck = on; nextLook = DateTime.UtcNow; break;
                 case "palquiet": c.PalQuiet = on; break;
                 case "capmode": hub.SetCapMode(value); break;

@@ -16,6 +16,8 @@ Accounts that are in a game appear as tiles with a live view of their window. Th
 
 The panel at the bottom controls the selected accounts, whether they are open or not. It has three dials (anti-AFK, reminder and FPS), and each one also accepts an exact value. "Rejouer" lists the last games and private servers of the account. This history is read from Roblox's local logs, so it covers games played while the app was running.
 
+"Ranger" resizes every open Roblox window so that they all fit on one screen, or across all screens. "Remettre comme avant" restores their size and position. Tidied windows are not minimized by the sleep mode. The app can also do this each time an account opens or closes. It is also in the menu of the tray icon.
+
 A team ("Équipe") saves a set of accounts and a game, and launches them in one click.
 
 "Ajouter un compte" opens the Roblox login page in a separate Edge or Chrome window. The app never sees your username or password. It picks up the session once you are logged in, then deletes that browser profile. If the Roblox page returns an error, the window reloads it until it comes back.

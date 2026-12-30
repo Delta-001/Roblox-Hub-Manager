@@ -567,7 +567,7 @@ namespace RobloxHub
                         foreach (int k in new[] { 126, 32, 39 }) F<RadioButton>("k" + k).IsChecked = q[14] == k.ToString();
                         F<TextBlock>("St1").Text = q[15]; long a = long.Parse(q[16]); F<TextBlock>("St0").Text = a >= 3600 ? a / 3600 + " h " + (a % 3600 / 60).ToString("00") : a / 60 + " min";
                         F<Button>("Pause").Content = paused ? "Reprendre" : "Pause"; F<Button>("Pause").Style = (Style)win.FindResource(paused ? "Hot" : "Pill");
-                        if (q.Length > 27) { generalMode = int.Parse(q[26]); generalCap = int.Parse(q[27]); } if (q.Length > 28) F<CheckBox>("palquiet").IsChecked = q[28] == "1"; if (q.Length > 29) Greet(q[29]); if (q.Length > 33) F<CheckBox>("autocheck").IsChecked = q[33] == "1"; if (q.Length > 32) Tuned(int.Parse(q[30]), int.Parse(q[31]), int.Parse(q[32]));
+                        if (q.Length > 27) { generalMode = int.Parse(q[26]); generalCap = int.Parse(q[27]); } if (q.Length > 28) F<CheckBox>("palquiet").IsChecked = q[28] == "1"; if (q.Length > 29) Greet(q[29]); if (q.Length > 36) { tiled = q[34] == "1"; autoTile = q[35] == "1"; tileOn = q[36]; } if (q.Length > 33) F<CheckBox>("autocheck").IsChecked = q[33] == "1"; if (q.Length > 32) Tuned(int.Parse(q[30]), int.Parse(q[31]), int.Parse(q[32]));
                         if (q.Length > 27 && DateTime.UtcNow > capHeld) { F<RadioButton>("cap" + q[26]).IsChecked = true; Caps(int.Parse(q[27]), true); }
                         if (q.Length > 25) F<CheckBox>("palalert").IsChecked = q[25] == "1";
                         if (q.Length > 24) F<CheckBox>("fullclose").IsChecked = q[24] == "1";
@@ -661,7 +661,7 @@ namespace RobloxHub
             F<Button>("ImportRam").Click += delegate { Send("accimport"); };
             F<Button>("Games").Click += delegate { GameMenu(); }; F<Button>("Pals").Click += delegate { Pals(); };
             F<Button>("All").Click += delegate { bool on = Shown().Exists(a => !a.Picked); foreach (var a in Shown()) a.Picked = on; };
-            F<Button>("Go").Click += delegate { Launch(); }; F<Button>("Add").Click += delegate { Adding(); }; F<Button>("NewTeam").Click += delegate { NewTeam(); }; DeckSetup();
+            F<Button>("Go").Click += delegate { Launch(); }; F<Button>("Add").Click += delegate { Adding(); }; F<Button>("Tidy").Click += delegate { Tidying(); }; F<Button>("NewTeam").Click += delegate { NewTeam(); }; DeckSetup();
             // Cliquer sur un visage le choisit, sauf sur ses boutons.
             F<ItemsControl>("People").AddHandler(UIElement.MouseLeftButtonUpEvent, new MouseButtonEventHandler((s, e) => { if (justDragged || Up<ButtonBase>(e.OriginalSource, null) != null) return; var r = Up<Border>(e.OriginalSource, "row"); if (r != null) { Pick((AccVm)r.DataContext, null); } }));
             Dragging();

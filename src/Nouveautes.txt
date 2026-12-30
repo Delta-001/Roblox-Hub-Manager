@@ -1,3 +1,7 @@
+# 0.13.2 | 30/12/2026 | Tous tes Roblox à l'écran
++ Bouton « Ranger » dans l'onglet Comptes : tous les Roblox ouverts sont redimensionnés pour tenir ensemble, sur l'écran de ton choix ou sur tous. « Remettre comme avant » rend à chacun sa place et sa taille.
++ En option, le rangement se refait tout seul quand un compte s'ouvre ou se ferme.
+
 # 0.13.1 | 30/12/2026 | Ajouter un compte sans chercher
 + L'app repère un compte en jeu qui n'est pas dans ta liste et te propose de l'ajouter, par une bulle et sur sa tuile. Son pseudo est écrit d'avance dans la page de connexion.
 + L'app cherche les mises à jour toutes les 20 minutes et te les propose quand tu lances un compte. Ça se coupe sur cette page.

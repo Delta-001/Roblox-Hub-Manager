@@ -31,7 +31,7 @@ namespace RobloxHub
             Multi(); Faces(); Pictures(); Tidy();
         }
 
-        void Say(string s) { note = s; eng.Log(s); }
+        public void Say(string s) { note = s; eng.Log(s); }
         void Touch() { dirty = true; changed(); }
 
         public void Tick() { if (dirty) { dirty = false; vault.Save(); } Watch(); Limits(); Follow(); Strangers(); if (DateTime.UtcNow > nextCap) { nextCap = DateTime.UtcNow.AddSeconds(10); Cap(false); } }

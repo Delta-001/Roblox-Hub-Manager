@@ -14,6 +14,8 @@ namespace RobloxHub
         public uint Pid;
         public Slot S;
         public bool Manual, Synced, Flashing, Awake, Ringing, Opened, Lost, Greeted, EcoOn, Trimmed, Gone;
+        // Laid : rangée à l'écran avec les autres. La Veille ne la réduit pas tant qu'elle l'est.
+        public bool Laid; public double LaidAt;
         public IntPtr GoneHook;
         public double Deadline, RetryAt, FgSince = -1, BgSince, LastFg = -99, LastOk = -1, LastReal = -1, Since, Afk, RingAt;
         // Compte Roblox : son numéro, puis son nom quand il est trouvé.
@@ -350,7 +352,8 @@ namespace RobloxHub
             // Le temps passé en pause ne compte pas : à la reprise, les délais repartent de zéro.
             if (!run) { i.BgSince = now; i.Trimmed = false; return; }
 
-            bool away = !fg && !i.Awake && !i.Ringing;
+            if (i.Laid && i.Minimized && now - i.LaidAt > 6) i.Laid = false; // réduite à la main : la Veille reprend
+            bool away = !fg && !i.Awake && !i.Ringing && !i.Laid;
             bool sleep = i.S.Mode == 2 && away && now - i.BgSince > 4;
             if (!sleep && Cfg.AutoSleep > 0 && away && now - i.BgSince > Cfg.AutoSleep * 60) sleep = true;
             if (sleep && !i.Minimized) { Native.MinimizeSilently(i.H); Log("« " + i.S.Name + " » mise en veille."); }
@@ -453,6 +456,40 @@ namespace RobloxHub
             foreach (var i in Items) want[i.Pid] = false;
             sound.Release(want);
             Cfg.Stale = sound.Risky;
+        }
+
+        // ------------------------------------------------------------ fenêtres rangées
+
+        Tiler tiler; int tiling; string tiledAs = ""; double tileAt = -1; public bool Tiled { get { return tiler != null && tiler.Any; } }
+
+        // Touche F11 : c'est elle qui fait entrer et sortir Roblox du plein écran.
+        void Full(IntPtr h) { using (var done = new ManualResetEvent(false)) { Flasher.Enqueue(h, 0x7A, (ok, ms) => { try { done.Set(); } catch (ObjectDisposedException) { } }); done.WaitOne(3000); } Thread.Sleep(500); }
+
+        static string Sign(List<Instance> l) { var s = new StringBuilder(); foreach (var i in l) s.Append(i.H.ToInt64()).Append(' '); return s.ToString(); }
+
+        // Range toutes les fenêtres Roblox sur ces écrans. say : le résultat, en une phrase.
+        public void Tile(List<System.Drawing.Rectangle> areas, Action<string> say)
+        {
+            if (tiling > 0) return; var l = Items.FindAll(i => !i.Manual && !i.Gone); if (l.Count == 0) { say("Aucun Roblox ouvert à ranger."); return; }
+            if (tiler == null) tiler = new Tiler(Full); tiling++; tiledAs = Sign(l); var hs = l.ConvertAll(i => i.H); foreach (var i in l) { i.Laid = true; i.LaidAt = Now; }
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                var big = System.Drawing.Size.Empty; try { big = tiler.Lay(hs, areas); }
+                finally { main(() => { tiling--; say(big.IsEmpty ? (l.Count == 1 ? "1 fenêtre rangée." : l.Count + " fenêtres rangées.") : "Roblox refuse d'être plus petit que " + big.Width + " × " + big.Height + " : les fenêtres se chevauchent un peu."); Changed(); }); }
+            });
+        }
+
+        public void Untile()
+        {
+            if (tiling > 0 || tiler == null) return; tiling++; tiledAs = Sign(Items.FindAll(i => !i.Manual)); foreach (var i in Items) { i.Laid = false; i.BgSince = Now; }
+            ThreadPool.QueueUserWorkItem(delegate { try { tiler.Back(); } finally { main(() => { tiling--; Changed(); }); } });
+        }
+
+        // Vrai quand des fenêtres se sont ouvertes ou fermées et que tout est calme depuis quelques secondes : c'est le moment de ranger de nouveau.
+        public bool TileDue(bool calm)
+        {
+            if (tiler != null) tiler.Forget(); var l = Items.FindAll(i => !i.Manual); string s = Sign(l); if (s == tiledAs || tiling > 0) { tileAt = -1; return false; }
+            if (l.Count == 0) { tiledAs = s; return false; } if (tileAt < 0 || !calm) { tileAt = Now; return false; } if (Now - tileAt < 4) return false; tileAt = -1; return true;
         }
 
         public string AliveRoblox() { return sound.Alive(); }
@@ -710,7 +747,7 @@ namespace RobloxHub
              .Append(Cfg.SoloSound ? 1 : 0).Append('\t').Append(Cfg.KeepAwake ? 1 : 0).Append('\t').Append(Cfg.Overlay ? 1 : 0).Append('\t')
              .Append(Cfg.HotKeys ? 1 : 0).Append('\t').Append(Cfg.RemindOpen ? 1 : 0).Append('\t').Append(Cfg.RemindSound ? 1 : 0).Append('\t')
              .Append(Cfg.AlertLost ? 1 : 0).Append('\t').Append(Cfg.TrimRam ? 1 : 0).Append('\t').Append(Cfg.Effects ? 1 : 0).Append('\t')
-             .Append(Cfg.AutoSleep).Append('\t').Append(Cfg.Key).Append('\t').Append(Cfg.TotalFlashes).Append('\t').Append(Cfg.TotalAfk + SessionAfk()).Append('\t').Append(Startup.On ? 1 : 0).Append('\t').Append(extra).Append('\t').Append(Cfg.Multi ? 1 : 0).Append('\t').Append(Cfg.LaunchDelay).Append('\t').Append(Cfg.FullClose ? 1 : 0).Append('\t').Append(Cfg.PalAlert ? 1 : 0).Append('\t').Append(Cfg.CapMode).Append('\t').Append(Cfg.Cap).Append('\t').Append(Cfg.PalQuiet ? 1 : 0).Append('\t').Append(Cfg.Seen).Append('\t').Append(Cfg.Volume).Append('\t').Append(Cfg.Sound).Append('\t').Append(Cfg.PalSound).Append('\t').Append(Cfg.AutoCheck ? 1 : 0).Append('\n');
+             .Append(Cfg.AutoSleep).Append('\t').Append(Cfg.Key).Append('\t').Append(Cfg.TotalFlashes).Append('\t').Append(Cfg.TotalAfk + SessionAfk()).Append('\t').Append(Startup.On ? 1 : 0).Append('\t').Append(extra).Append('\t').Append(Cfg.Multi ? 1 : 0).Append('\t').Append(Cfg.LaunchDelay).Append('\t').Append(Cfg.FullClose ? 1 : 0).Append('\t').Append(Cfg.PalAlert ? 1 : 0).Append('\t').Append(Cfg.CapMode).Append('\t').Append(Cfg.Cap).Append('\t').Append(Cfg.PalQuiet ? 1 : 0).Append('\t').Append(Cfg.Seen).Append('\t').Append(Cfg.Volume).Append('\t').Append(Cfg.Sound).Append('\t').Append(Cfg.PalSound).Append('\t').Append(Cfg.AutoCheck ? 1 : 0).Append('\t').Append(Tiled ? 1 : 0).Append('\t').Append(Cfg.AutoTile ? 1 : 0).Append('\t').Append(Cfg.TileOn).Append('\n');
             foreach (var i in Items)
             {
                 double remind = i.RemindAt == DateTime.MinValue ? -1 : Math.Max(0, (i.RemindAt - DateTime.UtcNow).TotalSeconds);
