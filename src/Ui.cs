@@ -258,7 +258,7 @@ namespace RobloxHub
         public Brush Face { get { return Get<Brush>("Face", Brushes.Transparent); } }
         public string Action { get { return Get("Action", "Lancer"); } }
         // Triangle pour lancer, croix pour annuler, flèches pour se reconnecter.
-        public string Glyph { get { return !Free ? "\uE711" : Expired ? "\uE72C" : "\uE768"; } }
+        public string Glyph { get { return !Free ? "\uE711" : Expired ? "\uE72C" : "\uF5B0"; } }
         // Sous le nom, seulement s'il y a quelque chose à dire.
         public string Short { get { return Get("Short", ""); } }
         public bool HasShort { get { return Short != ""; } }
@@ -679,7 +679,8 @@ namespace RobloxHub
         static void Dragging()
         {
             var list = F<ItemsControl>("People"); var tick = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
-            list.PreviewMouseLeftButtonDown += (s, e) => { justDragged = false; var r = Up<ButtonBase>(e.OriginalSource, null) != null ? null : Up<Border>(e.OriginalSource, "row"); grabbed = r == null ? null : (AccVm)r.DataContext; grabAt = e.GetPosition(list); };
+            // La photo est un bouton, mais on peut aussi saisir le compte par elle.
+            list.PreviewMouseLeftButtonDown += (s, e) => { justDragged = false; var on = Up<ButtonBase>(e.OriginalSource, null); var r = on != null && (on.Tag as string) != "acc" ? null : Up<Border>(e.OriginalSource, "row"); grabbed = r == null ? null : (AccVm)r.DataContext; grabAt = e.GetPosition(list); };
             list.PreviewMouseMove += (s, e) =>
             {
                 if (e.LeftButton != MouseButtonState.Pressed) { grabbed = null; return; }

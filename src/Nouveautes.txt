@@ -1,3 +1,8 @@
+# 0.13.3 | 30/12/2026 | Un survol plus propre
+~ Quand tu passes la souris sur un compte, sa photo devient le bouton pour jouer : elle s'assombrit et le symbole apparaît dessus. Le carré blanc a disparu.
+~ La case pour choisir un compte et les trois petits points sont plus discrets et bien alignés dans les coins.
+~ La bulle d'information s'ouvre sous le compte et ne cache plus son pseudo.
+
 # 0.13.2 | 30/12/2026 | Tous tes Roblox à l'écran
 + Bouton « Ranger » dans l'onglet Comptes : tous les Roblox ouverts sont redimensionnés pour tenir ensemble, sur l'écran de ton choix ou sur tous. « Remettre comme avant » rend à chacun sa place et sa taille.
 + En option, le rangement se refait tout seul quand un compte s'ouvre ou se ferme.

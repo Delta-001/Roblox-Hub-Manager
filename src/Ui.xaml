@@ -198,6 +198,49 @@
       </Setter.Value></Setter>
     </Style>
 
+    <!-- Au survol d'un visage : la photo devient elle-même le bouton. Le voile est noir dans tous les thèmes, pour que le symbole blanc se lise sur n'importe quelle photo. -->
+    <Style x:Key="FaceFocus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate><Ellipse Stroke="{DynamicResource Ink}" StrokeThickness="2" Margin="-4"/></ControlTemplate></Setter.Value></Setter></Style>
+    <Style x:Key="FaceButton" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource FaceFocus}"/><Setter Property="Foreground" Value="#FFFFFF"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Grid>
+            <Ellipse x:Name="Veil" Fill="#000000" Opacity="0.55"/>
+            <Ellipse x:Name="Halo" Margin="-4" Stroke="{DynamicResource On}" StrokeThickness="2" Opacity="0" IsHitTestVisible="False"/>
+            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5"><ContentPresenter.RenderTransform><ScaleTransform x:Name="Z"/></ContentPresenter.RenderTransform></ContentPresenter>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Trigger.EnterActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Halo" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.14"/><DoubleAnimation Storyboard.TargetName="Z" Storyboard.TargetProperty="ScaleX" To="1.15" Duration="0:0:0.14"/><DoubleAnimation Storyboard.TargetName="Z" Storyboard.TargetProperty="ScaleY" To="1.15" Duration="0:0:0.14"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard><DoubleAnimation Storyboard.TargetName="Halo" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/><DoubleAnimation Storyboard.TargetName="Z" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.18"/><DoubleAnimation Storyboard.TargetName="Z" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Veil" Property="Opacity" Value="0.7"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+    <!-- Les deux coins d'une carte : même taille, même gris, sans fond. -->
+    <Style x:Key="Dots" TargetType="Button">
+      <Setter Property="Width" Value="26"/><Setter Property="Height" Value="26"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource FaceFocus}"/><Setter Property="Foreground" Value="{DynamicResource Mute}"/>
+      <Setter Property="ToolTip" Value="Plus d'options"/><Setter Property="AutomationProperties.Name" Value="Plus d'options"/><Setter Property="ToolTipService.Placement" Value="Top"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="Button"><Grid Background="Transparent"><StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"><Ellipse Width="3.5" Height="3.5" Fill="{TemplateBinding Foreground}"/><Ellipse Width="3.5" Height="3.5" Margin="2.5,0" Fill="{TemplateBinding Foreground}"/><Ellipse Width="3.5" Height="3.5" Fill="{TemplateBinding Foreground}"/></StackPanel></Grid></ControlTemplate>
+      </Setter.Value></Setter>
+      <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Trigger></Style.Triggers>
+    </Style>
+    <Style x:Key="Choice" TargetType="CheckBox">
+      <Setter Property="Width" Value="26"/><Setter Property="Height" Value="26"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource FaceFocus}"/><Setter Property="ToolTipService.Placement" Value="Top"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="CheckBox">
+          <Grid Background="Transparent"><Ellipse x:Name="O" Width="18" Height="18" Stroke="{DynamicResource Mute}" StrokeThickness="1.5"/><Path x:Name="V" Width="18" Height="18" Data="M5,9.3 L7.8,12 L13,6.4" Stroke="{DynamicResource Mute}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Hidden"/></Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="O" Property="Stroke" Value="{DynamicResource Ink}"/><Setter TargetName="V" Property="Stroke" Value="{DynamicResource Ink}"/><Setter TargetName="V" Property="Visibility" Value="Visible"/></Trigger>
+            <Trigger Property="IsChecked" Value="True"><Setter TargetName="O" Property="Fill" Value="{DynamicResource On}"/><Setter TargetName="O" Property="Stroke" Value="{DynamicResource On}"/><Setter TargetName="V" Property="Stroke" Value="{DynamicResource OnKnob}"/><Setter TargetName="V" Property="Visibility" Value="Visible"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value></Setter>
+    </Style>
+
     <!-- Bouton rond et discret posé sur un visage ou une tuile. -->
     <Style x:Key="Dot" TargetType="Button" BasedOn="{StaticResource Pill}"><Setter Property="Width" Value="26"/><Setter Property="Height" Value="26"/><Setter Property="Padding" Value="0"/></Style>
     <Style x:Key="Little" TargetType="Button" BasedOn="{StaticResource Pill}"><Setter Property="Height" Value="28"/><Setter Property="Padding" Value="10,0"/><Setter Property="FontSize" Value="12"/></Style>
@@ -272,7 +315,7 @@
               <DockPanel Margin="0,2,0,0"><Ellipse Width="7" Height="7" Fill="{Binding Light}" VerticalAlignment="Center" Margin="0,1,7,0"/><TextBlock Text="{Binding Line}" Style="{StaticResource Dim}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Status}"/></DockPanel>
             </StackPanel>
             <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right"><TextBlock Text="{Binding Clock}" FontWeight="Medium" TextAlignment="Right" Margin="0,0,5,3" ToolTip="{Binding ClockTip}"/>
-              <Button Tag="more" Style="{StaticResource Chrome}" Content="⋯" FontSize="18" Width="28" Height="24" HorizontalAlignment="Right" ToolTip="Plus d'options" AutomationProperties.Name="Plus d'options"/></StackPanel>
+              <Button Tag="more" Style="{StaticResource Dots}" Height="24" HorizontalAlignment="Right"/></StackPanel>
           </Grid>
           <Button Tag="adopt" Style="{StaticResource Hot}" Content="Ajouter ce compte" Height="34" Margin="10,0,10,12" Visibility="{Binding CanAdopt, Converter={StaticResource Vis}}" ToolTip="Tu te connectes une fois sur la page de Roblox, et l'app pourra ensuite le lancer"/>
         </StackPanel>
@@ -291,20 +334,26 @@
 
     <!-- Un compte fermé. -->
     <DataTemplate x:Key="RestFace">
-      <Border x:Name="Row" Tag="row" CornerRadius="12" Width="112" Padding="6,10,6,10" Margin="0,0,6,6" BorderThickness="2" BorderBrush="Transparent" Background="Transparent" Cursor="Hand" ToolTip="{Binding Tip}">
+      <Border x:Name="Row" Tag="row" CornerRadius="12" Width="112" Padding="6,10,6,10" Margin="0,0,6,6" BorderThickness="2" BorderBrush="Transparent" Background="Transparent" Cursor="Hand" ToolTip="{Binding Tip}" ToolTipService.Placement="Bottom" ToolTipService.VerticalOffset="4" ToolTipService.InitialShowDelay="700">
         <Grid><StackPanel>
           <Grid Width="64" Height="64" HorizontalAlignment="Center"><Ellipse Fill="{DynamicResource Raised}" Stroke="{DynamicResource Hair}"/><TextBlock Text="{Binding Letter}" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="22" FontWeight="Medium" Foreground="{DynamicResource Mute}"/><Ellipse Fill="{Binding Face}"/>
-            <Button x:Name="Play" Tag="acc" Style="{StaticResource Hot}" Width="40" Height="40" Padding="0" Opacity="0" ToolTip="{Binding Action}" AutomationProperties.Name="{Binding Action}"><TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}"/></Button></Grid>
+            <Button x:Name="Play" Tag="acc" Style="{StaticResource FaceButton}" Opacity="0" ToolTip="{Binding Action}" ToolTipService.Placement="Top" ToolTipService.VerticalOffset="-6" AutomationProperties.Name="{Binding Action}"><TextBlock Text="{Binding Glyph}" Style="{StaticResource Icon}" FontSize="22"/></Button></Grid>
           <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Medium" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,8,0,0"/>
           <TextBlock Text="{Binding Short}" Style="{StaticResource Dim}" Foreground="{Binding Light}" FontSize="12" TextAlignment="Center" TextTrimming="CharacterEllipsis" MaxHeight="32" Visibility="{Binding HasShort, Converter={StaticResource Vis}}"/>
         </StackPanel>
-        <Button x:Name="More" Tag="more" Style="{StaticResource Chrome}" Content="⋯" FontSize="17" Width="26" Height="24" Margin="0,-7,-3,0" HorizontalAlignment="Right" VerticalAlignment="Top" Opacity="0" ToolTip="Plus d'options" AutomationProperties.Name="Plus d'options"/>
-        <CheckBox x:Name="Tick" Style="{StaticResource Tick}" IsChecked="{Binding Picked}" AutomationProperties.Name="{Binding Name}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-1,-5,0,0" Opacity="0" ToolTip="Ajouter à la sélection"/></Grid>
+        <Button x:Name="More" Tag="more" Style="{StaticResource Dots}" Margin="0,-10,-6,0" HorizontalAlignment="Right" VerticalAlignment="Top" Opacity="0"/>
+        <CheckBox x:Name="Tick" Style="{StaticResource Choice}" IsChecked="{Binding Picked}" AutomationProperties.Name="{Binding Name}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-6,-10,0,0" Opacity="0" ToolTip="Ajouter à la sélection"/></Grid>
       </Border>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding Free}" Value="False"><Setter TargetName="Play" Property="Opacity" Value="1"/></DataTrigger>
         <DataTrigger Binding="{Binding Picked}" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Surface}"/><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource On}"/><Setter TargetName="Tick" Property="Opacity" Value="1"/></DataTrigger>
-        <Trigger SourceName="Row" Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Surface}"/><Setter TargetName="Play" Property="Opacity" Value="1"/><Setter TargetName="More" Property="Opacity" Value="1"/><Setter TargetName="Tick" Property="Opacity" Value="1"/></Trigger>
+        <!-- Sans valeur d'arrivée, le fondu de sortie revient à l'état normal : visible si le compte est choisi, en cours de lancement ou au clavier. -->
+        <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+          <Setter TargetName="Row" Property="Background" Value="{DynamicResource Surface}"/>
+          <Trigger.EnterActions><BeginStoryboard><Storyboard Duration="0:0:0.14"><DoubleAnimation Storyboard.TargetName="Play" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.14"/><DoubleAnimation Storyboard.TargetName="More" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.14"/><DoubleAnimation Storyboard.TargetName="Tick" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.14"/></Storyboard></BeginStoryboard></Trigger.EnterActions>
+          <Trigger.ExitActions><BeginStoryboard><Storyboard Duration="0:0:0.18"><DoubleAnimation Storyboard.TargetName="Play" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/><DoubleAnimation Storyboard.TargetName="More" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/><DoubleAnimation Storyboard.TargetName="Tick" Storyboard.TargetProperty="Opacity" Duration="0:0:0.18"/></Storyboard></BeginStoryboard></Trigger.ExitActions>
+        </Trigger>
+        <MultiDataTrigger><MultiDataTrigger.Conditions><Condition Binding="{Binding IsMouseOver, ElementName=Row}" Value="True"/><Condition Binding="{Binding Picked}" Value="False"/></MultiDataTrigger.Conditions><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource Hair}"/></MultiDataTrigger>
         <Trigger SourceName="Row" Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Play" Property="Opacity" Value="1"/><Setter TargetName="More" Property="Opacity" Value="1"/><Setter TargetName="Tick" Property="Opacity" Value="1"/></Trigger>
         <DataTrigger Binding="{Binding Held}" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource Hover}"/><Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource On}"/></DataTrigger>
       </DataTemplate.Triggers>
@@ -313,7 +362,7 @@
     <DataTemplate x:Key="TeamChip">
       <Border CornerRadius="18" Background="{DynamicResource Raised}" BorderBrush="{DynamicResource Hair}" BorderThickness="1" Margin="0,0,8,6"><StackPanel Orientation="Horizontal">
         <Button Tag="team" Style="{StaticResource Pill}" Height="34" Background="Transparent" BorderThickness="0" Padding="12,0,8,0" ToolTip="{Binding Tip}" AutomationProperties.Name="{Binding Name}"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource Icon}" FontSize="12" Foreground="{DynamicResource On}" Margin="0,0,9,0"/><TextBlock Text="{Binding Name}"/><TextBlock Text="{Binding Count}" Foreground="{DynamicResource Mute}" Margin="7,0,0,0"/></StackPanel></Button>
-        <Button Tag="tmore" Style="{StaticResource Chrome}" Content="⋯" FontSize="17" Height="34" Width="30" ToolTip="Modifier cette équipe" AutomationProperties.Name="Modifier cette équipe"/>
+        <Button Tag="tmore" Style="{StaticResource Dots}" Height="34" Width="30" ToolTip="Modifier cette équipe" AutomationProperties.Name="Modifier cette équipe"/>
       </StackPanel></Border>
     </DataTemplate>
 
