@@ -1,3 +1,18 @@
+# 1.2.0 | 2027-01-02 | Prism
++ 7 background styles (Aurora, Spotlight, Dots, Neon, Glass, Crystal or Classic) and 6 window layouts. Everything is in Settings, Appearance.
++ 6 new themes: Ocean, Forest, Ruby, Graphite, Sand and Lavender. You can also choose your accent color, the card size and your own background image.
++ Tabs and sections of the Games tab: change their order, or hide the ones you don't use.
++ Private servers pinned above the recent games, for each account and in the order you want.
++ Recent games: the app also reads the list from Roblox, so games played without it show up.
++ Right-click an account: join a game or a private server, or put it in a group or team that already exists.
++ 7 keyboard shortcuts you choose yourself, in the settings.
++ Every three days the app checks that your accounts are still signed in, and it reminds you of those not used for a week.
+~ The bubble and the “My Roblox” list use the colors of your theme.
+~ The delay between two accounts can go down to zero, instead of 3 seconds at least.
+~ Scrolling is smooth everywhere, and the log no longer jumps while you read it.
+! The app could close on its own when the Internet was down.
+! The buttons at the top right were cut off in a small window.
+
 # 1.1.0 | 2026-12-31 | Your recent games
 + Games tab: a “Recent games” section shows where the selected account played, private servers included. One click takes you back.
 + The app now remembers 30 sessions per account instead of 6. The three small dots add a game to your list or remove it from the recent ones.

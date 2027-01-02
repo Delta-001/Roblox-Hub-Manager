@@ -74,7 +74,8 @@ namespace RobloxHub
     // Des tuiles de même largeur qui remplissent la ligne, sans jamais devenir énormes.
     public class Stage : Panel
     {
-        const double Small = 236, Big = 320;
+        // Scale : taille des cartes choisie dans Réglages.
+        public static double Scale = 1; static double Small { get { return 236 * Scale; } } static double Big { get { return 320 * Scale; } }
         double Cell(double w, out int cols)
         {
             int n = Math.Max(1, InternalChildren.Count); if (double.IsInfinity(w) || w <= 0) { cols = n; return Big; }
@@ -203,7 +204,7 @@ namespace RobloxHub
             var d = F<Dial>(dial); if (!d.IsMouseCaptured && Math.Abs(d.Value - v) > 0.001) d.Value = v; d.Active = on; var t = F<TextBox>(box); if (!t.IsKeyboardFocused && t.Text != text) t.Text = text; t.FontSize = text == "∞" ? 26 : text.Length > 8 ? 13 : text.Length > 6 ? 15 : 17;
         }
 
-        static Button Word(string n, string text, bool on) { var b = F<Button>(n); if (!Equals(b.Content, text)) b.Content = text; b.SetResourceReference(Control.ForegroundProperty, on ? "On" : "Ink"); return b; }
+        static Button Word(string n, string text, bool on) { var b = F<Button>(n); if (!Equals(b.Content, text)) b.Content = text; b.SetResourceReference(Control.ForegroundProperty, on ? "Good" : "Ink"); return b; }
 
         static int Idle(List<AccVm> l) { int n = 0; foreach (var a in l) if (!a.Live && a.Free && !a.Expired) n++; return n; }
 
@@ -259,9 +260,10 @@ namespace RobloxHub
 
         static string Typed() { return F<TextBox>("Place").Text.Trim().Replace("\t", " "); }
 
-        static void NewTeam()
+        static void NewTeam() { NewTeam(F<Button>("NewTeam"), Subjects()); }
+        static void NewTeam(UIElement b, List<AccVm> who)
         {
-            var b = F<Button>("NewTeam"); var who = Subjects(); string where = Typed();
+            string where = Typed();
             if (who.Count == 0) { var m = Menu(b); m.Items.Add(new MenuItem { Header = L.T("Choisis d'abord les comptes de l'équipe, avec Ctrl + clic"), IsEnabled = false }); m.IsOpen = true; return; }
             Ask(b, L.T("Nom de l'équipe : ") + who.Count + (who.Count > 1 ? L.T(" comptes") : L.T(" compte")) + (where == "" ? L.T(", accueil de Roblox") : L.T(", jeu écrit au-dessus")), "", 30, s => { if (s != "") { read = ""; Send("teamput", "", s, string.Join(",", who.ConvertAll(a => a.Id)), where); } });
         }
@@ -293,10 +295,10 @@ namespace RobloxHub
             if (who.Count == 0) return; Item(m, who.Count == 1 ? L.T("Fermer Roblox…") : L.T("Fermer les ") + who.Count + L.T(" Roblox…"), () => { var c = Menu(b); Item(c, who.Count == 1 ? L.T("Oui, quitter la partie de ") + who[0].Name : L.T("Oui, quitter les ") + who.Count + L.T(" parties"), () => Send("accclose", string.Join(",", who.ConvertAll(a => a.Id)))); Item(c, L.T("Annuler"), () => { }); c.IsOpen = true; });
         }
 
-        static void Crowd(Button b, List<AccVm> who, List<CardVm> tiles)
+        static void Crowd(UIElement b, List<AccVm> who, List<CardVm> tiles)
         {
-            var m = Menu(b); if (tiles.Count > 0) Item(m, L.T("Tester l'anti-AFK"), () => { foreach (var c in tiles) Send("flash", c.Id); }); if (who.Count > 0) Item(m, L.T("Enregistrer comme équipe…"), NewTeam);
-            if (who.Count > 0) Item(m, L.T("Mettre dans un groupe…"), () => Ask(b, L.T("Groupe de ces ") + who.Count + L.T(" comptes (vide : aucun)"), "", 30, s => { foreach (var a in who) Send("accset", a.Id, "group", s); })); var live = who.FindAll(a => a.Live); if (live.Count > 0) Rule(m); Leave(m, b, live); Rule(m); Item(m, L.T("Ne rien choisir"), Clear); m.IsOpen = true;
+            var m = Menu(b); if (tiles.Count > 0) Item(m, L.T("Tester l'anti-AFK"), () => { foreach (var c in tiles) Send("flash", c.Id); });
+            if (who.Count > 0) { Bunch(m, b, who); Crew(m, b, who); } var live = who.FindAll(a => a.Live); if (live.Count > 0) Rule(m); Leave(m, b, live); Rule(m); Item(m, L.T("Ne rien choisir"), Clear); m.IsOpen = true;
         }
 
         static bool tiled, autoTile; static string tileOn = "";

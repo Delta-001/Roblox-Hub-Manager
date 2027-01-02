@@ -13,6 +13,8 @@ namespace RobloxHub
         // Identifiant de navigateur donné à Roblox au lancement : c'est lui qui relie une fenêtre à son compte.
         public string Tracker = "";
         public DateTime LastUse = DateTime.MinValue;
+        // La dernière fois que Roblox a confirmé que sa connexion marche.
+        public DateTime Checked = DateTime.MinValue;
         public bool Expired;
         // Clé de session, chiffrée même en mémoire. Elle ne quitte ce processus que vers roblox.com.
         public byte[] Secret;
@@ -36,6 +38,9 @@ namespace RobloxHub
     // Une partie jouée par un compte. Share, Link et Access : le serveur privé, s'il y en avait un. Owner : à qui il est.
     class Past { public string Account = "", Universe = "", Place = "", Name = "", Share = "", Link = "", Access = "", Owner = ""; public DateTime At; public bool Private { get { return Share != "" || Link != "" || Access != ""; } } }
 
+    // Un serveur privé épinglé par un compte. Key : sa fiche (lien complet, ou « vps: » et son numéro). Access : sa clé, jamais montrée.
+    class Pin { public string Id = "", Account = "", Universe = "", Place = "", Key = "", Access = "", Owner = "", Name = ""; }
+
     // Les comptes, dans un fichier que seule cette session Windows peut déchiffrer. Aucun mot de passe n'y est gardé.
     class Vault
     {
@@ -51,6 +56,10 @@ namespace RobloxHub
         public readonly List<Team> Teams = new List<Team>();
         // Les dernières parties, la plus récente d'abord.
         public readonly List<Past> Pasts = new List<Past>();
+        // Les serveurs épinglés, dans l'ordre choisi.
+        public readonly List<Pin> Pins = new List<Pin>();
+        // Jeux récents venus de Roblox et masqués ici : compte, barre, univers.
+        public readonly HashSet<string> Hidden = new HashSet<string>();
         // Pour chaque jeu favori, la date de sa dernière mise à jour connue.
         public readonly Dictionary<string, DateTime> Builds = new Dictionary<string, DateTime>();
         // Le fichier existe mais n'a pas pu être lu : on n'enregistre rien, pour ne pas l'écraser.
@@ -110,12 +119,15 @@ namespace RobloxHub
                 // Une ligne chacun : une ancienne version les saute sans rien casser.
                 if (k == "clochejeu") { var q = v.Split(new[] { '|' }, 3); if (q.Length == 3) { Dictionary<string, string> d; if (!BellGames.TryGetValue(q[0], out d)) BellGames[q[0]] = d = new Dictionary<string, string>(); d[q[1]] = q[2]; } continue; }
                 if (k == "equipe") { var q = v.Split(new[] { '|' }, 3); if (q.Length == 3) { var t = new Team { Target = q[1], Name = q[2] }; t.Ids.AddRange(q[0].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)); Teams.Add(t); } continue; }
+                if (k == "epingle") { var q = v.Split(new[] { '|' }, 8); if (q.Length == 8) Pins.Add(new Pin { Id = q[0], Account = q[1], Universe = q[2], Place = q[3], Key = q[4], Access = q[5], Owner = q[6], Name = q[7] }); continue; }
+                if (k == "masque") { Hidden.Add(v); continue; }
                 if (k == "partie") { var q = v.Split(new[] { '|' }, 9); if (q.Length == 9 && long.TryParse(q[3], out n) && n > 0) Pasts.Add(new Past { Account = q[0], Universe = q[1], Place = q[2], At = DateTime.FromFileTimeUtc(n), Share = q[4], Link = q[5], Access = q[6], Owner = q[7], Name = q[8] }); continue; }
                 if (g != null) switch (k) { case "cible": g.Target = v; break; case "nom": g.Name = v; break; case "favori": g.Star = v == "1"; break; case "garde": g.Kept = v == "1"; break; case "prive": g.Private = v == "1"; break; case "place": g.Place = v; break; case "univers": g.Universe = v; break; case "titre": g.Label = v; break; case "proprio": g.Owner = v; break; case "rangement": g.Group = v; break; case "acces": g.Access = v; break; }
                 if (a != null) switch (k)
                 {
                     case "id": a.Id = v; break; case "nom": a.Name = v; break; case "affiche": a.Display = v; break; case "groupe": a.Group = v; break; case "note": a.Note = v; break;
                     case "suivi": a.Tracker = v; break; case "expire": a.Expired = v == "1"; break; case "session": a.Secret = Seal(v); break;
+                    case "verif": if (long.TryParse(v, out n) && n > 0) a.Checked = DateTime.FromFileTimeUtc(n); break;
                     case "vu": if (long.TryParse(v, out n) && n > 0) a.LastUse = DateTime.FromFileTimeUtc(n); break;
                 }
             }
@@ -132,10 +144,12 @@ namespace RobloxHub
             foreach (var g in BellGames) if (Bells.ContainsKey(g.Key)) foreach (var u in g.Value) b.Append("clochejeu=").Append(g.Key).Append('|').Append(u.Key).Append('|').Append(u.Value).Append('\n');
             foreach (var u in Builds) b.Append("maj=").Append(u.Key).Append('|').Append(u.Value.ToFileTimeUtc()).Append('\n');
             foreach (var t in Teams) b.Append("equipe=").Append(string.Join(",", t.Ids)).Append('|').Append(t.Target).Append('|').Append(t.Name).Append('\n');
+            foreach (var p in Pins) b.Append("epingle=").Append(p.Id).Append('|').Append(p.Account).Append('|').Append(p.Universe).Append('|').Append(p.Place).Append('|').Append(p.Key).Append('|').Append(p.Access).Append('|').Append(p.Owner).Append('|').Append(p.Name).Append('\n');
+            foreach (string h in Hidden) b.Append("masque=").Append(h).Append('\n');
             foreach (var p in Pasts) b.Append("partie=").Append(p.Account).Append('|').Append(p.Universe).Append('|').Append(p.Place).Append('|').Append(p.At.ToFileTimeUtc()).Append('|').Append(p.Share).Append('|').Append(p.Link).Append('|').Append(p.Access).Append('|').Append(p.Owner).Append('|').Append(p.Name).Append('\n');
             foreach (var a in Accounts)
                 b.Append("[compte]\nid=").Append(a.Id).Append("\nnom=").Append(a.Name).Append("\naffiche=").Append(a.Display).Append("\ngroupe=").Append(a.Group).Append("\nnote=").Append(a.Note)
-                 .Append("\nsuivi=").Append(a.Tracker).Append("\nexpire=").Append(a.Expired ? 1 : 0).Append("\nvu=").Append(a.LastUse == DateTime.MinValue ? 0 : a.LastUse.ToFileTimeUtc()).Append("\nsession=").Append(Open(a.Secret)).Append('\n');
+                 .Append("\nsuivi=").Append(a.Tracker).Append("\nexpire=").Append(a.Expired ? 1 : 0).Append("\nvu=").Append(a.LastUse == DateTime.MinValue ? 0 : a.LastUse.ToFileTimeUtc()).Append("\nverif=").Append(a.Checked == DateTime.MinValue ? 0 : a.Checked.ToFileTimeUtc()).Append("\nsession=").Append(Open(a.Secret)).Append('\n');
             foreach (var g in Games) b.Append("[jeu]\ncible=").Append(g.Target).Append("\nnom=").Append(g.Name).Append("\nfavori=").Append(g.Star ? 1 : 0).Append("\ngarde=").Append(g.Kept ? 1 : 0).Append("\nprive=").Append(g.Private ? 1 : 0)
                 .Append("\nplace=").Append(g.Place).Append("\nunivers=").Append(g.Universe).Append("\ntitre=").Append(g.Label).Append("\nproprio=").Append(g.Owner).Append("\nrangement=").Append(g.Group).Append("\nacces=").Append(g.Access).Append('\n');
             try

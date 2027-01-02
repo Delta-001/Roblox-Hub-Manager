@@ -7,7 +7,7 @@ New-Item -ItemType Directory -Force $Out | Out-Null
 
 if (-not (Test-Path "$src\icon.ico")) {
     &"$fw\csc.exe" /nologo /codepage:65001 /target:exe /out:"$env:TEMP\rhm_icon.exe" /main:RobloxHub.IconMaker /r:System.Drawing.dll /r:System.Windows.Forms.dll `
-(Get-ChildItem "$src\*.cs" | Where-Object Name -notin 'Program.cs', 'Ui.cs', 'DeckUi.cs', 'ReglagesUi.cs', 'StatsUi.cs', 'RecentUi.cs' | ForEach-Object FullName)
+(Get-ChildItem "$src\*.cs" | Where-Object Name -notin 'Program.cs', 'Ui.cs', 'DeckUi.cs', 'ReglagesUi.cs', 'StatsUi.cs', 'RecentUi.cs', 'SmoothUi.cs', 'BackUi.cs', 'LookUi.cs', 'KeysUi.cs', 'StylesUi.cs', 'PlacesUi.cs', 'FilmUi.cs' | ForEach-Object FullName)
     & "$env:TEMP\rhm_icon.exe" "$src\icon.ico"
     Remove-Item "$env:TEMP\rhm_icon.exe" -Force
 }

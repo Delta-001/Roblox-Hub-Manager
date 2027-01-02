@@ -1,3 +1,18 @@
+# 1.2.0 | 02/01/2027 | Prisme
++ 7 styles pour le fond (Aurore, Projecteur, Points, Néon, Verre, Cristal ou Classique) et 6 dispositions de la fenêtre. Tout est dans Réglages, Apparence.
++ 6 nouveaux thèmes : Océan, Forêt, Rubis, Graphite, Sable et Lavande. Tu peux aussi choisir ta couleur d'accent, la taille des cartes et ta propre image de fond.
++ Onglets et sections de l'onglet Jeux : change leur ordre ou masque ceux qui ne te servent pas.
++ Serveurs privés épinglés au-dessus des jeux récents, pour chaque compte et dans l'ordre que tu veux.
++ Jeux récents : l'app lit aussi la liste de Roblox, donc les parties jouées sans elle apparaissent.
++ Clic droit sur un compte : rejoindre un jeu, un serveur privé, ou le mettre dans un groupe ou une équipe qui existe déjà.
++ 7 raccourcis clavier à choisir toi-même, dans les réglages.
++ L'app vérifie tous les trois jours que tes comptes sont toujours connectés, et te rappelle ceux qui n'ont pas servi depuis une semaine.
+~ La bulle et la liste « Mes Roblox » prennent les couleurs de ton thème.
+~ Le délai entre deux comptes peut descendre à zéro, au lieu de 3 secondes au minimum.
+~ Le défilement est fluide partout, et le journal ne saute plus pendant que tu le lis.
+! L'app pouvait se fermer toute seule quand Internet était coupé.
+! Les boutons en haut à droite étaient coupés dans une petite fenêtre.
+
 # 1.1.0 | 31/12/2026 | Tes jeux récents
 + Onglet Jeux : une section « Jeux récents » montre où le compte choisi a joué, serveurs privés compris. Un clic suffit pour y retourner.
 + L'app retient maintenant 30 parties par compte au lieu de 6. Les trois petits points ajoutent un jeu à ta liste ou le retirent des récents.

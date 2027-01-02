@@ -136,10 +136,10 @@ namespace RobloxHub
         // seen : la dernière version dont les nouveautés ont été montrées.
         static void Greet(string seen)
         {
-            if (greeted) return; greeted = true; string me = Updater.Name(Updater.Mine); if (seen == me) return; Send("glob", "seen", 1);
+            if (greeted) return; greeted = true; FilmWipe(); string me = Updater.Name(Updater.Mine); if (seen == me) return; Send("glob", "seen", 1);
             var from = Release.Read("# " + seen + " | | x"); Version old = from.Count > 0 ? from[0].Value : new Version(0, 0, 0); var all = Releases(); var l = all.FindAll(r => old > new Version(0, 0, 0) && r.Value > old); if (l.Count == 0 && all.Count > 0) l.Add(all[0]); if (l.Count == 0 || old > all[0].Value) return;
             var p = F<StackPanel>("WhatsList"); p.Children.Clear(); F<TextBlock>("WhatsSub").Text = L.T("Tu as maintenant la version ") + me + (seen != "" ? L.T(", après la ") + seen : "") + "."; for (int i = 0; i < l.Count && i < 8; i++) { var s = new StackPanel { Margin = new Thickness(0, i == 0 ? 0 : 26, 0, 0) }; s.Children.Add(Text((l.Count > 1 ? l[i].Number + " · " : "") + l[i].Title, 17, FontWeights.Medium, "Ink")); Changes(s, l[i]); p.Children.Add(s); }
-            Whats(true);
+            if (FilmDue(old)) { var big = all.Find(r => r.Value == FilmOf); FilmPlay("Roblox Hub Manager " + Updater.Name(FilmOf) + (big == null ? "" : " · " + big.Title), () => Whats(true)); } else Whats(true);
         }
 
         // Les miniatures passeraient par-dessus : elles s'effacent tant que ce panneau est ouvert.

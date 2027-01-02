@@ -718,3 +718,155 @@ Tout voir (	Show all (
 Ajouter à mes jeux	Add to my games
 Retirer des jeux récents	Remove from recent games
 Jeux récents	Recent games
+Image de fond	Background image
+Une image à toi, derrière toute l'app. Elle reste sur ton PC.	Your own image, behind the whole app. It stays on your PC.
+Choisir…	Choose…
+Changer…	Change…
+Visibilité : 	Visibility: 
+Flou : aucun	Blur: none
+Flou : 	Blur: 
+Visibilité de l'image	Image visibility
+Flou de l'image	Image blur
+Choisir une image de fond	Choose a background image
+Images	Images
+Cette image n'a pas pu être lue. Essaie un fichier JPG ou PNG.	This image couldn't be read. Try a JPG or PNG file.
+aucun délai	no delay
+Le compte suivant attend toujours que la fenêtre précédente soit ouverte. Ajoute un délai si Roblox refuse des connexions.	The next account always waits for the previous window to open. Add a delay if Roblox refuses connections.
+Roblox demande d'attendre, nouvel essai…	Roblox asks to wait, trying again…
+Serveur de 	Server of 
+Ton serveur	Your server
+Joué sur Roblox	Played on Roblox
+Jeux récents de 	Recent games of 
+ : Roblox n'en a donné aucun. Rubriques reçues : 	: Roblox returned none. Sections received: 
+aucune	none
+ reçus de Roblox.	 received from Roblox.
+Serveurs privés épinglés	Pinned private servers
+Vers la gauche	To the left
+Vers la droite	To the right
+Déplacer à gauche	Move left
+Déplacer à droite	Move right
+Détacher	Unpin
+Détacher des serveurs épinglés	Unpin this server
+Épingler ce serveur	Pin this server
+Épingler au-dessus des jeux récents, pour ce compte	Pin above the recent games, for this account
+Mettre dans un groupe	Add to a group
+Changer de groupe	Change group
+Mettre dans une équipe	Add to a team
+Nouvelle équipe…	New team…
+Rejoindre le jeu	Join the game
+Tous ses serveurs privés…	All its private servers…
+Avec quel compte ?	With which account?
+Couleur d'accent	Accent color
+Boutons, interrupteurs, cadrans et lumières. Les voyants des comptes gardent leur couleur.	Buttons, switches, dials and lights. The account indicators keep their color.
+Taille des cartes	Card size
+Comptes, jeux et amis.	Accounts, games and friends.
+Petites	Small
+Normales	Normal
+Grandes	Large
+Les lumières derrière l'app, de discrètes à fortes.	The lights behind the app, from subtle to strong.
+Force des effets	Effect strength
+Force des effets : 	Effect strength: 
+aucun	none
+Onglets	Tabs
+Le premier s'ouvre au démarrage.	The first one opens at startup.
+Sections de l'onglet Jeux	Sections of the Games tab
+Change leur ordre, ou masque-les.	Change their order, or hide them.
+Favoris et groupes	Favorites and groups
+Couleur du thème	Theme color
+Rouge	Red
+Orange	Orange
+Jaune	Yellow
+Vert	Green
+Turquoise	Turquoise
+Bleu	Blue
+Violet	Purple
+Rose	Pink
+Autre couleur…	Other color…
+Teinte	Hue
+Clarté	Lightness
+Choisir	Choose
+Monter	Move up
+Descendre	Move down
+Toujours visible	Always visible
+Afficher	Show
+Océan	Ocean
+Forêt	Forest
+Rubis	Ruby
+Graphite	Graphite
+Sable	Sand
+Lavande	Lavender
+Maj	Shift
+Touche 	Key 
+Montrer ou cacher la bulle	Show or hide the bubble
+Clique, puis appuie sur les touches voulues	Click, then press the keys you want
+Raccourci : 	Shortcut: 
+Aucun raccourci	No shortcut
+Enlever le raccourci : 	Remove the shortcut: 
+Appuie sur les touches. Échap annule, Retour arrière enlève le raccourci.	Press the keys. Escape cancels, Backspace removes the shortcut.
+F15 est la touche de l'anti-AFK. Choisis-en une autre.	F15 is the anti-AFK key. Choose another one.
+Ajoute Ctrl, Alt ou Windows : cette touche seule te gênerait partout.	Add Ctrl, Alt or Windows: this key alone would get in your way everywhere.
+Appuie…	Press…
+Aucun	None
+Déjà pris par une autre application : choisis d'autres touches	Already taken by another app: choose other keys
+Suspend l'anti-AFK, Éco et Veille	Suspends anti-AFK, Eco and Sleep
+Remettre ceux d'origine	Restore the defaults
+Clique sur un raccourci pour le changer.	Click a shortcut to change it.
+Raccourci 	Shortcut 
+Ni anti-AFK, ni Éco, ni Veille.	No anti-AFK, Eco or Sleep.
+ pour reprendre.	 to resume.
+Protégé	Protected
+ · muet	 · muted
+Aucune connexion à vérifier.	No connection to check.
+Vérification des connexions…	Checking the connections…
+Toutes les connexions marchent.	All connections work.
+ comptes sont à reconnecter.	 accounts need to sign in again.
+ compte est à reconnecter.	 account needs to sign in again.
+ et 	 and 
+ autres	 others
+ autre	 other
+Un compte est à reconnecter	An account needs to sign in again
+ comptes sont à reconnecter	 accounts need to sign in again
+Pas utilisés depuis une semaine	Not used for a week
+. Vérifier que leur connexion marche encore ?	. Check that their connection still works?
+Vérifier	Check
+Aucun compte pour l'instant.	No account yet.
+Pas encore vérifiées.	Not checked yet.
+Toutes vérifiées depuis moins de 	All checked within the last 
+ jours.	 days.
+Garder les connexions à jour	Keep the connections up to date
+Tous les trois jours, l'app demande à Roblox si chaque compte est toujours connecté, sans ouvrir de jeu.	Every three days, the app asks Roblox whether each account is still signed in, without opening a game.
+Me rappeler les comptes oubliés	Remind me about forgotten accounts
+Quand un compte n'a pas servi ni été vérifié depuis une semaine, ou qu'il faut le reconnecter.	When an account has not been used or checked for a week, or needs to sign in again.
+Vérifier maintenant	Check now
+Connexions	Connections
+Classique	Classic
+Aurore	Aurora
+Projecteur	Spotlight
+Points	Dots
+Néon	Neon
+Verre	Glass
+Cristal	Crystal
+Le fond sobre d'origine.	The original plain background.
+Des voiles de lumière ondulent derrière les cartes.	Veils of light ripple behind the cards.
+Une lumière suit la souris et éclaire le bord des cartes.	A light follows the mouse and lights up the card edges.
+Les points s'allument sous la souris. Un clic lance une onde.	The dots light up under the mouse. A click sends a wave.
+Bords lumineux qui tournent sur la carte survolée ou choisie.	Glowing edges turn around the hovered or selected card.
+Cartes translucides sur des couleurs floues, avec un reflet au survol.	Translucent cards over blurred colors, with a glint on hover.
+Le verre et les points réunis.	Glass and dots together.
+Haut	Top
+Côté	Side
+Dock	Dock
+Compacte	Compact
+Console	Console
+Îlots	Islands
+Les onglets en haut, au milieu.	Tabs at the top, in the middle.
+Les onglets à gauche, avec leur nom.	Tabs on the left, with their names.
+Les onglets en bas, qui grossissent sous la souris. La barre de lancement reste en haut, dans tous les onglets.	Tabs at the bottom, growing under the mouse. The launch bar stays at the top, in every tab.
+De petites icônes à gauche, et les réglages du compte à droite.	Small icons on the left, and the account settings on the right.
+Une grosse barre de lancement en bas.	A large launch bar at the bottom.
+Des blocs séparés, avec les outils regroupés à gauche.	Separate blocks, with the tools grouped on the left.
+Style	Style
+Disposition	Layout
+Le fond bouge doucement, seulement quand cette fenêtre est active.	The background moves gently, only while this window is active.
+Passer	Skip
+La vidéo arrive…	The video is coming…

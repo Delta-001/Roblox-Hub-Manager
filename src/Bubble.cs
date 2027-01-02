@@ -15,8 +15,8 @@ namespace RobloxHub
         static Palette P { get { return Theme.P; } }
         public static Color Canvas { get { return P.Canvas; } } public static Color Surface { get { return P.Surface; } } public static Color Raised { get { return P.Raised; } }
         public static Color Hover { get { return P.Hover; } } public static Color Hair { get { return P.Hair; } } public static Color HairStrong { get { return P.HairStrong; } }
-        public static Color Ink { get { return P.Ink; } } public static Color Mute { get { return P.Mute; } } public static Color Primary { get { return P.Primary; } }
-        public static Color Pressed { get { return P.Pressed; } } public static Color OnPrimary { get { return P.OnPrimary; } } public static Color On { get { return P.On; } } public static Color Alert { get { return P.Alert; } }
+        public static Color Ink { get { return P.Ink; } } public static Color Mute { get { return P.Mute; } } public static Color Primary { get { return Theme.Main; } }
+        public static Color Pressed { get { return Theme.MainDown; } } public static Color OnPrimary { get { return Theme.OnMain; } } public static Color On { get { return Theme.Tone; } } public static Color Alert { get { return P.Alert; } }
         public static readonly Color[] Tints =
         {
             Color.FromArgb(255, 176, 120), Color.FromArgb(255, 138, 92), Color.FromArgb(89, 212, 153), Color.FromArgb(167, 139, 250),
@@ -138,64 +138,65 @@ namespace RobloxHub
 
     class Popup
     {
-        readonly Engine eng;
-        readonly Action<Instance, Rectangle> pick;
-        readonly Action openUi;
+        readonly Engine eng; readonly Action<Instance, Rectangle> pick; readonly Action openUi; readonly Func<Instance, string> gameOf;
         // lent : le focus est prêté à Roblox le temps d'une touche anti-AFK, ce n'est pas un clic ailleurs.
         Layer f; Bitmap art; int gen; double grow; bool closing, ready, lent; float k;
-        Rectangle full; Point anchor;
-        Font fTitle, fName, fSmall;
-        readonly List<KeyValuePair<Instance, Rectangle>> cells = new List<KeyValuePair<Instance, Rectangle>>();
-        readonly Dictionary<int, IntPtr> thumbs = new Dictionary<int, IntPtr>();
-        readonly Dictionary<int, double> hover = new Dictionary<int, double>();
-        int hot = -1; RectangleF link;
+        // near : la bulle flottante ou l'icône d'où s'ouvre la liste. Elle n'est jamais recouverte.
+        Rectangle full, near; Font fTitle, fName, fSmall;
+        // Chaque carte, et l'image en direct à l'intérieur.
+        readonly List<KeyValuePair<Instance, Rectangle>> cells = new List<KeyValuePair<Instance, Rectangle>>(); int tw, th, inset, foot;
+        readonly Dictionary<int, IntPtr> thumbs = new Dictionary<int, IntPtr>(); readonly Dictionary<int, double> hover = new Dictionary<int, double>(); readonly Dictionary<string, Bitmap> faces = new Dictionary<string, Bitmap>();
+        const int Ui = 9999, Rest = 9998; int hot = -1; RectangleF link, pause;
         readonly System.Windows.Forms.Timer tick = new System.Windows.Forms.Timer { Interval = 500 };
         public DateTime ClosedAt = DateTime.MinValue;
 
-        public Popup(Engine e, Action<Instance, Rectangle> onPick, Action ui)
+        public Popup(Engine e, Action<Instance, Rectangle> onPick, Action ui, Func<Instance, string> game)
         {
-            eng = e; pick = onPick; openUi = ui;
+            eng = e; pick = onPick; openUi = ui; gameOf = game;
             tick.Tick += delegate { if (f != null && !closing) { if (lent && !eng.Flasher.Busy) { lent = false; if (Native.GetForegroundWindow() != f.Handle) { Close(true); return; } } if (cells.Count != eng.Items.Count) Close(false); else { Render(); f.Invalidate(); } } };
         }
 
         public bool Visible { get { return f != null; } }
         float S(float v) { return v * k; }
 
-        public void Toggle(Point at) { if (Visible) Close(true); else if ((DateTime.Now - ClosedAt).TotalMilliseconds > 250) Open(at); }
+        public void Toggle(Rectangle at) { if (Visible) Close(true); else if ((DateTime.Now - ClosedAt).TotalMilliseconds > 250) Open(at); }
 
-        void Open(Point at)
+        // Au-dessus ou en dessous de ce qui l'ouvre, du côté où il y a la place.
+        internal static Rectangle Spot(Rectangle near, Size s, Rectangle wa, int gap)
         {
-            anchor = at; k = Native.ScaleAt(at); gen++; closing = false; hot = -1; cells.Clear(); hover.Clear();
-            fTitle = new Font("Segoe UI Semibold", S(14), GraphicsUnit.Pixel); fName = new Font("Segoe UI Semibold", S(13), GraphicsUnit.Pixel); fSmall = new Font("Segoe UI", S(12), GraphicsUnit.Pixel);
-            int n = eng.Items.Count, cols = n <= 2 ? 1 : n <= 6 ? 2 : 3, tw = (int)S(n <= 2 ? 300 : 236), th = tw * 9 / 16, gap = (int)S(14), lab = (int)S(34), head = (int)S(60), pad = (int)S(16);
-            int rows = (n + cols - 1) / Math.Max(1, cols);
-            int w = pad * 2 + cols * tw + (cols - 1) * gap, h = head + (n == 0 ? (int)S(84) : rows * (th + lab) + (rows - 1) * gap) + pad;
-            var wa = Screen.FromPoint(at).WorkingArea; int m = (int)S(12);
-            int x = Math.Max(wa.Left + m, Math.Min(wa.Right - w - m, at.X - w / 2)), y = at.Y > wa.Top + wa.Height / 2 ? Math.Min(wa.Bottom, at.Y) - h - m : Math.Max(wa.Top, at.Y) + m;
-            y = Math.Max(wa.Top + m, Math.Min(wa.Bottom - h - m, y));
-            full = new Rectangle(x, y, w, h);
-            for (int i = 0; i < n; i++)
-                cells.Add(new KeyValuePair<Instance, Rectangle>(eng.Items[i], new Rectangle(pad + i % cols * (tw + gap), head + i / cols * (th + lab + gap), tw, th)));
-            link = new RectangleF(w - pad - S(104), S(10), S(104), S(27));
+            int cx = near.X + near.Width / 2, cy = near.Y + near.Height / 2, x = Math.Max(wa.Left + gap, Math.Min(wa.Right - s.Width - gap, cx - s.Width / 2)), y = cy > wa.Top + wa.Height / 2 ? Math.Min(wa.Bottom, near.Top) - s.Height - gap : Math.Max(wa.Top, near.Bottom) + gap;
+            if (y >= wa.Top + gap && y + s.Height <= wa.Bottom - gap) return new Rectangle(x, y, s.Width, s.Height);
+            // Pas la place en hauteur : à côté.
+            y = Math.Max(wa.Top + gap, Math.Min(wa.Bottom - s.Height - gap, y)); x = cx > wa.Left + wa.Width / 2 ? near.Left - s.Width - gap : near.Right + gap;
+            return new Rectangle(Math.Max(wa.Left + gap, Math.Min(wa.Right - s.Width - gap, x)), y, s.Width, s.Height);
+        }
+
+        void Open(Rectangle at)
+        {
+            near = at; var mid = new Point(at.X + at.Width / 2, at.Y + at.Height / 2); k = Native.ScaleAt(mid); gen++; closing = false; hot = -1; cells.Clear(); hover.Clear();
+            fTitle = new Font("Segoe UI Semibold", S(14), GraphicsUnit.Pixel); fName = new Font("Segoe UI Semibold", S(13), GraphicsUnit.Pixel); fSmall = new Font("Segoe UI", S(11.5f), GraphicsUnit.Pixel);
+            int n = eng.Items.Count, cols = n <= 2 ? 1 : n <= 6 ? 2 : 3, gap = (int)S(10), head = (int)S(54), pad = (int)S(12); tw = (int)S(n <= 2 ? 300 : 232); th = tw * 9 / 16; inset = (int)S(6); foot = (int)S(54);
+            int cw = tw + inset * 2, ch = inset + th + foot, rows = (n + cols - 1) / Math.Max(1, cols), w = pad * 2 + cols * cw + (cols - 1) * gap, h = head + (n == 0 ? (int)S(90) : rows * ch + (rows - 1) * gap) + pad;
+            full = Spot(near, new Size(w, h), Screen.FromPoint(mid).WorkingArea, (int)S(10));
+            for (int i = 0; i < n; i++) cells.Add(new KeyValuePair<Instance, Rectangle>(eng.Items[i], new Rectangle(pad + i % cols * (cw + gap), head + i / cols * (ch + gap), cw, ch)));
+            using (var b = new Bitmap(1, 1)) using (var g = Graphics.FromImage(b)) { float lw = g.MeasureString(L.T("Ouvrir l'app"), fName).Width + S(20); link = new RectangleF(w - pad - lw, S(11), lw, S(32)); } pause = new RectangleF(link.X - S(40), S(11), S(32), S(32));
 
             f = new Layer(false); Native.RoundCorners(f.Handle);
             f.Paint += (s, e) => { if (art == null) return; Look.Quality(e.Graphics); e.Graphics.DrawImage(art, new Rectangle(0, 0, f.ClientSize.Width, f.ClientSize.Height)); };
             f.Deactivate += delegate { if (!ready) return; if (eng.Flasher.Busy) lent = true; else Close(true); };
             f.KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) Close(true); };
-            f.MouseMove += (s, e) => Hover(e.Location);
-            f.MouseLeave += delegate { Hover(new Point(-1, -1)); };
-            f.MouseUp += (s, e) => Click(e.Location);
+            f.MouseMove += (s, e) => Hover(e.Location); f.MouseLeave += delegate { Hover(new Point(-1, -1)); }; f.MouseUp += (s, e) => Click(e.Location);
             foreach (var c in cells) { IntPtr t; if (Native.DwmRegisterThumbnail(f.Handle, c.Key.H, out t) == 0) thumbs[c.Key.Id] = t; hover[c.Key.Id] = 0; }
             Render();
             ready = lent = false; f.Place(Scale(0.08)); f.Show(); f.Activate(); Native.Focus(f.Handle); ready = true;
-            int g = gen;
-            Anim.Run(f, 380, () => g == gen && f != null, t => Step(Anim.OutBack(t), Math.Min(1, t * 1.8)), null);
+            int z = gen;
+            Anim.Run(f, 380, () => z == gen && f != null, t => Step(Anim.OutBack(t), Math.Min(1, t * 1.8)), null);
             tick.Start();
         }
 
         Rectangle Scale(double v)
         {
-            double cx = Math.Max(full.Left, Math.Min(full.Right, anchor.X)), cy = Math.Max(full.Top, Math.Min(full.Bottom, anchor.Y));
+            double ax = near.X + near.Width / 2.0, ay = near.Y + near.Height / 2.0, cx = Math.Max(full.Left, Math.Min(full.Right, ax)), cy = Math.Max(full.Top, Math.Min(full.Bottom, ay));
             return new Rectangle((int)(cx + (full.X - cx) * v), (int)(cy + (full.Y - cy) * v), Math.Max(8, (int)(full.Width * v)), Math.Max(8, (int)(full.Height * v)));
         }
 
@@ -206,43 +207,66 @@ namespace RobloxHub
         {
             foreach (var c in cells)
             {
-                IntPtr t; if (!thumbs.TryGetValue(c.Key.Id, out t)) continue;
-                double z = hover[c.Key.Id] * S(5); var r = c.Value;
-                var d = new Native.RECT { L = (int)((r.X - z) * grow), T = (int)((r.Y - z * 0.56) * grow), R = (int)((r.Right + z) * grow), B = (int)((r.Bottom + z * 0.56) * grow) };
-                Native.UpdateThumb(t, d, (byte)(255 * alpha), alpha > 0.02);
+                IntPtr t; if (!thumbs.TryGetValue(c.Key.Id, out t)) continue; var r = c.Value; double x = r.X + inset, y = r.Y + inset;
+                var d = new Native.RECT { L = (int)(x * grow), T = (int)(y * grow), R = (int)((x + tw) * grow), B = (int)((y + th) * grow) }; Native.UpdateThumb(t, d, (byte)(255 * alpha), alpha > 0.02);
             }
         }
 
-        void Render()
+        // La photo du compte, lue une fois par ouverture.
+        Bitmap Face(string id)
+        {
+            Bitmap b; if (id == null) return null; if (faces.TryGetValue(id, out b)) return b; string p = Roblox.FacePath(id);
+            try { if (System.IO.File.Exists(p)) using (var m = new System.IO.MemoryStream(System.IO.File.ReadAllBytes(p))) using (var i = Image.FromStream(m)) b = new Bitmap(i); } catch (ArgumentException) { } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { } return faces[id] = b;
+        }
+
+        internal Bitmap Render()
         {
             if (art == null) art = new Bitmap(full.Width, full.Height, PixelFormat.Format32bppPArgb);
             using (var g = Graphics.FromImage(art))
             {
-                Look.Quality(g);
-                g.Clear(Look.Surface);
-                using (var p = new Pen(Look.Hair)) g.DrawLine(p, 0, S(46), full.Width, S(46));
-                Look.Moon(g, new RectangleF(S(17), S(15), S(16), S(16)), Look.Ink);
-                Look.Text(g, eng.Paused ? L.T("En pause") : L.T("Mes Roblox"), fTitle, Look.Ink, new RectangleF(S(42), S(7), full.Width - S(176), S(33)), StringAlignment.Near);
-                Look.Fill(g, link, S(6), hot == 9999 ? Look.Primary : Look.Raised);
-                Look.Text(g, L.T("Ouvrir l'app"), fSmall, hot == 9999 ? Look.OnPrimary : Look.Ink, link, StringAlignment.Center);
-                if (cells.Count == 0) Look.Text(g, L.T("Aucun Roblox ouvert pour l'instant"), fName, Look.Mute, new RectangleF(0, S(54), full.Width, S(84)), StringAlignment.Center);
-                foreach (var c in cells)
+                Look.Quality(g); g.Clear(Look.Canvas); var tone = Theme.Tone; float pad = S(16);
+                // Une lueur de la couleur de l'app, en haut, comme dans la fenêtre.
+                var glow = new RectangleF(-full.Width * 0.2f, -S(90), full.Width * 0.9f, S(180)); using (var p = new GraphicsPath()) { p.AddEllipse(glow); using (var b = new PathGradientBrush(p) { CenterColor = Color.FromArgb(Theme.Light ? 46 : 38, tone), SurroundColors = new[] { Color.FromArgb(0, tone) } }) g.FillPath(b, p); }
+                Look.Moon(g, new RectangleF(pad, S(18), S(17), S(17)), Look.Ink);
+                string title = eng.Paused ? L.T("En pause") : L.T("Mes Roblox"); Look.Text(g, title, fTitle, Look.Ink, new RectangleF(S(42), S(11), pause.X - S(46), S(32)), StringAlignment.Near);
+                if (cells.Count > 1) { float tx = S(42) + g.MeasureString(title, fTitle).Width; Look.Text(g, cells.Count.ToString(), fSmall, Look.Mute, new RectangleF(tx, S(12), S(40), S(32)), StringAlignment.Near); }
+                Look.Fill(g, pause, S(8), hot == Rest ? Look.Hover : Look.Raised); using (var b = new SolidBrush(Look.Ink))
                 {
-                    var i = c.Key; var r = c.Value; var tint = Look.Tints[i.S.Color]; float z = (float)hover[i.Id] * S(5);
-                    Look.Fill(g, new RectangleF(r.X - z - S(3), r.Y - z * 0.56f - S(3), r.Width + z * 2 + S(6), r.Height + z * 1.12f + S(6)), S(6), hover[i.Id] < 0.02 ? Look.Hair : Color.FromArgb((int)(60 + 195 * hover[i.Id]), tint));
-                    using (var b = new SolidBrush(tint)) g.FillEllipse(b, r.X + S(2), r.Bottom + S(16), S(8), S(8));
-                    Look.Text(g, i.S.Name, fName, Look.Ink, new RectangleF(r.X + S(17), r.Bottom + S(6), r.Width * 0.56f, S(28)), StringAlignment.Near);
-                    string st = i.Lost ? L.T("déconnectée") : !i.S.Enabled ? L.T("désactivée") : eng.Paused ? "pause" : Look.Clock(eng.Remaining(i));
-                    if (i.S.Mute) st = L.T("muet · ") + st;
-                    Look.Text(g, st, fSmall, i.Lost ? Look.Alert : Look.Mute, new RectangleF(r.X + r.Width * 0.5f, r.Bottom + S(6), r.Width * 0.5f, S(28)), StringAlignment.Far);
+                    float mx = pause.X + pause.Width / 2, my = pause.Y + pause.Height / 2;
+                    if (eng.Paused) g.FillPolygon(b, new[] { new PointF(mx - S(4), my - S(6)), new PointF(mx + S(6), my), new PointF(mx - S(4), my + S(6)) }); else { g.FillRectangle(b, mx - S(4.5f), my - S(5.5f), S(3), S(11)); g.FillRectangle(b, mx + S(1.5f), my - S(5.5f), S(3), S(11)); }
                 }
+                Look.Fill(g, link, S(8), hot == Ui ? Look.Pressed : Look.Primary); Look.Text(g, L.T("Ouvrir l'app"), fName, Look.OnPrimary, link, StringAlignment.Center);
+                if (cells.Count == 0) Look.Text(g, L.T("Aucun Roblox ouvert pour l'instant"), fName, Look.Mute, new RectangleF(0, S(50), full.Width, S(84)), StringAlignment.Center);
+                foreach (var c in cells) Card(g, c.Key, c.Value, (float)hover[c.Key.Id], tone);
             }
+            return art;
         }
+
+        // Une carte : l'image, puis la photo du compte entourée de son minuteur, son nom, son jeu et le temps restant.
+        void Card(Graphics g, Instance i, Rectangle r, float z, Color tone)
+        {
+            using (var p = Look.Round(r, S(10)))
+            {
+                using (var b = new SolidBrush(Mix(Look.Surface, Look.Raised, z))) g.FillPath(b, p); using (var n = new Pen(Mix(Look.Hair, i.Lost ? Look.Alert : tone, i.Lost ? 1 : z), Math.Max(1, S(1.2f)))) g.DrawPath(n, p);
+            }
+            using (var b = new SolidBrush(Look.Canvas)) g.FillRectangle(b, r.X + inset, r.Y + inset, tw, th);
+            float fy = r.Y + inset + th, d = S(32), x = r.X + S(12), y = fy + (foot - d) / 2; var at = new RectangleF(x, y, d, d); var face = Face(i.Account);
+            using (var b = new SolidBrush(Look.Raised)) g.FillEllipse(b, at); var inner = at; inner.Inflate(-S(3.5f), -S(3.5f));
+            if (face != null) { var was = g.Save(); using (var p = new GraphicsPath()) { p.AddEllipse(inner); g.SetClip(p, CombineMode.Intersect); g.DrawImage(face, inner); } g.Restore(was); } else Look.Text(g, i.S.Name == "" ? "" : i.S.Name.Substring(0, 1).ToUpperInvariant(), fName, Look.Mute, at, StringAlignment.Center);
+            bool run = eng.Active(i); var ring = at; ring.Inflate(-S(1), -S(1)); using (var p = new Pen(Look.Hair, S(2))) g.DrawEllipse(p, ring);
+            if (run) using (var p = new Pen(tone, S(2)) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(p, ring, -90, (float)Math.Max(1, Math.Min(360, 360 * eng.Remaining(i) / (i.S.Interval * 60))));
+            string time = i.Lost || !i.S.Enabled || eng.Paused ? "" : Look.Clock(eng.Remaining(i)); float right = r.Right - S(12), room = time == "" ? 0 : g.MeasureString(time, fName).Width + S(4);
+            if (time != "") Look.Text(g, time, fName, Look.Ink, new RectangleF(right - room, fy, room + S(2), foot), StringAlignment.Far);
+            string game = gameOf == null ? null : gameOf(i), line = i.Lost ? L.T("Déconnecté du jeu") : !i.S.Enabled ? L.T("Anti-AFK désactivé") : eng.Paused ? L.T("En pause") : string.IsNullOrEmpty(game) ? L.T("Protégé") : game; if (i.S.Mute) line += L.T(" · muet");
+            float nx = x + d + S(10), nw = right - room - nx - S(4); Look.Text(g, i.S.Name, fName, Look.Ink, new RectangleF(nx, fy + S(9), nw, S(19)), StringAlignment.Near); Look.Text(g, line, fSmall, i.Lost ? Look.Alert : Look.Mute, new RectangleF(nx, fy + S(26), nw, S(18)), StringAlignment.Near);
+        }
+
+        static Color Mix(Color a, Color b, float t) { t = Math.Max(0, Math.Min(1, t)); Func<int, int, int> m = (x, y) => (int)(x + (y - x) * t); return Color.FromArgb(m(a.A, b.A), m(a.R, b.R), m(a.G, b.G), m(a.B, b.B)); }
 
         int At(Point p)
         {
-            if (link.Contains(p)) return 9999;
-            foreach (var c in cells) if (new Rectangle(c.Value.X, c.Value.Y, c.Value.Width, c.Value.Height + (int)S(34)).Contains(p)) return c.Key.Id;
+            if (link.Contains(p)) return Ui; if (pause.Contains(p)) return Rest;
+            foreach (var c in cells) if (c.Value.Contains(p)) return c.Key.Id;
             return -1;
         }
 
@@ -255,7 +279,7 @@ namespace RobloxHub
             Anim.Run(f, 160, () => g == gen && h == hoverGen && f != null && !closing, t =>
             {
                 foreach (var c in cells) { double to = c.Key.Id == hot ? 1 : 0; hover[c.Key.Id] = from[c.Key.Id] + (to - from[c.Key.Id]) * Anim.OutCubic(t); }
-                Render(); Thumbs(); f.Invalidate();
+                Render(); f.Invalidate();
             }, null);
         }
         int hoverGen;
@@ -263,9 +287,9 @@ namespace RobloxHub
         void Click(Point p)
         {
             int n = At(p);
-            if (n == 9999) { Close(true); openUi(); return; }
+            if (n == Ui) { Close(true); openUi(); return; } if (n == Rest) { eng.SetPaused(!eng.Paused); Render(); f.Invalidate(); return; }
             foreach (var c in cells)
-                if (c.Key.Id == n) { var r = c.Value; r.Offset(full.Location); var i = c.Key; Close(false); pick(i, r); return; }
+                if (c.Key.Id == n) { var r = new Rectangle(c.Value.X + inset + full.X, c.Value.Y + inset + full.Y, tw, th); var i = c.Key; Close(false); pick(i, r); return; }
         }
 
         public void Close(bool smooth)
@@ -282,7 +306,7 @@ namespace RobloxHub
             thumbs.Clear();
             var old = f; f = null; closing = false;
             if (old != null) { old.Close(); old.Dispose(); }
-            if (art != null) { art.Dispose(); art = null; }
+            if (art != null) { art.Dispose(); art = null; } foreach (var b in faces.Values) if (b != null) b.Dispose(); faces.Clear();
             foreach (var x in new[] { fTitle, fName, fSmall }) if (x != null) x.Dispose();
             fTitle = fName = fSmall = null; ClosedAt = DateTime.Now;
         }
@@ -467,10 +491,10 @@ namespace RobloxHub
 
     class Orb
     {
-        readonly Engine eng; readonly Action<Point> click; readonly Action<Control> menu;
+        readonly Engine eng; readonly Action<Rectangle> click; readonly Action<Control> menu;
         Layer f; float k; int size; Point grab, start; bool drag, down, inside; string last = "";
 
-        public Orb(Engine e, Action<Point> onClick, Action<Control> onMenu) { eng = e; click = onClick; menu = onMenu; }
+        public Orb(Engine e, Action<Rectangle> onClick, Action<Control> onMenu) { eng = e; click = onClick; menu = onMenu; }
 
         public void Show(bool on)
         {
@@ -496,7 +520,7 @@ namespace RobloxHub
                 if (!down) return;
                 down = false;
                 if (drag) { eng.Cfg.OverlayX = f.Left; eng.Cfg.OverlayY = f.Top; eng.Cfg.Dirty = true; }
-                else click(new Point(f.Left + size / 2, f.Top + size / 2));
+                else click(Bounds);
             };
             f.Show(); last = ""; Draw(true);
         }
@@ -512,26 +536,30 @@ namespace RobloxHub
             string label = next == null ? "" : left >= 60 ? ((int)Math.Ceiling(left / 60)) + "m" : (int)Math.Ceiling(left) + "s";
             string sig = label + eng.Paused + alarm + (next == null ? -1 : (int)(left / (next.S.Interval * 60) * 60));
             if (!force && sig == last) return;
-            last = sig;
-            using (var b = new Bitmap(size, size, PixelFormat.Format32bppPArgb))
+            last = sig; using (var b = Art(next, label, alarm, left)) Push(b);
+        }
+
+        internal Bitmap Art(Instance next, string label, bool alarm, double left)
+        {
+            var b = new Bitmap(size, size, PixelFormat.Format32bppPArgb);
             {
                 using (var g = Graphics.FromImage(b))
                 {
                     g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
                     float m = 4 * k; var r = new RectangleF(m, m, size - 2 * m, size - 2 * m);
-                    using (var br = new SolidBrush(inside ? Look.Raised : Color.FromArgb(235, Look.Surface))) g.FillEllipse(br, r);
+                    using (var br = new SolidBrush(inside ? Look.Raised : Color.FromArgb(245, Look.Canvas))) g.FillEllipse(br, r);
                     using (var p = new Pen(Look.HairStrong, Math.Max(1, k))) g.DrawEllipse(p, r);
                     var q = r; q.Inflate(-3.5f * k, -3.5f * k);
                     using (var p = new Pen(Look.Hair, 3 * k)) g.DrawEllipse(p, q);
-                    if (next != null) using (var p = new Pen(alarm ? Look.Alert : Look.Tints[next.S.Color], 3 * k) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(p, q, -90, (float)Math.Max(1, 360 * left / (next.S.Interval * 60)));
+                    if (next != null) using (var p = new Pen(alarm ? Look.Alert : Theme.Tone, 3 * k) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(p, q, -90, (float)Math.Max(1, 360 * left / (next.S.Interval * 60)));
                     if (next == null || eng.Paused) Look.Moon(g, new RectangleF(size * 0.33f, size * 0.33f, size * 0.34f, size * 0.34f), Look.Ink);
                     else
                         using (var ft = new Font("Segoe UI Semibold", 15 * k, GraphicsUnit.Pixel))
                             Look.Text(g, label, ft, Look.Ink, new RectangleF(0, 0, size, size), StringAlignment.Center);
                     if (alarm) using (var br = new SolidBrush(Look.Alert)) g.FillEllipse(br, size - 18 * k, 4 * k, 13 * k, 13 * k);
                 }
-                Push(b);
             }
+            return b;
         }
 
         void Push(Bitmap b)

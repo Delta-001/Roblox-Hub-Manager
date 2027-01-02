@@ -10,8 +10,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Roblox Hub Manager")]
 [assembly: AssemblyProduct("Roblox Hub Manager")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace RobloxHub
 {
@@ -107,13 +107,13 @@ namespace RobloxHub
         {
             var handle = host.Handle; stamp = Stamp(exe);
             Startup.Init();
-            var cfg = Cfg.Load(); L.Set(cfg.Lang); eng = new Engine(cfg, Post); Theme.Set(eng.Cfg.Theme);
+            var cfg = Cfg.Load(); L.Set(cfg.Lang); eng = new Engine(cfg, Post); Theme.Set(eng.Cfg.Theme); Theme.Wear(cfg.Look);
             if (paused) eng.SetPaused(true); stats = new Stats();
             hub = new Hub(eng, Post, Push, PickFile, s => { if (ipc != null) ipc.Broadcast(s); });
             updater = new Updater(exe, Post, () => { Notes(); Push(); }, () => Restart(ui != null && !ui.HasExited)); // la fenêtre ne s'ouvre pas en pleine partie si elle était fermée
             Recovery.Keep = () => (ui != null && !ui.HasExited ? "" : "--tray") + (eng.Paused ? " --pause" : "");
             Recovery.Before = () => { eng.Cfg.Save(); hub.Close(); stats.Save(); };
-            popup = new Popup(eng, (i, r) => preview.Open(i, r), ShowUi);
+            popup = new Popup(eng, (i, r) => preview.Open(i, r), ShowUi, i => i.Log == null || i.Log.Where == null ? null : hub.GameName(i.Log.Where.Universe));
             preview = new Preview(eng);
             orb = new Orb(eng, p => popup.Toggle(p), OrbMenu);
 
@@ -122,20 +122,20 @@ namespace RobloxHub
             var menu = new ContextMenu(new[]
             {
                 new MenuItem(L.T("Ouvrir l'app"), delegate { ShowUi(); }) { DefaultItem = true },
-                new MenuItem(L.T("Aperçu des instances"), delegate { popup.Toggle(TrayPoint()); }), new MenuItem(L.T("Ranger les fenêtres Roblox"), delegate { Tile(eng.Cfg.TileOn); }),
+                new MenuItem(L.T("Aperçu des instances"), delegate { popup.Toggle(Spot()); }), new MenuItem(L.T("Ranger les fenêtres Roblox"), delegate { Tile(eng.Cfg.TileOn); }),
                 new MenuItem(L.T("Éteindre les écrans"), delegate { Darken(); }), pause, new MenuItem("-"), new MenuItem(L.T("Quitter"), delegate { Quit(); })
             });
             // Écrits à l'ouverture : la langue a pu changer entre-temps.
             var words = new[] { "Ouvrir l'app", "Aperçu des instances", "Ranger les fenêtres Roblox", "Éteindre les écrans", null, null, "Quitter" };
             menu.Popup += delegate { for (int i = 0; i < words.Length; i++) if (words[i] != null) menu.MenuItems[i].Text = L.T(words[i]); pause.Text = eng.Paused ? L.T("Reprendre") : L.T("Mettre en pause"); };
             tray = new NotifyIcon { Icon = Icon.FromHandle(icon), Text = "Roblox Hub Manager", ContextMenu = menu, Visible = true };
-            tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) popup.Toggle(Cursor.Position); };
+            tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) popup.Toggle(new Rectangle(Cursor.Position, new Size(1, 1))); };
 
             host.Hot += OnHotKey;
             eng.Changed += delegate { orb.Draw(true); Push(); };
             eng.Logged += l => { if (ipc != null && ipc.Any) ipc.Broadcast("L\t" + l + "\n"); };
             eng.Alert += (key, t, x) => Toast.Show(key, t, x, Look.Alert, 20, new string[0], new string[0], delegate { });
-            eng.Reminder += Remind; hub.PalIn += PalIn; hub.Stranger += Stranger; hub.Leaving += Newer; hub.Tight += Tight; hub.Updated += Fresh; host.Screens += Lit; eng.Flashed += delegate { if (eng.Dark) Redark(); };
+            eng.Reminder += Remind; hub.PalIn += PalIn; hub.Stranger += Stranger; hub.Leaving += Newer; hub.Tight += Tight; hub.Updated += Fresh; hub.Weary += Weary; host.Screens += Lit; eng.Flashed += delegate { if (eng.Dark) Redark(); };
 
             ipc = new IpcServer(l => Post(() => Command(l)), () => Post(Join));
             timer.Tick += delegate { Tick(); };
@@ -217,6 +217,8 @@ namespace RobloxHub
             if (!orbWindow.IsDisposed && Native.GetForegroundWindow() == orbWindow.Handle && Native.IsWindow(prev)) Native.SetForegroundWindow(prev);
         }
 
+        // D'où s'ouvre la liste : la bulle flottante si elle est là, sinon près de l'horloge.
+        Rectangle Spot() { var b = orb.Bounds; return b.IsEmpty ? new Rectangle(TrayPoint(), new Size(1, 1)) : b; }
         static Point TrayPoint()
         {
             var wa = Screen.PrimaryScreen.WorkingArea;
@@ -309,6 +311,14 @@ namespace RobloxHub
             Toast.Show(-1600000000, names.Count == 1 ? names[0] + L.T(" a été mis à jour") : names.Count + L.T(" jeux ont été mis à jour"), names.Count == 1 ? ago + L.T(". Un Roblox déjà ouvert peut rester sur l'ancienne version.") : string.Join(", ", names), Look.On, 20, new string[0], new string[0], delegate { });
         }
 
+        // Des comptes sont délaissés depuis une semaine, ou déconnectés.
+        void Weary(List<string> names, bool lost)
+        {
+            string who = names.Count <= 3 ? string.Join(", ", names) : string.Join(", ", names.GetRange(0, 3)) + L.T(" et ") + (names.Count - 3) + (names.Count > 4 ? L.T(" autres") : L.T(" autre"));
+            if (lost) Toast.Show(-1800000000, names.Count == 1 ? L.T("Un compte est à reconnecter") : names.Count + L.T(" comptes sont à reconnecter"), who, Look.Alert, 40, new[] { "ui", "no" }, new[] { L.T("Ouvrir l'app"), L.T("Plus tard") }, a => { if (a == "ui") ShowUi(); });
+            else Toast.Show(-1800000000, L.T("Pas utilisés depuis une semaine"), who + L.T(". Vérifier que leur connexion marche encore ?"), Look.On, 40, new[] { "go", "no" }, new[] { L.T("Vérifier"), L.T("Plus tard") }, a => { if (a == "go") hub.Command(new[] { "tendnow" }); });
+        }
+
         // Pas assez de mémoire pour tout ouvrir : on demande avant.
         void Tight(int asked, int room, long free, int each, Action all, Action some)
         {
@@ -338,16 +348,25 @@ namespace RobloxHub
 
         // ------------------------------------------------------------ raccourcis
 
+        // Pose tous les raccourcis, et dit à la fenêtre ceux que Windows refuse. keyHold : elle attend de nouvelles touches, aucun ne doit réagir.
+        Dictionary<string, uint[]> keys; bool keyHold;
         void HotKeys()
         {
-            if (eng.Cfg.HotKeys == hotOn) return;
-            uint[] vk = { 'P', 'R', 'M' };
-            for (int i = 0; i < 3; i++)
+            keys = Shortcuts.Read(eng.Cfg.Keys); var b = new System.Text.StringBuilder();
+            for (int i = 0; i < Shortcuts.Keys.Length; i++)
             {
-                if (!eng.Cfg.HotKeys) { Native.UnregisterHotKey(host.Handle, i + 1); continue; }
-                if (!Native.RegisterHotKey(host.Handle, i + 1, 0x4003, vk[i])) eng.Log(L.T("Raccourci Ctrl+Alt+") + (char)vk[i] + L.T(" déjà pris par une autre application."));
+                string n = Shortcuts.Keys[i]; var c = keys[n]; if (hotOn) Native.UnregisterHotKey(host.Handle, i + 1); bool ok = true;
+                if (eng.Cfg.HotKeys && !keyHold && c[1] != 0 && !(ok = Native.RegisterHotKey(host.Handle, i + 1, 0x4000 | c[0], c[1]))) eng.Log(L.T("Raccourci ") + Shortcuts.Text(c) + L.T(" déjà pris par une autre application."));
+                b.Append("K\t").Append(n).Append('\t').Append(c[0]).Append('\t').Append(c[1]).Append('\t').Append(ok ? 1 : 0).Append('\n');
             }
-            hotOn = eng.Cfg.HotKeys;
+            hotOn = true; if (ipc != null && !keyHold) ipc.Broadcast(b.ToString());
+        }
+
+        // Les mêmes touches ne peuvent servir qu'à une action : la dernière choisie les garde.
+        void Rekey(string n, uint mod, uint vk)
+        {
+            if (!keys.ContainsKey(n) || vk != 0 && !Shortcuts.Valid(mod, vk)) return; if (vk != 0) foreach (string o in Shortcuts.Keys) if (keys[o][0] == mod && keys[o][1] == vk) keys[o] = new uint[] { 0, 0 };
+            keys[n] = new[] { vk == 0 ? 0 : mod, vk }; eng.Cfg.Keys = Shortcuts.Write(keys); eng.Cfg.Dirty = true; HotKeys();
         }
 
         void OnHotKey(int id)
@@ -355,12 +374,12 @@ namespace RobloxHub
             if (id == 1)
             {
                 eng.SetPaused(!eng.Paused);
-                Toast.Show(1, eng.Paused ? L.T("En pause") : L.T("C'est reparti"), eng.Paused ? L.T("Ni anti-AFK, ni Éco, ni Veille. Ctrl+Alt+P pour reprendre.") : L.T("L'anti-AFK est de nouveau actif."), eng.Paused ? Look.Mute : Look.On, 4, new string[0], new string[0], delegate { });
+                Toast.Show(1, eng.Paused ? L.T("En pause") : L.T("C'est reparti"), eng.Paused ? L.T("Ni anti-AFK, ni Éco, ni Veille.") + (keys["pause"][1] == 0 ? "" : " " + Shortcuts.Text(keys["pause"]) + L.T(" pour reprendre.")) : L.T("L'anti-AFK est de nouveau actif."), eng.Paused ? Look.Mute : Look.On, 4, new string[0], new string[0], delegate { });
             }
             else if (id == 2)
             {
                 if (preview.Visible) preview.Close(true);
-                else { var b = orb.Bounds; popup.Toggle(b.IsEmpty ? TrayPoint() : new Point(b.X + b.Width / 2, b.Y + b.Height / 2)); }
+                else popup.Toggle(Spot());
             }
             else if (id == 3)
             {
@@ -369,6 +388,10 @@ namespace RobloxHub
                 bool any = eng.Items.Exists(i => !i.S.Mute);
                 foreach (var i in eng.Items) eng.SetMute(i, any);
             }
+            else if (id == 4) ShowUi();
+            else if (id == 5) Darken();
+            else if (id == 6) Tile(eng.Cfg.TileOn);
+            else if (id == 7) { eng.Cfg.Overlay = !eng.Cfg.Overlay; eng.Cfg.Dirty = true; orb.Show(eng.Cfg.Overlay); Push(); }
         }
 
         // ------------------------------------------------------------ commandes de l'interface
@@ -391,8 +414,13 @@ namespace RobloxHub
                 case "quit": Quit(); return;
                 case "pause": eng.SetPaused(on); return;
                 case "update": updater.Click(); return;
-                case "popup": popup.Toggle(TrayPoint()); return;
+                case "popup": popup.Toggle(Spot()); return;
+                case "keys": HotKeys(); return;
+                case "keyhold": keyHold = T(1) == "1"; HotKeys(); return;
+                case "keyreset": eng.Cfg.Keys = ""; eng.Cfg.Dirty = true; HotKeys(); return;
+                case "key": uint km, kv; if (uint.TryParse(T(2), out km) && uint.TryParse(T(3), out kv)) Rekey(T(1), km, kv); return;
                 case "closepreview": preview.Close(true); return;
+                case "look": eng.Cfg.Look = Cfg.Clean(T(1), 300); eng.Cfg.Save(); Theme.Wear(eng.Cfg.Look); orb.Draw(true); return;
                 case "glob": Global(T(1), N(2), on); return;
                 case "add": long h; if (long.TryParse(T(1), out h)) eng.AddManual((IntPtr)h); return;
                 case "profdel": eng.Cfg.Profiles.RemoveAll(p => p.Name == T(1)); eng.Cfg.Dirty = true; Push(); return;
@@ -443,6 +471,8 @@ namespace RobloxHub
                 case "alertlost": c.AlertLost = on; break;
                 case "trim": c.TrimRam = on; break;
                 case "effects": c.Effects = on; break;
+                case "tend": c.Tend = on; break;
+                case "tendnag": c.TendNag = on; break;
                 case "multi": c.Multi = on; hub.Multi(); break;
                 case "fullclose": c.FullClose = on; break;
                 case "palalert": c.PalAlert = on; break;
@@ -462,7 +492,7 @@ namespace RobloxHub
                 case "lang": string want = value == 1 ? "en" : "fr"; if (c.Lang == want) return; c.Lang = want; L.Set(want); c.Save(); reopen = true; ipc.Broadcast("X\n"); break;
                 case "capmode": hub.SetCapMode(value); break;
                 case "cap": hub.SetCap(value); break;
-                case "launchdelay": c.LaunchDelay = Math.Max(3, Math.Min(60, value)); break;
+                case "launchdelay": c.LaunchDelay = Math.Max(0, Math.Min(60, value)); break;
                 case "theme": Theme.Set(value); c.Theme = Theme.Index; orb.Draw(true); break;
                 case "autostart": if (!Startup.Set(on)) eng.Log(L.T("Windows a refusé de changer le lancement au démarrage.")); break;
                 case "autosleep": c.AutoSleep = Math.Max(0, Math.Min(240, value)); break;
@@ -479,7 +509,7 @@ namespace RobloxHub
         {
             if (cleaned) return;
             cleaned = true;
-            if (hotOn) for (int i = 1; i <= 3; i++) Native.UnregisterHotKey(host.Handle, i);
+            if (hotOn) for (int i = 1; i <= Shortcuts.Keys.Length; i++) Native.UnregisterHotKey(host.Handle, i);
             stats.Save(); hub.Close(); eng.Shutdown();
         }
 

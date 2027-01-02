@@ -67,9 +67,14 @@ namespace RobloxHub
             r.AllowAutoRedirect = false; // une redirection ne doit jamais emmener la session ailleurs
             if (cookie != null) r.Headers["Cookie"] = ".ROBLOSECURITY=" + cookie;
             if (csrf != null) r.Headers["X-CSRF-TOKEN"] = csrf;
-            if (method == "POST") { byte[] b = Encoding.UTF8.GetBytes(body ?? ""); r.ContentType = "application/json"; r.ContentLength = b.Length; using (var s = r.GetRequestStream()) s.Write(b, 0, b.Length); }
             HttpWebResponse w;
-            try { w = (HttpWebResponse)r.GetResponse(); }
+            try
+            {
+                // Sans Internet, l'envoi échoue dès ici, avant même la réponse.
+                if (method == "POST") { byte[] b = Encoding.UTF8.GetBytes(body ?? ""); r.ContentType = "application/json"; r.ContentLength = b.Length; using (var s = r.GetRequestStream()) s.Write(b, 0, b.Length); }
+                w = (HttpWebResponse)r.GetResponse();
+            }
+            catch (IOException) { return new Reply(); }
             catch (WebException e) { w = e.Response as HttpWebResponse; if (w == null) return new Reply(); }
             using (w)
             {
@@ -382,6 +387,22 @@ namespace RobloxHub
                 foreach (object o in List(Json(Call("GET", Url("games", "/v1/games?universeIds=" + string.Join(",", universes.GetRange(k, Math.Min(50, universes.Count - k)))), null, null, null).Body), "data"))
                     if (DateTime.TryParse(T(o, "updated"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out at)) d[T(o, "id")] = new KeyValuePair<DateTime, string>(at, Cfg.Clean(T(o, "name"), 60));
             return d;
+        }
+
+        // Les derniers jeux du compte selon Roblox : la ligne « Continuer » de sa page d'accueil, le plus récent d'abord.
+        // Cette adresse n'est pas documentée : si elle change, seen dit quelles rubriques sont arrivées et la liste reste vide.
+        public static Answer Played(string cookie, out List<Found> list, out string seen)
+        {
+            list = new List<Found>(); seen = ""; var r = Steady(() => Post(Url("apis", "/discovery-api/omni-recommendation"), cookie, "{\"pageType\":\"Home\",\"sessionId\":\"" + Guid.NewGuid() + "\"}")); var a = Judge(r); if (a != Answer.Ok) return a;
+            var ids = new List<string>(); var names = new List<string>();
+            foreach (object s in List(Json(r.Body), "sorts"))
+            {
+                string topic = T(s, "topic"); if (topic != "") names.Add(Cfg.Clean(topic, 40)); if (T(s, "topicId") != "100000003" && !Regex.IsMatch(topic, "^\\s*(contin|recent|récent|reprend|jeux récents|keep playing)", RegexOptions.IgnoreCase)) continue;
+                foreach (object o in List(s, "recommendationList")) { string u = T(o, "contentId"); if (Regex.IsMatch(u, "^[1-9][0-9]{0,17}$") && !ids.Contains(u) && ids.Count < 50) ids.Add(u); }
+            }
+            seen = string.Join(", ", names); if (ids.Count == 0) return Answer.Ok; var by = new Dictionary<string, Found>();
+            foreach (object o in List(Json(Call("GET", Url("games", "/v1/games?universeIds=" + string.Join(",", ids)), null, null, null).Body), "data")) { var f = new Found { Universe = T(o, "id"), Place = T(o, "rootPlaceId"), Name = Cfg.Clean(T(o, "name"), 60).Replace("|", " ") }; if (f.Name != "" && Regex.IsMatch(f.Place, "^[1-9][0-9]{0,17}$")) by[f.Universe] = f; }
+            foreach (string u in ids) { Found f; if (by.TryGetValue(u, out f)) list.Add(f); } return Answer.Ok;
         }
 
         // ------------------------------------------------------------ recherche de jeux (publique, sans session)

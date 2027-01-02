@@ -86,7 +86,7 @@ namespace RobloxHub
             F<TextBlock>("StatsTime").Text = StatsTime(total);
             F<TextBlock>("StatsCuts").Text = lost.ToString("N0", StatsCulture);
             F<TextBlock>("StatsKeys").Text = keys.ToString("N0", StatsCulture);
-            StatsChart(bars);
+            Roll(total, lost, keys); StatsChart(bars);
 
             var accounts = F<StackPanel>("StatsAccounts"); accounts.Children.Clear(); double most = 0;
             foreach (var q in who) most = Math.Max(most, StatsNumber(q[3]));
@@ -162,7 +162,7 @@ namespace RobloxHub
                 {
                     // Au moins 4 px : une petite durée reste visible, avec son bout arrondi.
                     var bar = new Border { Height = Math.Max(4, Math.Round(v / max * (plot - 1))), MaxWidth = 22, Margin = new Thickness(n > 12 ? 2 : 6, 0, n > 12 ? 2 : 6, 1), VerticalAlignment = VerticalAlignment.Bottom, CornerRadius = new CornerRadius(4, 4, 0, 0) };
-                    bar.SetResourceReference(Border.BackgroundProperty, "On"); column.Children.Add(bar);
+                    bar.SetResourceReference(Border.BackgroundProperty, "On"); column.Children.Add(bar); Grow(bar, i);
                 }
                 column.MouseEnter += delegate { glow.Opacity = 0.45; }; column.MouseLeave += delegate { glow.Opacity = 0; };
                 string when = key.Length == 10 ? t.ToString("dddd ", culture) + StatsHour(t) : key.Length == 8 ? t.ToString(L.En ? "dddd, MMMM d" : "dddd d MMMM", culture) : t.ToString("MMMM yyyy", culture);
